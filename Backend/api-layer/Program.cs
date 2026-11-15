@@ -12,6 +12,13 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    app.UseSwaggerUI(options =>
+    {
+        options.RoutePrefix = "swagger";
+        options.SwaggerEndpoint("/openapi/v1.json", "Academic Task API v1");
+        options.DocumentTitle = "Academic Task API";
+    });
 }
 
 app.UseHttpsRedirection();
