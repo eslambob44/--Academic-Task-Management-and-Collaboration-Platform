@@ -1,0 +1,7 @@
+1-Studends , Doctor ,leader
+2- leader and doctors can add assignments , projects 
+3- read tasks and get notification when new task added and when the deadline is near
+4-when doctors or team leaders post new project , students can create project team and invite other students to join
+5- leader can add team members to your project team
+6- team leader can add tasks specific to certain member , and add milestone to the task , and see the progress 
+7- team member can state its status about the task (not begin yet , in progress , completed)
