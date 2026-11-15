@@ -1,0 +1,36 @@
+# ---- Visual Studio / .NET ----
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+*.svclog
+*.psess
+*.vsp
+*.vspx
+TestResults/
+*.trx
+*.coverage
+packages/
+*.nupkg
+artifacts/
+
+# ---- IDE / editors ----
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# ---- OS junk ----
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# ---- secrets / local config ----
+.env
+.env.*
+!.env.example
