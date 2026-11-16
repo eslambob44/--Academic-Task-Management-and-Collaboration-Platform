@@ -11,4 +11,8 @@
     <ProjectReference Include="..\DataAccess-Layer\DataAccess-Layer.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.2" />
+  </ItemGroup>
+
 </Project>

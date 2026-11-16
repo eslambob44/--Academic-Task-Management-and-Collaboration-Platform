@@ -1,3 +1,5 @@
+using DataAccess_Layer.Configurations;
+using DataAccess_Layer.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -11,8 +13,11 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser<long>, Identi
     {
     }
 
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.ApplyConfiguration(new clsRefreshTokenConfiguration());
     }
 }
