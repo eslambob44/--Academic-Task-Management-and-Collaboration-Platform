@@ -45,10 +45,20 @@ builder.Services.AddIdentityCore<IdentityUser<long>>(options =>
 
 builder.Services.Configure<clsJwtSettings>(builder.Configuration.GetSection("JwtSettings"));
 builder.Services.Configure<clsEmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+builder.Services.Configure<clsAdminSeedSettings>(builder.Configuration.GetSection("Admin"));
 
 builder.Services.AddScoped<IEmailSender, clsMailKitEmailSender>();
 
 builder.Services.AddScoped<IRefreshTokenRepository, clsRefreshTokenRepository>();
+builder.Services.AddScoped<IStudentRepository, clsStudentRepository>();
+builder.Services.AddScoped<IDoctorRepository, clsDoctorRepository>();
+builder.Services.AddScoped<IAdminRepository, clsAdminRepository>();
+
+builder.Services.AddScoped<IProfile, clsStudent>();
+builder.Services.AddScoped<IProfile, clsDoctor>();
+builder.Services.AddScoped<IProfile, clsAdmin>();
+builder.Services.AddScoped<IAuthService, clsAuthService>();
+builder.Services.AddScoped<clsAdmin>();
 builder.Services.AddScoped<ITokenService, clsTokenService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -80,6 +90,10 @@ using (var scope = app.Services.CreateScope())
 {
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<long>>>();
     await clsRoleSeeder.SeedAsync(roleManager);
+
+    var admin = scope.ServiceProvider.GetRequiredService<clsAdmin>();
+    var adminSeedSettings = scope.ServiceProvider.GetRequiredService<IOptions<clsAdminSeedSettings>>();
+    await clsAdminSeeder.SeedAsync(admin, adminSeedSettings);
 }
 
 // Configure the HTTP request pipeline.

@@ -136,6 +136,35 @@ public class clsTokenService : ITokenService
         };
     }
 
+    public async Task<long?> GetUserIdFromRefreshTokenAsync(string refreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return null;
+        }
+
+        var storedToken = await _refreshTokenRepository.GetByHashAsync(HashToken(refreshToken));
+
+        if (storedToken is null)
+        {
+            return null;
+        }
+
+        if (storedToken.ExpiresAtUtc <= DateTime.UtcNow)
+        {
+            await _refreshTokenRepository.DeleteAsync(storedToken);
+            return null;
+        }
+
+        if (await _userManager.FindByIdAsync(storedToken.UserId.ToString()) is null)
+        {
+            await _refreshTokenRepository.DeleteAsync(storedToken);
+            return null;
+        }
+
+        return storedToken.UserId;
+    }
+
     private async Task<(string RefreshToken, DateTime ExpiresAtUtc)> GenerateRefreshTokenAsync(IdentityUser<long> user)
     {
         ArgumentNullException.ThrowIfNull(user);

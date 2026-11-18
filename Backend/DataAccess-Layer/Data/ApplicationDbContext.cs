@@ -14,10 +14,16 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser<long>, Identi
     }
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Student> Students => Set<Student>();
+    public DbSet<Doctor> Doctors => Set<Doctor>();
+    public DbSet<Admin> Admins => Set<Admin>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         builder.ApplyConfiguration(new clsRefreshTokenConfiguration());
+        builder.ApplyConfiguration(new clsStudentConfiguration());
+        builder.ApplyConfiguration(new clsDoctorConfiguration());
+        builder.ApplyConfiguration(new clsAdminConfiguration());
     }
 }

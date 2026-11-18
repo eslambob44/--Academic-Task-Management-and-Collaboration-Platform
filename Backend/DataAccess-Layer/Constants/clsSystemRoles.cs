@@ -1,4 +1,4 @@
-namespace Business_Layer.Constants;
+namespace DataAccess_Layer.Constants;
 
 public static class clsSystemRoles
 {
