@@ -2,6 +2,7 @@ using Business_Layer.Interfaces;
 using Business_Layer.Models;
 using DataAccess_Layer.Constants;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using api_layer.Models;
 
 namespace api_layer.Controllers;
@@ -18,6 +19,7 @@ public class DoctorController : ControllerBase
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting("AuthPolicy")]
     public async Task<ActionResult<TokenResponse>> Login([FromBody] LoginRequest request)
     {
         var result = await _authService.LoginAsync(request.UserNameOrEmail, request.Password, clsSystemRoles.Doctor);
@@ -31,6 +33,7 @@ public class DoctorController : ControllerBase
     }
 
     [HttpPost("refresh")]
+    [EnableRateLimiting("AuthPolicy")]
     public async Task<ActionResult<TokenResponse>> Refresh([FromBody] RefreshTokenRequest request)
     {
         var tokenResponse = await _authService.RefreshAsync(request.RefreshToken);
