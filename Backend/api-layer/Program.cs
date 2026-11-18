@@ -1,4 +1,5 @@
 using Business_Layer;
+using Business_Layer.Interfaces;
 using Business_Layer.Options;
 using Business_Layer.Services;
 using DataAccess_Layer;
@@ -43,6 +44,9 @@ builder.Services.AddIdentityCore<IdentityUser<long>>(options =>
     .AddSignInManager();
 
 builder.Services.Configure<clsJwtSettings>(builder.Configuration.GetSection("JwtSettings"));
+builder.Services.Configure<clsEmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+
+builder.Services.AddScoped<IEmailSender, clsMailKitEmailSender>();
 
 builder.Services.AddScoped<IRefreshTokenRepository, clsRefreshTokenRepository>();
 builder.Services.AddScoped<ITokenService, clsTokenService>();

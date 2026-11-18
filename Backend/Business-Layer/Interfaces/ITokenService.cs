@@ -2,7 +2,7 @@ using System.Security.Claims;
 using Business_Layer.Models;
 using Microsoft.AspNetCore.Identity;
 
-namespace Business_Layer.Services;
+namespace Business_Layer.Interfaces;
 
 public interface ITokenService
 {
