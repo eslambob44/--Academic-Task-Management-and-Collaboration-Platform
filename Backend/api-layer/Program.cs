@@ -3,7 +3,9 @@ using Business_Layer.Interfaces;
 using Business_Layer.Options;
 using Business_Layer.Services;
 using DataAccess_Layer;
+using DataAccess_Layer.Data;
 using DataAccess_Layer.Interfaces;
+using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
@@ -13,6 +15,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
+using Hangfire.SqlServer; 
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -88,6 +91,8 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.Configure<clsJwtSettings>(builder.Configuration.GetSection("JwtSettings"));
 builder.Services.Configure<clsEmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+builder.Services.Configure<clsPasswordResetSettings>(builder.Configuration.GetSection("PasswordReset"));
+builder.Services.Configure<clsEmailConfirmationSettings>(builder.Configuration.GetSection("EmailConfirmation"));
 builder.Services.Configure<clsAdminSeedSettings>(builder.Configuration.GetSection("Admin"));
 
 builder.Services.AddScoped<IEmailSender, clsMailKitEmailSender>();
@@ -96,6 +101,10 @@ builder.Services.AddScoped<IRefreshTokenRepository, clsRefreshTokenRepository>()
 builder.Services.AddScoped<IStudentRepository, clsStudentRepository>();
 builder.Services.AddScoped<IDoctorRepository, clsDoctorRepository>();
 builder.Services.AddScoped<IAdminRepository, clsAdminRepository>();
+builder.Services.AddScoped<IPasswordResetRepository, clsPasswordResetRepository>();
+builder.Services.AddScoped<IPasswordResetService, clsPasswordResetService>();
+builder.Services.AddScoped<IEmailConfirmationLinkFactory, clsEmailConfirmationLinkFactory>();
+builder.Services.AddScoped<IStudentRegistrationService, clsStudentRegistrationService>();
 
 builder.Services.AddScoped<IProfile, clsStudent>();
 builder.Services.AddScoped<IProfile, clsDoctor>();
@@ -103,6 +112,7 @@ builder.Services.AddScoped<IProfile, clsAdmin>();
 builder.Services.AddScoped<IAuthService, clsAuthService>();
 builder.Services.AddScoped<clsAdmin>();
 builder.Services.AddScoped<ITokenService, clsTokenService>();
+builder.Services.AddScoped<IBackgroundJobClient,BackgroundJobClient>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -126,6 +136,16 @@ builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+
+builder.Services.AddHangfire(config => config
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UseSqlServerStorage(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Add the processing server (if this service executes jobs)
+builder.Services.AddHangfireServer();
 
 var app = builder.Build();
 

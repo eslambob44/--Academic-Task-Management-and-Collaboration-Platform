@@ -56,7 +56,7 @@ public class clsStudentRepository : IStudentRepository
             })
             .FirstOrDefaultAsync();
 
-    public async Task<(IdentityResult Result, long Id)> AddAsync(StudentDto dto, string password)
+    public async Task<(IdentityResult Result, long UserId, long StudentId)> AddAsync(StudentDto dto, string password)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
@@ -74,7 +74,7 @@ public class clsStudentRepository : IStudentRepository
         if (!userResult.Succeeded)
         {
             await transaction.RollbackAsync();
-            return (userResult, 0);
+            return (userResult, 0, 0);
         }
 
         var roleResult = await _userManager.AddToRoleAsync(user, clsSystemRoles.Student);
@@ -82,7 +82,7 @@ public class clsStudentRepository : IStudentRepository
         if (!roleResult.Succeeded)
         {
             await transaction.RollbackAsync();
-            return (roleResult, 0);
+            return (roleResult, 0, 0);
         }
 
         var student = new Student { UserId = user.Id };
@@ -92,6 +92,39 @@ public class clsStudentRepository : IStudentRepository
 
         await transaction.CommitAsync();
 
-        return (IdentityResult.Success, student.Id);
+        return (IdentityResult.Success, user.Id, student.Id);
+    }
+
+    public async Task<bool> DeleteIfUnconfirmedAsync(long userId)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        var user = await _context.Users.FirstOrDefaultAsync(x => x.Id == userId);
+
+        if (user is null || user.EmailConfirmed)
+        {
+            await transaction.RollbackAsync();
+            return false;
+        }
+
+        var student = await _context.Students.FirstOrDefaultAsync(x => x.UserId == userId);
+
+        if (student is not null)
+        {
+            _context.Students.Remove(student);
+            await _context.SaveChangesAsync();
+        }
+
+        var deleteResult = await _userManager.DeleteAsync(user);
+
+        if (!deleteResult.Succeeded)
+        {
+            await transaction.RollbackAsync();
+            return false;
+        }
+
+        await transaction.CommitAsync();
+
+        return true;
     }
 }

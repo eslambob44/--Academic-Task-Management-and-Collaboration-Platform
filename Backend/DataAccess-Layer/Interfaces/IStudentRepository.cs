@@ -8,5 +8,6 @@ public interface IStudentRepository
     Task<StudentDto?> GetByIdAsync(long id);
     Task<StudentDto?> GetByUserIdAsync(long userId);
     Task<StudentDto?> GetByEmailAsync(string email);
-    Task<(IdentityResult Result, long Id)> AddAsync(StudentDto dto, string password);
+    Task<(IdentityResult Result, long UserId, long StudentId)> AddAsync(StudentDto dto, string password);
+    Task<bool> DeleteIfUnconfirmedAsync(long userId);
 }

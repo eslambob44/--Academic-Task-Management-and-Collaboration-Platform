@@ -312,7 +312,7 @@ public class clsStudentTests
     {
         _student.CopyFromDto(CreateDto());
         _studentRepository.AddAsync(Arg.Any<StudentDto>(), Arg.Any<string>())
-            .Returns(Task.FromResult<(IdentityResult, long)>((IdentityResult.Success, 42)));
+            .Returns(Task.FromResult<(IdentityResult, long, long)>((IdentityResult.Success, 70, 42)));
 
         await _student.AddAsync("P@ssw0rd!");
 
@@ -330,7 +330,7 @@ public class clsStudentTests
     {
         _student.CopyFromDto(CreateDto());
         _studentRepository.AddAsync(Arg.Any<StudentDto>(), Arg.Any<string>())
-            .Returns(Task.FromResult<(IdentityResult, long)>((IdentityResult.Success, 42)));
+            .Returns(Task.FromResult<(IdentityResult, long, long)>((IdentityResult.Success, 70, 42)));
 
         var result = await _student.AddAsync("P@ssw0rd!");
 
@@ -348,7 +348,7 @@ public class clsStudentTests
             Description = "Email 'student@example.com' is already taken."
         });
         _studentRepository.AddAsync(Arg.Any<StudentDto>(), Arg.Any<string>())
-            .Returns(Task.FromResult<(IdentityResult, long)>((failure, 0)));
+            .Returns(Task.FromResult<(IdentityResult, long, long)>((failure, 0, 0)));
 
         var result = await _student.AddAsync("P@ssw0rd!");
 

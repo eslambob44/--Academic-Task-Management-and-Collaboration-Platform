@@ -75,7 +75,7 @@ namespace Business_Layer.Services
             var Result = await _studentRepository.AddAsync(GetDTO(), Password);
             if (Result.Result.Succeeded)
             {
-                this.Id = Result.Id; 
+                this.Id = Result.StudentId; 
             }
             return Result.Result;
         }

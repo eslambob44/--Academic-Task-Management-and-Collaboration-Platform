@@ -25,6 +25,12 @@ public class clsDuplicateEnrollmentException : Exception { }
 - **Interfaces** — keep the `I` prefix (`IStudentRepository`).
 - **Enums** — plain PascalCase, no prefix.
 
-## 2. More standards
+## 2. Layer Communication & Dependency Rule
+
+The `api-layer` is strictly prohibited from interacting directly with the `DataAccess-Layer` (e.g., injecting repositories or DbContext into controllers). 
+
+All queries, commands, and data operations must be encapsulated within and accessed through the `Business-Layer` services/use-cases. Controllers in `api-layer` should only depend on Business-Layer interfaces.
+
+## 3. More standards
 
 Additional backend coding standards are added here as numbered sections.

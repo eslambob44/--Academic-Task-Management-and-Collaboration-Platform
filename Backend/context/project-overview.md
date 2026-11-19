@@ -36,6 +36,14 @@ Rules: [AGENTS.md](../AGENTS.md), [coding standards](coding-standards.md).
   - refresh token — 32 random bytes Base64Url, only the SHA-256 hash is stored,
     one row per user.
 
+## Auth Endpoints & Rate Limiting
+
+- **Controllers**: `AdminController`, `DoctorController`, and `StudentController` provide role-specific authentication under `/api/admin`, `/api/doctor`, and `/api/student`.
+- **Endpoints**: `POST /login` and `POST /refresh` implemented across all three controllers, returning `TokenResponse`.
+- **Rate Limiting**:
+  - Global limiter: 1000 requests per minute per user/IP.
+  - Auth limiter (`AuthPolicy`): 5 requests per minute per IP address on login and refresh endpoints (returning 429 Too Many Requests when exceeded).
+
 ## Tests
 
 `clsTokenServiceTests` builds all substitutes in its constructor; 7 tests cover
@@ -49,5 +57,5 @@ valid and expired refresh tokens.
 
 ## Not built yet
 
-Auth endpoints (register, login, refresh, logout), role seeding,
+Registration endpoints, logout flow, role seeding,
 authorization policies, email-confirmation flow.

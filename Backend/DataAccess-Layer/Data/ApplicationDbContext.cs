@@ -17,6 +17,7 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser<long>, Identi
     public DbSet<Student> Students => Set<Student>();
     public DbSet<Doctor> Doctors => Set<Doctor>();
     public DbSet<Admin> Admins => Set<Admin>();
+    public DbSet<PasswordResetCode> PasswordResetCodes => Set<PasswordResetCode>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -25,5 +26,6 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser<long>, Identi
         builder.ApplyConfiguration(new clsStudentConfiguration());
         builder.ApplyConfiguration(new clsDoctorConfiguration());
         builder.ApplyConfiguration(new clsAdminConfiguration());
+        builder.ApplyConfiguration(new clsPasswordResetCodeConfiguration());
     }
 }
