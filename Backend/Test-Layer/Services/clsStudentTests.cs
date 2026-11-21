@@ -339,6 +339,38 @@ public class clsStudentTests
     }
 
     [Fact]
+    public void CopyFromDto_SetsUserId()
+    {
+        _student.CopyFromDto(CreateDto());
+
+        Assert.Equal(70, _student.UserId);
+    }
+
+    [Fact]
+    public async Task AddAsync_SetsUserIdFromRepository_OnSuccess()
+    {
+        _student.CopyFromDto(CreateDto());
+        _studentRepository.AddAsync(Arg.Any<StudentDto>(), Arg.Any<string>())
+            .Returns(Task.FromResult<(IdentityResult, long, long)>((IdentityResult.Success, 70, 42)));
+
+        var result = await _student.AddAsync("P@ssw0rd!");
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(70, _student.UserId);
+    }
+
+    [Fact]
+    public async Task DeleteIfUnconfirmedAsync_DelegatesToRepository()
+    {
+        _studentRepository.DeleteIfUnconfirmedAsync(70).Returns(Task.FromResult(true));
+
+        var result = await _student.DeleteIfUnconfirmedAsync(70);
+
+        Assert.True(result);
+        await _studentRepository.Received(1).DeleteIfUnconfirmedAsync(70);
+    }
+
+    [Fact]
     public async Task AddAsync_KeepsIdAndReturnsErrors_WhenRepositoryFails()
     {
         _student.CopyFromDto(CreateDto());

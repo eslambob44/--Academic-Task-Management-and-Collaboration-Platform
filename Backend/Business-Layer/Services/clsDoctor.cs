@@ -14,12 +14,12 @@ namespace Business_Layer.Services
 {
     public class clsDoctor : IProfile
     {
-        private long _userId;
         private readonly IDoctorRepository _doctorRepository;
         private readonly UserManager<IdentityUser<long>> _userManager;
         private readonly SignInManager<IdentityUser<long>> _signInManager;
 
         public long Id { get; private set; } = -1;
+        public long UserId { get; private set; }
         public string Name { get; set; }
         public string Email { get; set; }
 
@@ -37,7 +37,7 @@ namespace Business_Layer.Services
 
         public void CopyFromDto(DoctorDto dto)
         {
-            this._userId = dto.UserId;
+            this.UserId = dto.UserId;
             this.Id = dto.Id;
             this.Name = dto.Name;
             this.Email = dto.Email;
@@ -48,7 +48,7 @@ namespace Business_Layer.Services
             return new DoctorDto
             {
                 Id = this.Id,
-                UserId = this._userId,
+                UserId = this.UserId,
                 Name = this.Name,
                 Email = this.Email
             };
