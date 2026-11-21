@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "instructions": ["Backend/context/rules.md", "Backend/context/coding-standards.md", "Backend/context/project-overview.md"],
   "mcp": {
     "servers": {
       "figma": {
