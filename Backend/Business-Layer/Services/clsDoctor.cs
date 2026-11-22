@@ -12,16 +12,19 @@ using System.Threading.Tasks;
 
 namespace Business_Layer.Services
 {
-    public class clsDoctor : IProfile
+    public class clsDoctor : IDoctor
     {
-        private long _userId;
         private readonly IDoctorRepository _doctorRepository;
         private readonly UserManager<IdentityUser<long>> _userManager;
         private readonly SignInManager<IdentityUser<long>> _signInManager;
 
         public long Id { get; private set; } = -1;
+        public long UserId { get; private set; }
+        public long AdminId { get; private set; }
+        public long DepartmentId { get; private set; }
         public string Name { get; set; }
         public string Email { get; set; }
+        public bool EmailConfirmed { get; private set; }
 
 
         public clsDoctor(
@@ -37,10 +40,13 @@ namespace Business_Layer.Services
 
         public void CopyFromDto(DoctorDto dto)
         {
-            this._userId = dto.UserId;
+            this.UserId = dto.UserId;
+            this.AdminId = dto.AdminId;
+            this.DepartmentId = dto.DepartmentId;
             this.Id = dto.Id;
             this.Name = dto.Name;
             this.Email = dto.Email;
+            this.EmailConfirmed = dto.EmailConfirmed;
         }
 
         public DoctorDto GetDTO()
@@ -48,23 +54,30 @@ namespace Business_Layer.Services
             return new DoctorDto
             {
                 Id = this.Id,
-                UserId = this._userId,
+                UserId = this.UserId,
+                AdminId = this.AdminId,
+                DepartmentId = this.DepartmentId,
                 Name = this.Name,
-                Email = this.Email
+                Email = this.Email,
+                EmailConfirmed = this.EmailConfirmed
             };
         }
 
-        async public Task<DoctorDto?> findById(long Id)
+        async public Task<DoctorResponseDTO?> findById(long Id)
         {
             return await _doctorRepository.GetByIdAsync(Id);
         }
-        async public Task<DoctorDto?> findByUserId(long UserId)
+        async public Task<DoctorResponseDTO?> findByUserId(long UserId)
         {
             return await _doctorRepository.GetByUserIdAsync(UserId);
         }
-        async public Task<DoctorDto?> findByEmail(string Email)
+        async public Task<DoctorResponseDTO?> findByEmail(string Email)
         {
             return await _doctorRepository.GetByEmailAsync(Email);
+        }
+        async public Task<IReadOnlyList<DoctorResponseDTO>> getAll()
+        {
+            return await _doctorRepository.GetAllAsync();
         }
 
         async public Task<IdentityResult> AddAsync(string Password)
@@ -75,7 +88,8 @@ namespace Business_Layer.Services
             var Result = await _doctorRepository.AddAsync(GetDTO(), Password);
             if (Result.Result.Succeeded)
             {
-                this.Id = Result.Id;
+                this.Id = Result.DoctorId;
+                this.UserId = Result.UserId;
             }
             return Result.Result;
         }
@@ -131,8 +145,8 @@ namespace Business_Layer.Services
             {
                 return (IdentityResult.Failed(new IdentityError
                 {
-                    Code = "ProfileNotFound",
-                    Description = "No profile is linked to this account."
+                    Code = "InvalidCredentials",
+                    Description = "Invalid username/email or password."
                 }), null);
             }
 

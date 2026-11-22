@@ -6,6 +6,11 @@ public class Doctor
 {
     public long Id { get; set; }
     public long UserId { get; set; }
+    public long AdminId { get; set; }
+    public long DepartmentId { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
 
     public IdentityUser<long>? User { get; set; }
+    public Admin? Admin { get; set; }
+    public Department? Department { get; set; }
 }

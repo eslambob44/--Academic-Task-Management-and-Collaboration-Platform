@@ -13,10 +13,22 @@ public class clsDoctorConfiguration : IEntityTypeConfiguration<Doctor>
         builder.HasKey(x => x.Id);
 
         builder.HasIndex(x => x.UserId).IsUnique();
+        builder.HasIndex(x => x.AdminId);
+        builder.HasIndex(x => x.DepartmentId);
 
         builder.HasOne(x => x.User)
             .WithOne()
             .HasForeignKey<Doctor>(x => x.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.Admin)
+            .WithMany(a => a.Doctors)
+            .HasForeignKey(x => x.AdminId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.Department)
+            .WithMany(d => d.Doctors)
+            .HasForeignKey(x => x.DepartmentId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

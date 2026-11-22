@@ -1,6 +1,7 @@
 using Business_Layer.Interfaces;
 using Business_Layer.Models;
 using DataAccess_Layer.Constants;
+using Hangfire;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using api_layer.Models;
@@ -12,10 +13,20 @@ namespace api_layer.Controllers;
 public class DoctorController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IEmailConfirmationService _emailConfirmationService;
+    private readonly IDoctor _doctor;
+    private readonly IBackgroundJobClient _backgroundJobClient;
 
-    public DoctorController(IAuthService authService)
+    public DoctorController(
+        IAuthService authService,
+        IEmailConfirmationService emailConfirmationService,
+        IDoctor doctor,
+        IBackgroundJobClient backgroundJobClient)
     {
         _authService = authService;
+        _emailConfirmationService = emailConfirmationService;
+        _doctor = doctor;
+        _backgroundJobClient = backgroundJobClient;
     }
 
     [HttpPost("login")]
@@ -45,4 +56,59 @@ public class DoctorController : ControllerBase
 
         return Ok(tokenResponse);
     }
+
+    [HttpGet("confirm-email")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ConfirmEmail([FromQuery] long userId, [FromQuery] string token)
+    {
+        var result = await _emailConfirmationService.ConfirmEmailAsync(userId, token);
+
+        if (!result.Succeeded)
+        {
+            return Page(
+                StatusCodes.Status400BadRequest,
+                "Confirmation failed",
+                "This confirmation link is invalid or has expired. Please contact your administrator for a new link.");
+        }
+
+        await EnqueuePasswordChangeEmail(userId);
+
+        return Page(
+            StatusCodes.Status200OK,
+            "Account activated",
+            "Your account has been activated successfully. You can now log in.");
+    }
+
+    private async Task EnqueuePasswordChangeEmail(long userId)
+    {
+        var doctor = await _doctor.findByUserId(userId);
+        if (doctor is null || string.IsNullOrWhiteSpace(doctor.Email))
+        {
+            return;
+        }
+
+        try
+        {
+            _backgroundJobClient.Enqueue<IEmailSender>(emailSender => emailSender.SendAsync(
+                doctor.Email,
+                "Change your password",
+                "For your security, please update your password after activating your account: " +
+                "http://127.0.0.1:5500/forgot-password.html",
+                CancellationToken.None));
+        }
+        catch
+        {
+            // Confirmation succeeds even if the password-change email cannot be queued.
+        }
+    }
+
+    private static ContentResult Page(int statusCode, string title, string message) =>
+        new()
+        {
+            StatusCode = statusCode,
+            ContentType = "text/html; charset=utf-8",
+            Content = "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">" +
+                      $"<title>{title}</title></head><body><h1>{title}</h1><p>{message}</p></body></html>"
+        };
 }

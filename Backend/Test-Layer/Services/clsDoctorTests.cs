@@ -48,12 +48,17 @@ public class clsDoctorTests
             Substitute.For<IAuthenticationSchemeProvider>(),
             Substitute.For<IUserConfirmation<IdentityUser<long>>>());
 
-    private static DoctorDto CreateDto() => new()
+    private static DoctorResponseDTO CreateDto() => new()
     {
         Id = 9,
         UserId = 90,
+        AdminId = 5,
+        DepartmentId = 3,
+        DepartmentName = "Electrical Power",
         Name = "DoctorOne",
-        Email = "doctor@example.com"
+        Email = "doctor@example.com",
+        EmailConfirmed = true,
+        CreatedAtUtc = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)
     };
 
     private static IdentityUser<long> CreateUser() => new()
@@ -79,7 +84,7 @@ public class clsDoctorTests
     public async Task FindById_ReturnsRepositoryResult()
     {
         var dto = CreateDto();
-        _doctorRepository.GetByIdAsync(9).Returns(Task.FromResult<DoctorDto?>(dto));
+        _doctorRepository.GetByIdAsync(9).Returns(Task.FromResult<DoctorResponseDTO?>(dto));
 
         var result = await _doctor.findById(9);
 
@@ -90,7 +95,7 @@ public class clsDoctorTests
     [Fact]
     public async Task FindById_ReturnsNull_WhenRepositoryReturnsNull()
     {
-        _doctorRepository.GetByIdAsync(5).Returns(Task.FromResult<DoctorDto?>(null));
+        _doctorRepository.GetByIdAsync(5).Returns(Task.FromResult<DoctorResponseDTO?>(null));
 
         var result = await _doctor.findById(5);
 
@@ -102,7 +107,7 @@ public class clsDoctorTests
     public async Task FindByUserId_ReturnsRepositoryResult()
     {
         var dto = CreateDto();
-        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorDto?>(dto));
+        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorResponseDTO?>(dto));
 
         var result = await _doctor.findByUserId(90);
 
@@ -113,7 +118,7 @@ public class clsDoctorTests
     [Fact]
     public async Task FindByUserId_ReturnsNull_WhenRepositoryReturnsNull()
     {
-        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorDto?>(null));
+        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorResponseDTO?>(null));
 
         var result = await _doctor.findByUserId(90);
 
@@ -125,7 +130,7 @@ public class clsDoctorTests
     public async Task FindByEmail_ReturnsRepositoryResult()
     {
         var dto = CreateDto();
-        _doctorRepository.GetByEmailAsync("doctor@example.com").Returns(Task.FromResult<DoctorDto?>(dto));
+        _doctorRepository.GetByEmailAsync("doctor@example.com").Returns(Task.FromResult<DoctorResponseDTO?>(dto));
 
         var result = await _doctor.findByEmail("doctor@example.com");
 
@@ -136,7 +141,7 @@ public class clsDoctorTests
     [Fact]
     public async Task FindByEmail_ReturnsNull_WhenRepositoryReturnsNull()
     {
-        _doctorRepository.GetByEmailAsync("missing@example.com").Returns(Task.FromResult<DoctorDto?>(null));
+        _doctorRepository.GetByEmailAsync("missing@example.com").Returns(Task.FromResult<DoctorResponseDTO?>(null));
 
         var result = await _doctor.findByEmail("missing@example.com");
 
@@ -167,7 +172,7 @@ public class clsDoctorTests
         var dto = CreateDto();
         _userManager.FindByEmailAsync("doctor@example.com").Returns(Task.FromResult<IdentityUser<long>?>(user));
         _signInManager.CheckPasswordSignInAsync(user, "P@ssw0rd!", true).Returns(SignInResult.Success);
-        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorDto?>(dto));
+        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorResponseDTO?>(dto));
 
         var (result, profile) = await _doctor.GetProfile("doctor@example.com", "P@ssw0rd!");
 
@@ -185,7 +190,7 @@ public class clsDoctorTests
         _userManager.FindByEmailAsync("DoctorOne").Returns(Task.FromResult<IdentityUser<long>?>(null));
         _userManager.FindByNameAsync("DoctorOne").Returns(Task.FromResult<IdentityUser<long>?>(user));
         _signInManager.CheckPasswordSignInAsync(user, "P@ssw0rd!", true).Returns(SignInResult.Success);
-        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorDto?>(dto));
+        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorResponseDTO?>(dto));
 
         var (result, profile) = await _doctor.GetProfile("DoctorOne", "P@ssw0rd!");
 
@@ -246,7 +251,7 @@ public class clsDoctorTests
         var user = CreateUser();
         _userManager.FindByEmailAsync("doctor@example.com").Returns(Task.FromResult<IdentityUser<long>?>(user));
         _signInManager.CheckPasswordSignInAsync(user, "P@ssw0rd!", true).Returns(SignInResult.Success);
-        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorDto?>(null));
+        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorResponseDTO?>(null));
 
         var (result, profile) = await _doctor.GetProfile("doctor@example.com", "P@ssw0rd!");
 
@@ -260,7 +265,7 @@ public class clsDoctorTests
     public async Task GetByUserId_ReturnsProfile_WhenFound()
     {
         var dto = CreateDto();
-        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorDto?>(dto));
+        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorResponseDTO?>(dto));
 
         var (result, profile) = await _doctor.GetByUserId(90);
 
@@ -272,7 +277,7 @@ public class clsDoctorTests
     [Fact]
     public async Task GetByUserId_ReturnsProfileNotFound_WhenMissing()
     {
-        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorDto?>(null));
+        _doctorRepository.GetByUserIdAsync(90).Returns(Task.FromResult<DoctorResponseDTO?>(null));
 
         var (result, profile) = await _doctor.GetByUserId(90);
 
@@ -312,7 +317,7 @@ public class clsDoctorTests
     {
         _doctor.CopyFromDto(CreateDto());
         _doctorRepository.AddAsync(Arg.Any<DoctorDto>(), Arg.Any<string>())
-            .Returns(Task.FromResult<(IdentityResult, long)>((IdentityResult.Success, 42)));
+            .Returns(Task.FromResult<(IdentityResult, long, long)>((IdentityResult.Success, 90, 42)));
 
         await _doctor.AddAsync("P@ssw0rd!");
 
@@ -320,6 +325,8 @@ public class clsDoctorTests
             Arg.Is<DoctorDto>(d =>
                 d.Id == 9 &&
                 d.UserId == 90 &&
+                d.AdminId == 5 &&
+                d.DepartmentId == 3 &&
                 d.Name == "DoctorOne" &&
                 d.Email == "doctor@example.com"),
             "P@ssw0rd!");
@@ -330,12 +337,43 @@ public class clsDoctorTests
     {
         _doctor.CopyFromDto(CreateDto());
         _doctorRepository.AddAsync(Arg.Any<DoctorDto>(), Arg.Any<string>())
-            .Returns(Task.FromResult<(IdentityResult, long)>((IdentityResult.Success, 42)));
+            .Returns(Task.FromResult<(IdentityResult, long, long)>((IdentityResult.Success, 90, 42)));
 
         var result = await _doctor.AddAsync("P@ssw0rd!");
 
         Assert.True(result.Succeeded);
         Assert.Equal(42, _doctor.Id);
+        Assert.Equal(90, _doctor.UserId);
+    }
+
+    [Fact]
+    public void CopyFromDto_SetsAdminIdAndDepartmentId()
+    {
+        _doctor.CopyFromDto(CreateDto());
+
+        Assert.Equal(5, _doctor.AdminId);
+        Assert.Equal(3, _doctor.DepartmentId);
+    }
+
+    [Fact]
+    public void CopyFromDtoAndGetDTO_RoundTripEmailConfirmed()
+    {
+        _doctor.CopyFromDto(CreateDto());
+
+        Assert.True(_doctor.EmailConfirmed);
+        Assert.True(_doctor.GetDTO().EmailConfirmed);
+    }
+
+    [Fact]
+    public async Task GetAll_ReturnsRepositoryList()
+    {
+        IReadOnlyList<DoctorResponseDTO> doctors = new List<DoctorResponseDTO> { CreateDto() };
+        _doctorRepository.GetAllAsync().Returns(Task.FromResult(doctors));
+
+        var result = await _doctor.getAll();
+
+        Assert.Same(doctors, result);
+        await _doctorRepository.Received(1).GetAllAsync();
     }
 
     [Fact]
@@ -348,7 +386,7 @@ public class clsDoctorTests
             Description = "Email 'doctor@example.com' is already taken."
         });
         _doctorRepository.AddAsync(Arg.Any<DoctorDto>(), Arg.Any<string>())
-            .Returns(Task.FromResult<(IdentityResult, long)>((failure, 0)));
+            .Returns(Task.FromResult<(IdentityResult, long, long)>((failure, 0, 0)));
 
         var result = await _doctor.AddAsync("P@ssw0rd!");
 

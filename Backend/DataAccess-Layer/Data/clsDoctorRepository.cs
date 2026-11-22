@@ -20,43 +20,75 @@ public class clsDoctorRepository : IDoctorRepository
         _userManager = userManager;
     }
 
-    public Task<DoctorDto?> GetByIdAsync(long id) =>
+    public Task<DoctorResponseDTO?> GetByIdAsync(long id) =>
         _context.Doctors
             .Where(x => x.Id == id)
-            .Select(x => new DoctorDto
+            .Select(x => new DoctorResponseDTO
             {
                 Id = x.Id,
                 UserId = x.UserId,
+                AdminId = x.AdminId,
+                DepartmentId = x.DepartmentId,
+                DepartmentName = x.Department!.Name,
                 Name = x.User!.UserName!,
-                Email = x.User!.Email!
+                Email = x.User!.Email!,
+                EmailConfirmed = x.User!.EmailConfirmed,
+                CreatedAtUtc = x.CreatedAtUtc
             })
             .FirstOrDefaultAsync();
 
-    public Task<DoctorDto?> GetByUserIdAsync(long userId) =>
+    public Task<DoctorResponseDTO?> GetByUserIdAsync(long userId) =>
         _context.Doctors
             .Where(x => x.UserId == userId)
-            .Select(x => new DoctorDto
+            .Select(x => new DoctorResponseDTO
             {
                 Id = x.Id,
                 UserId = x.UserId,
+                AdminId = x.AdminId,
+                DepartmentId = x.DepartmentId,
+                DepartmentName = x.Department!.Name,
                 Name = x.User!.UserName!,
-                Email = x.User!.Email!
+                Email = x.User!.Email!,
+                EmailConfirmed = x.User!.EmailConfirmed,
+                CreatedAtUtc = x.CreatedAtUtc
             })
             .FirstOrDefaultAsync();
 
-    public Task<DoctorDto?> GetByEmailAsync(string email) =>
+    public Task<DoctorResponseDTO?> GetByEmailAsync(string email) =>
         _context.Doctors
             .Where(x => x.User!.Email == email)
-            .Select(x => new DoctorDto
+            .Select(x => new DoctorResponseDTO
             {
                 Id = x.Id,
                 UserId = x.UserId,
+                AdminId = x.AdminId,
+                DepartmentId = x.DepartmentId,
+                DepartmentName = x.Department!.Name,
                 Name = x.User!.UserName!,
-                Email = x.User!.Email!
+                Email = x.User!.Email!,
+                EmailConfirmed = x.User!.EmailConfirmed,
+                CreatedAtUtc = x.CreatedAtUtc
             })
             .FirstOrDefaultAsync();
 
-    public async Task<(IdentityResult Result, long Id)> AddAsync(DoctorDto dto, string password)
+    public async Task<IReadOnlyList<DoctorResponseDTO>> GetAllAsync() =>
+        await _context.Doctors
+            .OrderBy(x => x.User!.UserName)
+            .Select(x => new DoctorResponseDTO
+            {
+                Id = x.Id,
+                UserId = x.UserId,
+                AdminId = x.AdminId,
+                DepartmentId = x.DepartmentId,
+                DepartmentName = x.Department!.Name,
+                Name = x.User!.UserName!,
+                Email = x.User!.Email!,
+                EmailConfirmed = x.User!.EmailConfirmed,
+                CreatedAtUtc = x.CreatedAtUtc
+            })
+            .ToListAsync();
+
+    public async Task<(IdentityResult Result, long UserId, long DoctorId)> AddAsync(DoctorDto dto, string password)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
@@ -66,7 +98,7 @@ public class clsDoctorRepository : IDoctorRepository
         {
             UserName = dto.Name,
             Email = dto.Email,
-            EmailConfirmed = true
+            EmailConfirmed = false
         };
 
         var userResult = await _userManager.CreateAsync(user, password);
@@ -74,7 +106,7 @@ public class clsDoctorRepository : IDoctorRepository
         if (!userResult.Succeeded)
         {
             await transaction.RollbackAsync();
-            return (userResult, 0);
+            return (userResult, 0, 0);
         }
 
         var roleResult = await _userManager.AddToRoleAsync(user, clsSystemRoles.Doctor);
@@ -82,16 +114,22 @@ public class clsDoctorRepository : IDoctorRepository
         if (!roleResult.Succeeded)
         {
             await transaction.RollbackAsync();
-            return (roleResult, 0);
+            return (roleResult, 0, 0);
         }
 
-        var doctor = new Doctor { UserId = user.Id };
+        var doctor = new Doctor
+        {
+            UserId = user.Id,
+            AdminId = dto.AdminId,
+            DepartmentId = dto.DepartmentId,
+            CreatedAtUtc = DateTime.UtcNow
+        };
         _context.Doctors.Add(doctor);
 
         await _context.SaveChangesAsync();
 
         await transaction.CommitAsync();
 
-        return (IdentityResult.Success, doctor.Id);
+        return (IdentityResult.Success, user.Id, doctor.Id);
     }
 }
