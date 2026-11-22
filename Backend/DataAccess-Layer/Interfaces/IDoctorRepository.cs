@@ -5,8 +5,9 @@ namespace DataAccess_Layer.Interfaces;
 
 public interface IDoctorRepository
 {
-    Task<DoctorDto?> GetByIdAsync(long id);
-    Task<DoctorDto?> GetByUserIdAsync(long userId);
-    Task<DoctorDto?> GetByEmailAsync(string email);
-    Task<(IdentityResult Result, long Id)> AddAsync(DoctorDto dto, string password);
+    Task<DoctorResponseDTO?> GetByIdAsync(long id);
+    Task<DoctorResponseDTO?> GetByUserIdAsync(long userId);
+    Task<DoctorResponseDTO?> GetByEmailAsync(string email);
+    Task<IReadOnlyList<DoctorResponseDTO>> GetAllAsync();
+    Task<(IdentityResult Result, long UserId, long DoctorId)> AddAsync(DoctorDto dto, string password);
 }

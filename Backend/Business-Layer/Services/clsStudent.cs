@@ -12,14 +12,14 @@ using System.Threading.Tasks;
 
 namespace Business_Layer.Services
 {
-    public class clsStudent : IProfile
+    public class clsStudent : IStudent
     {
-        private long _userId;
         private readonly IStudentRepository _studentRepository;
         private readonly UserManager<IdentityUser<long>> _userManager;
         private readonly SignInManager<IdentityUser<long>> _signInManager;
 
         public long Id { get; private set; } = -1;
+        public long UserId { get; private set; }
         public string Name { get; set; }
         public string Email { get; set; }
 
@@ -37,7 +37,7 @@ namespace Business_Layer.Services
 
         public void CopyFromDto(StudentDto dto)
         {
-            this._userId = dto.UserId;
+            this.UserId = dto.UserId;
             this.Id= dto.Id;
             this.Name = dto.Name;
             this.Email = dto.Email;
@@ -48,7 +48,7 @@ namespace Business_Layer.Services
             return new StudentDto
             {
                 Id = this.Id,
-                UserId = this._userId,
+                UserId = this.UserId,
                 Name = this.Name,
                 Email = this.Email
             };
@@ -76,8 +76,14 @@ namespace Business_Layer.Services
             if (Result.Result.Succeeded)
             {
                 this.Id = Result.StudentId; 
+                this.UserId = Result.UserId;
             }
             return Result.Result;
+        }
+
+        public async Task<bool> DeleteIfUnconfirmedAsync(long userId)
+        {
+            return await _studentRepository.DeleteIfUnconfirmedAsync(userId);
         }
 
         public string GetRole() => clsSystemRoles.Student;
@@ -131,8 +137,8 @@ namespace Business_Layer.Services
             {
                 return (IdentityResult.Failed(new IdentityError
                 {
-                    Code = "ProfileNotFound",
-                    Description = "No profile is linked to this account."
+                    Code = "InvalidCredentials",
+                    Description = "Invalid username/email or password."
                 }), null);
             }
 

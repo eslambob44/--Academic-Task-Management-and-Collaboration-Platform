@@ -46,6 +46,54 @@ namespace DataAccess_Layer.Migrations
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
+            modelBuilder.Entity("DataAccess_Layer.Entities.Department", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Departments", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            Name = "Computer & Control"
+                        },
+                        new
+                        {
+                            Id = 2L,
+                            Name = "Communication"
+                        },
+                        new
+                        {
+                            Id = 3L,
+                            Name = "Electrical Power"
+                        },
+                        new
+                        {
+                            Id = 4L,
+                            Name = "Mechanical Power"
+                        },
+                        new
+                        {
+                            Id = 5L,
+                            Name = "Mechanical Design"
+                        });
+                });
+
             modelBuilder.Entity("DataAccess_Layer.Entities.Doctor", b =>
                 {
                     b.Property<long>("Id")
@@ -54,10 +102,23 @@ namespace DataAccess_Layer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long>("AdminId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("DepartmentId")
+                        .HasColumnType("bigint");
+
                     b.Property<long>("UserId")
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AdminId");
+
+                    b.HasIndex("DepartmentId");
 
                     b.HasIndex("UserId")
                         .IsUnique();
@@ -372,11 +433,27 @@ namespace DataAccess_Layer.Migrations
 
             modelBuilder.Entity("DataAccess_Layer.Entities.Doctor", b =>
                 {
+                    b.HasOne("DataAccess_Layer.Entities.Admin", "Admin")
+                        .WithMany("Doctors")
+                        .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DataAccess_Layer.Entities.Department", "Department")
+                        .WithMany("Doctors")
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<long>", "User")
                         .WithOne()
                         .HasForeignKey("DataAccess_Layer.Entities.Doctor", "UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Admin");
+
+                    b.Navigation("Department");
 
                     b.Navigation("User");
                 });
@@ -452,6 +529,16 @@ namespace DataAccess_Layer.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.Admin", b =>
+                {
+                    b.Navigation("Doctors");
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.Department", b =>
+                {
+                    b.Navigation("Doctors");
                 });
 #pragma warning restore 612, 618
         }

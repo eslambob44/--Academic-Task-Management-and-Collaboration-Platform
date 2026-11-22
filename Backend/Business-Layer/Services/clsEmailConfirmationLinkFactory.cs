@@ -23,11 +23,14 @@ namespace Business_Layer.Services
             }
         }
 
-        public async Task<string> CreateLinkAsync(IdentityUser<long> user)
+        public Task<string> CreateLinkAsync(IdentityUser<long> user) =>
+            CreateLinkAsync(user, _settings.ConfirmPath);
+
+        public async Task<string> CreateLinkAsync(IdentityUser<long> user, string confirmPath)
         {
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
 
-            return $"{_settings.BaseUrl.TrimEnd('/')}{_settings.ConfirmPath}" +
+            return $"{_settings.BaseUrl.TrimEnd('/')}{confirmPath}" +
                    $"?userId={user.Id}&token={Uri.EscapeDataString(token)}";
         }
     }

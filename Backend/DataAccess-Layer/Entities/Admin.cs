@@ -8,4 +8,5 @@ public class Admin
     public long UserId { get; set; }
 
     public IdentityUser<long>? User { get; set; }
+    public ICollection<Doctor> Doctors { get; set; } = new List<Doctor>();
 }
