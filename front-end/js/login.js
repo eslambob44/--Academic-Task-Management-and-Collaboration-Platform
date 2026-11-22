@@ -48,10 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (response && response.accessToken) {
                 // Store token pair based on Remember Me preference
-                const storage = rememberMe ? localStorage : sessionStorage;
-                storage.setItem('accessToken', response.accessToken);
-                storage.setItem('refreshToken', response.refreshToken);
-                storage.setItem('userRole', currentRole);
+                tokenStore.save(response, currentRole, rememberMe);
 
                 alert(`Login successful as ${currentRole.toUpperCase()}!`);
                 // window.location.href = 'dashboard.html'; // Redirect when dashboard is ready

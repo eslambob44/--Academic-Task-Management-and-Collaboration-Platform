@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const email = resetEmailInput.value.trim();
         try {
-            await apiForgotPassword(email);
+            await authApi.forgotPassword(email);
             currentEmail = email;
             displayEmailSpan.textContent = email;
 
@@ -187,7 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            await apiVerifyCode(currentEmail, code);
+            await authApi.verifyCode(currentEmail, code);
 
             stepVerify.style.display = 'none';
             stepReset.style.display = 'block';
@@ -201,7 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (resendCodeBtn.disabled) return;
         clearError();
         try {
-            await apiForgotPassword(currentEmail);
+            await authApi.forgotPassword(currentEmail);
             alert('A new reset code has been sent to your email.');
             startResendCountdown(60);
         } catch (err) {
@@ -239,7 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
         otpInputs.forEach(inp => code += inp.value);
 
         try {
-            await apiResetPassword(currentEmail, code, password);
+            await authApi.resetPassword(currentEmail, code, password);
 
             stepReset.style.display = 'none';
             stepSuccess.style.display = 'block';

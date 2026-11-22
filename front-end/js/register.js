@@ -131,7 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             registeredEmail = email;
-            await apiRegister({ userName, email, password });
+            await studentApi.register({ userName, email, password });
 
             // Switch to verification sent view
             formContainer.style.display = 'none';
@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!registeredEmail) return;
 
         try {
-            await apiResendConfirmation(registeredEmail);
+            await studentApi.resendConfirmation(registeredEmail);
             alert('A new confirmation link has been sent to your email.');
         } catch (err) {
             alert(err.description || 'Failed to resend confirmation email.');
