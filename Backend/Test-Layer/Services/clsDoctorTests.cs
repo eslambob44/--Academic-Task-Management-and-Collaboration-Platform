@@ -246,7 +246,7 @@ public class clsDoctorTests
     }
 
     [Fact]
-    public async Task GetProfile_ReturnsProfileNotFound_WhenUserHasNoProfile()
+    public async Task GetProfile_ReturnsInvalidCredentials_WhenUserHasNoProfile()
     {
         var user = CreateUser();
         _userManager.FindByEmailAsync("doctor@example.com").Returns(Task.FromResult<IdentityUser<long>?>(user));
@@ -256,7 +256,7 @@ public class clsDoctorTests
         var (result, profile) = await _doctor.GetProfile("doctor@example.com", "P@ssw0rd!");
 
         Assert.False(result.Succeeded);
-        Assert.Contains(result.Errors, e => e.Code == "ProfileNotFound");
+        Assert.Contains(result.Errors, e => e.Code == "InvalidCredentials");
         Assert.Null(profile);
         await _doctorRepository.Received(1).GetByUserIdAsync(90);
     }
