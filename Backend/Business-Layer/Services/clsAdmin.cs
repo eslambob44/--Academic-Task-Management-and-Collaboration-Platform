@@ -140,8 +140,8 @@ namespace Business_Layer.Services
             {
                 return (IdentityResult.Failed(new IdentityError
                 {
-                    Code = "ProfileNotFound",
-                    Description = "No profile is linked to this account."
+                    Code = "InvalidCredentials",
+                    Description = "Invalid username/email or password."
                 }), null);
             }
 
