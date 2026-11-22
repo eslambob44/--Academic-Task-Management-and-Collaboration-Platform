@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>403 - Forbidden | UniTask</title>
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <style>
+      .forbidden-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 48px;
+        text-align: center;
+      }
+
+      .forbidden-code {
+        font-size: 72px;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--error-text);
+      }
+
+      .forbidden-card h1 {
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .forbidden-card p {
+        font-size: 14px;
+        color: var(--text-secondary);
+      }
+
+      .forbidden-card a {
+        color: var(--interactive-primary);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .forbidden-card a:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="forbidden-card">
+      <span class="forbidden-code">403</span>
+      <h1>Forbidden</h1>
+      <p>You do not have permission to view this page.</p>
+      <a href="./index.html">Back to sign in</a>
+    </main>
+  </body>
+</html>
