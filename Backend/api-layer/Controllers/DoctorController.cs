@@ -1,7 +1,10 @@
+using System.Security.Claims;
 using Business_Layer.Interfaces;
 using Business_Layer.Models;
 using DataAccess_Layer.Constants;
+using DataAccess_Layer.Models;
 using Hangfire;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using api_layer.Models;
@@ -27,6 +30,36 @@ public class DoctorController : ControllerBase
         _emailConfirmationService = emailConfirmationService;
         _doctor = doctor;
         _backgroundJobClient = backgroundJobClient;
+    }
+
+    [HttpGet("current")]
+    [Authorize(Roles = clsSystemRoles.Doctor)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DoctorResponseDTO>> GetCurrentDoctor()
+    {
+        var profileId = User.FindFirstValue("profileId");
+        if (!long.TryParse(profileId, out var id))
+        {
+            return Unauthorized(new
+            {
+                ErrorCode = "InvalidProfile",
+                Description = "No valid doctor profile is linked to this token."
+            });
+        }
+
+        var doctor = await _doctor.findById(id);
+        if (doctor is null)
+        {
+            return NotFound(new
+            {
+                ErrorCode = "ProfileNotFound",
+                Description = "The doctor profile could not be found."
+            });
+        }
+
+        return Ok(doctor);
     }
 
     [HttpPost("login")]
