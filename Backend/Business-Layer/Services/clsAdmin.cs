@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace Business_Layer.Services
 {
-    public class clsAdmin : IProfile
+    public class clsAdmin : IAdmin
     {
         private readonly IAdminRepository _adminRepository;
         private readonly UserManager<IdentityUser<long>> _userManager;

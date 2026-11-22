@@ -57,6 +57,8 @@ public class clsEmailConfirmationServiceTests
         _linkFactory = Substitute.For<IEmailConfirmationLinkFactory>();
         _linkFactory.CreateLinkAsync(Arg.Any<IdentityUser<long>>())
             .Returns(Task.FromResult(ConfirmationLink));
+        _linkFactory.CreateLinkAsync(Arg.Any<IdentityUser<long>>(), Arg.Any<string>())
+            .Returns(Task.FromResult(ConfirmationLink));
 
         var options = Substitute.For<IOptions<clsEmailConfirmationSettings>>();
         options.Value.Returns(new clsEmailConfirmationSettings
@@ -80,28 +82,38 @@ public class clsEmailConfirmationServiceTests
         _userManager.FindByIdAsync(Arg.Any<string>())
             .Returns(Task.FromResult<IdentityUser<long>?>(null));
 
-        var result = await _service.SendConfirmationAsync(UserId);
+        var result = await _service.SendConfirmationAsync(UserId, "/api/student/confirm-email", true);
 
         Assert.False(result.Succeeded);
         Assert.Equal("RegistrationFailed", result.ErrorCode);
         Assert.Equal("The account could not be created.", result.Description);
-        await _linkFactory.DidNotReceive().CreateLinkAsync(Arg.Any<IdentityUser<long>>());
+        await _linkFactory.DidNotReceive().CreateLinkAsync(Arg.Any<IdentityUser<long>>(), Arg.Any<string>());
         Assert.Empty(CapturedJobs());
     }
 
     [Fact]
     public async Task SendConfirmationAsync_QueuesConfirmationEmail()
     {
-        var result = await _service.SendConfirmationAsync(UserId);
+        var result = await _service.SendConfirmationAsync(UserId, "/api/student/confirm-email", true);
 
         Assert.True(result.Succeeded);
         await _userManager.Received(1).FindByIdAsync(UserId.ToString());
-        await _linkFactory.Received(1).CreateLinkAsync(_user);
+        await _linkFactory.Received(1).CreateLinkAsync(_user, "/api/student/confirm-email");
 
         var emailJob = Assert.Single(CapturedJobs(), IsConfirmationEmail);
         Assert.Equal("student@example.com", emailJob.Args[0]);
         Assert.Equal("Confirm your email address", emailJob.Args[1]);
         Assert.Contains("within 20 minutes", emailJob.Args[2]!.ToString()!);
+    }
+
+    [Fact]
+    public async Task SendConfirmationAsync_UsesTheProvidedConfirmPath()
+    {
+        await _service.SendConfirmationAsync(UserId, "/api/doctor/confirm-email", false);
+
+        await _linkFactory.Received(1).CreateLinkAsync(_user, "/api/doctor/confirm-email");
+        var emailJob = Assert.Single(CapturedJobs(), IsConfirmationEmail);
+        Assert.DoesNotContain("deleted automatically", emailJob.Args[2]!.ToString()!);
     }
 
     [Theory]

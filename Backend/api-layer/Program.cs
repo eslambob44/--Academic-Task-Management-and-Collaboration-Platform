@@ -111,16 +111,21 @@ builder.Services.AddScoped<IRefreshTokenRepository, clsRefreshTokenRepository>()
 builder.Services.AddScoped<IStudentRepository, clsStudentRepository>();
 builder.Services.AddScoped<IDoctorRepository, clsDoctorRepository>();
 builder.Services.AddScoped<IAdminRepository, clsAdminRepository>();
+builder.Services.AddScoped<IDepartmentRepository, clsDepartmentRepository>();
 builder.Services.AddScoped<IPasswordResetRepository, clsPasswordResetRepository>();
 builder.Services.AddScoped<IPasswordResetService, clsPasswordResetService>();
 builder.Services.AddScoped<IEmailConfirmationLinkFactory, clsEmailConfirmationLinkFactory>();
 builder.Services.AddScoped<IEmailConfirmationService, clsEmailConfirmationService>();
 builder.Services.AddScoped<IStudentRegistrationService, clsStudentRegistrationService>();
+builder.Services.AddScoped<IDoctorRegistrationService, clsDoctorRegistrationService>();
 
 builder.Services.AddScoped<IProfile, clsStudent>();
 builder.Services.AddScoped<IStudent, clsStudent>();
 builder.Services.AddScoped<IProfile, clsDoctor>();
+builder.Services.AddScoped<IDoctor, clsDoctor>();
 builder.Services.AddScoped<IProfile, clsAdmin>();
+builder.Services.AddScoped<IAdmin, clsAdmin>();
+builder.Services.AddScoped<IDepartment, clsDepartment>();
 builder.Services.AddScoped<IAuthService, clsAuthService>();
 builder.Services.AddScoped<clsAdmin>();
 builder.Services.AddScoped<ITokenService, clsTokenService>();

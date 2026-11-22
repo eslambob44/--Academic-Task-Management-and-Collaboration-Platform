@@ -57,7 +57,7 @@ namespace Business_Layer.Services
 
             var userId = _student.UserId;
 
-            var sendResult = await _confirmationService.SendConfirmationAsync(userId);
+            var sendResult = await _confirmationService.SendConfirmationAsync(userId, _settings.ConfirmPath, includeDeletionNotice: true);
             if (!sendResult.Succeeded)
             {
                 return sendResult;

@@ -30,7 +30,7 @@ public class clsStudentRegistrationServiceTests
             .Returns(Task.FromResult(IdentityResult.Success));
 
         _confirmationService = Substitute.For<IEmailConfirmationService>();
-        _confirmationService.SendConfirmationAsync(Arg.Any<long>())
+        _confirmationService.SendConfirmationAsync(Arg.Any<long>(), Arg.Any<string>(), Arg.Any<bool>())
             .Returns(Task.FromResult(RegistrationResult.Success()));
         _confirmationService.ResendConfirmationAsync(Arg.Any<string>())
             .Returns(Task.FromResult(RegistrationResult.Success()));
@@ -93,7 +93,7 @@ public class clsStudentRegistrationServiceTests
         Assert.Equal("RegistrationFailed", result.ErrorCode);
         Assert.Contains("already taken", result.Description);
 
-        await _confirmationService.DidNotReceive().SendConfirmationAsync(Arg.Any<long>());
+        await _confirmationService.DidNotReceive().SendConfirmationAsync(Arg.Any<long>(), Arg.Any<string>(), Arg.Any<bool>());
         Assert.Empty(CapturedJobs());
     }
 
@@ -107,13 +107,13 @@ public class clsStudentRegistrationServiceTests
         _student.Received(1).CopyFromDto(Arg.Is<StudentDto>(
             dto => dto.Name == "StudentOne" && dto.Email == "student@example.com"));
         await _student.Received(1).AddAsync("P@ssw0rd123");
-        await _confirmationService.Received(1).SendConfirmationAsync(UserId);
+        await _confirmationService.Received(1).SendConfirmationAsync(UserId, "/api/student/confirm-email", true);
     }
 
     [Fact]
     public async Task RegisterAsync_ReturnsConfirmationFailure_AndSchedulesNothing()
     {
-        _confirmationService.SendConfirmationAsync(UserId)
+        _confirmationService.SendConfirmationAsync(UserId, "/api/student/confirm-email", true)
             .Returns(Task.FromResult(RegistrationResult.Failed(
                 "RegistrationFailed",
                 "The account could not be created.")));

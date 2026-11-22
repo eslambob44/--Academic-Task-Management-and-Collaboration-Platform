@@ -31,7 +31,7 @@ namespace Business_Layer.Services
             _settings = settings.Value;
         }
 
-        public async Task<RegistrationResult> SendConfirmationAsync(long userId)
+        public async Task<RegistrationResult> SendConfirmationAsync(long userId, string confirmPath, bool includeDeletionNotice)
         {
             var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user is null)
@@ -39,8 +39,8 @@ namespace Business_Layer.Services
                 return RegistrationResult.Failed("RegistrationFailed", "The account could not be created.");
             }
 
-            var confirmationLink = await _linkFactory.CreateLinkAsync(user);
-            EnqueueConfirmationEmail(user.Email ?? string.Empty, confirmationLink);
+            var confirmationLink = await _linkFactory.CreateLinkAsync(user, confirmPath);
+            EnqueueConfirmationEmail(user.Email ?? string.Empty, confirmationLink, includeDeletionNotice);
 
             return RegistrationResult.Success();
         }
@@ -62,7 +62,7 @@ namespace Business_Layer.Services
             }
 
             var confirmationLink = await _linkFactory.CreateLinkAsync(user);
-            EnqueueConfirmationEmail(normalizedEmail, confirmationLink);
+            EnqueueConfirmationEmail(normalizedEmail, confirmationLink, includeDeletionNotice: true);
 
             return RegistrationResult.Success();
         }
@@ -95,15 +95,20 @@ namespace Business_Layer.Services
             return RegistrationResult.Success();
         }
 
-        private void EnqueueConfirmationEmail(string emailAddress, string confirmationLink)
+        private void EnqueueConfirmationEmail(string emailAddress, string confirmationLink, bool includeDeletionNotice)
         {
-            var lifetimeMinutes = _settings.AccountLifetimeMinutes;
+            var message = $"Confirm your email address to activate your account: {confirmationLink}";
+
+            if (includeDeletionNotice)
+            {
+                var lifetimeMinutes = _settings.AccountLifetimeMinutes;
+                message += $" The account is deleted automatically if it is not confirmed within {lifetimeMinutes} minutes of registration.";
+            }
 
             _backgroundJobClient.Enqueue(() => _emailSender.SendAsync(
                 emailAddress,
                 "Confirm your email address",
-                $"Confirm your email address to activate your account: {confirmationLink} " +
-                $"The account is deleted automatically if it is not confirmed within {lifetimeMinutes} minutes of registration.",
+                message,
                 CancellationToken.None));
         }
     }
