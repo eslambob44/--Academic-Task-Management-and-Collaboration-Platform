@@ -1,8 +1,8 @@
 // Token storage for the UniTask front-end.
-// The token pair is written to localStorage when "Remember me" is checked and to
-// sessionStorage otherwise, under the same keys login.js used before
-// (accessToken, refreshToken, userRole).
-// Readers check localStorage first, then sessionStorage.
+// The token pair goes to localStorage when "Remember me" is checked and to
+// sessionStorage otherwise, under the keys accessToken and refreshToken.
+// The role is always kept in sessionStorage, under the key userRole, so a
+// remembered session still has to sign in again in a new tab.
 
 const TOKEN_KEYS = {
     access: "accessToken",
@@ -10,18 +10,18 @@ const TOKEN_KEYS = {
     role: "userRole",
 };
 
-const TOKEN_KEY_LIST = [TOKEN_KEYS.access, TOKEN_KEYS.refresh, TOKEN_KEYS.role];
+const TOKEN_KEY_LIST = [TOKEN_KEYS.access, TOKEN_KEYS.refresh];
 
 function readToken(key) {
     return localStorage.getItem(key) || sessionStorage.getItem(key);
 }
 
-function clearStorage(storage) {
+function clearTokens(storage) {
     TOKEN_KEY_LIST.forEach((key) => storage.removeItem(key));
 }
 
-// The storage that currently holds the tokens, or null when signed out.
-function activeStorage() {
+// The storage that currently holds the token pair, or null when signed out.
+function activeTokenStorage() {
     if (TOKEN_KEY_LIST.some((key) => localStorage.getItem(key) !== null)) {
         return localStorage;
     }
@@ -34,7 +34,8 @@ function activeStorage() {
 }
 
 const tokenStore = {
-    // Stores a TokenResponse from the backend. rememberMe picks the storage.
+    // Stores a TokenResponse from the backend. rememberMe decides where the
+    // token pair lives; the role is always written to sessionStorage.
     save(tokenResponse, role, rememberMe) {
         if (
             !tokenResponse ||
@@ -51,17 +52,15 @@ const tokenStore = {
         const target = rememberMe ? localStorage : sessionStorage;
         const other = rememberMe ? sessionStorage : localStorage;
 
-        clearStorage(other);
+        clearTokens(other);
 
         target.setItem(TOKEN_KEYS.access, tokenResponse.accessToken);
         target.setItem(TOKEN_KEYS.refresh, tokenResponse.refreshToken);
-        target.setItem(TOKEN_KEYS.role, role);
+        sessionStorage.setItem(TOKEN_KEYS.role, role);
     },
 
     // Stores a rotated token pair in the storage that is already in use.
     update(tokenResponse) {
-        const target = activeStorage() || localStorage;
-
         if (
             !tokenResponse ||
             !tokenResponse.accessToken ||
@@ -73,6 +72,8 @@ const tokenStore = {
                 description: "The server did not return a valid token pair.",
             };
         }
+
+        const target = activeTokenStorage() || sessionStorage;
 
         target.setItem(TOKEN_KEYS.access, tokenResponse.accessToken);
         target.setItem(TOKEN_KEYS.refresh, tokenResponse.refreshToken);
@@ -87,7 +88,7 @@ const tokenStore = {
     },
 
     getUserRole() {
-        return readToken(TOKEN_KEYS.role);
+        return sessionStorage.getItem(TOKEN_KEYS.role);
     },
 
     isAuthenticated() {
@@ -97,7 +98,8 @@ const tokenStore = {
     },
 
     clear() {
-        clearStorage(localStorage);
-        clearStorage(sessionStorage);
+        clearTokens(localStorage);
+        clearTokens(sessionStorage);
+        sessionStorage.removeItem(TOKEN_KEYS.role);
     },
 };

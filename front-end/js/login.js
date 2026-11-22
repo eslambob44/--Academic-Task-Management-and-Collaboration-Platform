@@ -47,7 +47,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await apiLogin(currentRole, { userNameOrEmail, password });
 
             if (response && response.accessToken) {
-                // Store token pair based on Remember Me preference
+                // Remember me keeps the token pair in localStorage; the role
+                // always stays in sessionStorage
                 tokenStore.save(response, currentRole, rememberMe);
 
                 alert(`Login successful as ${currentRole.toUpperCase()}!`);
