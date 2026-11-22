@@ -1,6 +1,9 @@
+using System.Security.Claims;
 using Business_Layer.Interfaces;
 using Business_Layer.Models;
 using DataAccess_Layer.Constants;
+using DataAccess_Layer.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using api_layer.Models;
@@ -13,11 +16,46 @@ public class StudentController : ControllerBase
 {
     private readonly IAuthService _authService;
     private readonly IStudentRegistrationService _registrationService;
+    private readonly IStudent _student;
 
-    public StudentController(IAuthService authService, IStudentRegistrationService registrationService)
+    public StudentController(
+        IAuthService authService,
+        IStudentRegistrationService registrationService,
+        IStudent student)
     {
         _authService = authService;
         _registrationService = registrationService;
+        _student = student;
+    }
+
+    [HttpGet("current")]
+    [Authorize(Roles = clsSystemRoles.Student)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<StudentDto>> GetCurrentStudent()
+    {
+        var profileId = User.FindFirstValue("profileId");
+        if (!long.TryParse(profileId, out var id))
+        {
+            return Unauthorized(new
+            {
+                ErrorCode = "InvalidProfile",
+                Description = "No valid student profile is linked to this token."
+            });
+        }
+
+        var student = await _student.findById(id);
+        if (student is null)
+        {
+            return NotFound(new
+            {
+                ErrorCode = "ProfileNotFound",
+                Description = "The student profile could not be found."
+            });
+        }
+
+        return Ok(student);
     }
 
     [HttpPost("register")]
