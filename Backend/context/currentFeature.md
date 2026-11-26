@@ -1,37 +1,60 @@
-# Current Feature — Student registration + email confirmation
+# Backend — Index
 
-## What exists now
-`POST /api/student/register` — `{ userName, email, password }`
-- creates the Identity user (`EmailConfirmed = false`), the `Student` role link and the
-  `Students` profile row in one transaction (`clsStudentRepository.AddAsync`);
-- returns the new user id from `AddAsync` so the caller can build a link and schedule a job;
-- sends a confirmation email through Hangfire + MailKit;
-- schedules a Hangfire delayed job (`IStudentRegistrationService.DeleteIfUnconfirmedAsync`)
-  for `EmailConfirmation:AccountLifetimeMinutes` (20) minutes later;
-- answers `200 {"message":"If the details are valid, a confirmation link has been sent."}`,
-  `400 {errorCode, description}` on failure.
+Approval rules: [`context/rules.md`](context/rules.md) — read it before doing anything under `Backend/` and follow it exactly.
 
-`GET /api/student/confirm-email?userId={id}&token={token}`
-- `UserManager.ConfirmEmailAsync`; answers `200 {"message":"Email confirmed."}` or
-  `400 InvalidToken`. Idempotent for an already-confirmed account.
+Coding standards: [`context/coding-standards.md`](context/coding-standards.md) — read it before writing, renaming or adding class.
 
-`POST /api/auth/forgot-password` for an unconfirmed account now sends the **real** confirmation
-link (`IEmailConfirmationLinkFactory`) instead of the old `[confirmation link pending]` stub.
+Project overview: [`context/project-overview.md`](context/project-overview.md) — what is built and what is not.
 
-## Link
-`{EmailConfirmation:BaseUrl}{EmailConfirmation:ConfirmPath}?userId={id}&token={urlencodedToken}`
-- token: `UserManager.GenerateEmailConfirmationTokenAsync`, URL-encoded with `Uri.EscapeDataString`;
-- `BaseUrl` is `https://localhost:7062` in `appsettings.json` — a placeholder that only works on
-  this machine (self-signed certificate). Replace it before deploying.
+## Doctors — Listing, Enrolling & Managing (NEW)
 
-## Account reaper
-- No `CreatedAt` column: the delayed job carries the user id and re-checks `EmailConfirmed`
-  at run time, so a confirmed account survives.
-- Deletion order matters: `Students.UserId` is `DeleteBehavior.Restrict`, so the profile row is
-  removed first, then `UserManager.DeleteAsync` (roles/claims/logins). `RefreshTokens` cascades.
-- If the app is down when the job is due, Hangfire runs it after restart (SQL Server storage).
+### 1. Subject listing for doctors
 
-## Still open
-- Only students register; admin/doctor creation is still manual/seeded.
-- No resend-confirmation endpoint, and the 20-minute timer never resets.
-- Confirmation link is GET-only and returns JSON; a browser shows raw JSON after clicking.
+- Doctors can list subjects they own / have chosen, grouped into **Opened**, **Closed**, and **Chosen**.
+- Filterable by subject `Name` and `DepartmentId` (via `SubjectDepartment`).
+- Source: `Business_Layer.Models.Subject` + `AdminId`.
+
+### 2. Adding subjects
+
+- Via the doctor's add-subject action.
+- Eligibility:
+  - May add an **opened** subject that has **not** been opened by another doctor (no other active `IsOpen=true` for it).
+  - Must never add a **closed** (`IsOpen=false`) subject or a **chosen** subject assigned to another doctor.
+  - Target subject must not already be owned by another doctor (`AdminId != doctor.Id`).
+  - Optional multiple department IDs.
+- Successful → subject created with `IsDeleted = false`.
+
+### 3. Searching doctors / TAs / Leaders
+
+- Searching for other `Doctor`, `TeachingAssistant` (TA) or `Leader` returns **name and email** (Doctor/TA/Leader) or **name and id** (Leader).
+- Lookup by **name** and by **ID**.
+
+### 4. Students & enrollments
+
+- Students can request to join a subject (pending enrollment request).
+- Doctor (and optionally TA/Leader) can view pending requests: **student name, student id, subject, status (pending/accepted/rejected)**.
+- Actions: **Accept** → enroll; **Reject** → store reason.
+
+### 5. Chosen subjects
+
+- A subject marked "chosen" is assigned to a specific doctor/TA/Leader (`AdminId` points to them).
+- Doctor lists chosen subjects together with opened/closed ones and shows accepted-student counts.
+
+### 6. Pending students per subject
+
+- Doctor lists every student whose request to join a subject is still **pending**, showing name, id, subject, and status.
+- He can **accept all** requests at once (bulk accept across all his subjects).
+
+### 7. Accepting requests
+
+- Accept → student enrolled in that subject.
+- Reject → reason recorded.
+
+### 8. Settings (profile)
+
+- In settings, a doctor can change his **name** (`UserName`) and **password**.
+
+### 9. Security (existing)
+
+- Every `/api/doctor*` endpoint requires the `Doctor` role and `isDeleted = false`.
+- Tokens carry an `isDeleted` claim; if missing or `true`, token issuance is denied.

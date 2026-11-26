@@ -65,7 +65,7 @@ public class StudentController : ControllerBase
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Register([FromBody] RegisterStudentRequest request)
     {
-        var result = await _registrationService.RegisterAsync(request.UserName, request.Email, request.Password);
+        var result = await _registrationService.RegisterAsync(request.UserName, request.Email, request.Password, request.StudentCardId);
 
         if (!result.Succeeded)
         {

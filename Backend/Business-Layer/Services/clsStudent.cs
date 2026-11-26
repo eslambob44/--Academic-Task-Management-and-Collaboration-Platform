@@ -22,6 +22,7 @@ namespace Business_Layer.Services
         public long UserId { get; private set; }
         public string Name { get; set; }
         public string Email { get; set; }
+        public string StudentCardId { get; set; } = string.Empty;
 
 
         public clsStudent(
@@ -41,6 +42,7 @@ namespace Business_Layer.Services
             this.Id= dto.Id;
             this.Name = dto.Name;
             this.Email = dto.Email;
+            this.StudentCardId = dto.StudentCardId;
         }
 
         public StudentDto GetDTO()
@@ -50,7 +52,8 @@ namespace Business_Layer.Services
                 Id = this.Id,
                 UserId = this.UserId,
                 Name = this.Name,
-                Email = this.Email
+                Email = this.Email,
+                StudentCardId = this.StudentCardId
             };
         }
 
@@ -65,6 +68,11 @@ namespace Business_Layer.Services
         async public Task<StudentDto?> findByEmail(string Email)
         {
             return await _studentRepository.GetByEmailAsync(Email);
+        }
+
+        async public Task<bool> StudentCardIdExistsAsync(string studentCardId)
+        {
+            return await _studentRepository.StudentCardIdExistsAsync(studentCardId);
         }
 
         async public Task<IdentityResult> AddAsync(string Password)
