@@ -1,6 +1,41 @@
 document.addEventListener('DOMContentLoaded', () => {
     let currentRole = 'student';
 
+    const PROFILE_LOADERS = {
+        student: () => (typeof studentApi !== 'undefined' ? studentApi.getCurrent : null),
+        doctor: () => (typeof doctorApi !== 'undefined' ? doctorApi.getCurrent : null),
+        admin: () => (typeof adminApi !== 'undefined' ? adminApi.getCurrent : null),
+    };
+
+    // When a role and token pair are already stored, validate the profile and
+    // continue to that role's overview page. Any failure leaves login untouched.
+    async function restoreSession() {
+        const role = tokenStore.getUserRole();
+
+        if (!role || !tokenStore.isAuthenticated()) {
+            return;
+        }
+
+        const resolve = PROFILE_LOADERS[role];
+        const getCurrent = resolve ? resolve() : null;
+
+        if (!getCurrent) {
+            return;
+        }
+
+        try {
+            const profile = await getCurrent();
+
+            if (profile) {
+                window.location.href = `${role}-overview.html`;
+            }
+        } catch {
+            // Silent by design: a failed profile check keeps the login form.
+        }
+    }
+
+    restoreSession();
+
     // 1. Role Tab Switching
     const roleTabs = document.querySelectorAll('.role-tab');
     const signupSection = document.getElementById('signupSection');
@@ -48,11 +83,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (response && response.accessToken) {
                 // Remember me keeps the token pair in localStorage; the role
-                // always stays in sessionStorage
+                // is always stored in localStorage.
                 tokenStore.save(response, currentRole, rememberMe);
 
                 alert(`Login successful as ${currentRole.toUpperCase()}!`);
-                // window.location.href = 'dashboard.html'; // Redirect when dashboard is ready
+
+                if (currentRole === 'admin') {
+                    window.location.href = 'admin-overview.html';
+                }
             }
         } catch (err) {
             errorDiv.textContent = err.description || 'Invalid credentials. Please try again.';

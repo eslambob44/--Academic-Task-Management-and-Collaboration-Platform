@@ -232,3 +232,34 @@ async function apiLogin(role, credentials) {
 
     return login(credentials);
 }
+
+// Single entry point for logout; forwards to the matching route module.
+const LOGOUT_HANDLERS = {
+    student: () => (typeof studentApi !== "undefined" ? studentApi.logout : null),
+    doctor: () => (typeof doctorApi !== "undefined" ? doctorApi.logout : null),
+    admin: () => (typeof adminApi !== "undefined" ? adminApi.logout : null),
+};
+
+async function apiLogout(role) {
+    const resolve = LOGOUT_HANDLERS[role];
+
+    if (!resolve) {
+        throw {
+            status: 400,
+            errorCode: "InvalidRole",
+            description: "Unknown role.",
+        };
+    }
+
+    const logout = resolve();
+
+    if (!logout) {
+        throw {
+            status: 500,
+            errorCode: "LogoutUnavailable",
+            description: `The ${role} API script is not loaded on this page.`,
+        };
+    }
+
+    return logout();
+}

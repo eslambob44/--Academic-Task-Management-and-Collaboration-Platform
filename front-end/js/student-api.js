@@ -1,4 +1,4 @@
-// /api/student — registration, login and the signed-in student profile.
+// /api/student — registration, login, logout and the signed-in student profile.
 
 const studentApi = {
     login(credentials) {
@@ -31,5 +31,12 @@ const studentApi = {
 
     getCurrent() {
         return apiRequestWithAuth("/api/student/current");
+    },
+
+    logout() {
+        return apiRequest("/api/student/logout", {
+            method: "POST",
+            body: { refreshToken: tokenStore.getRefreshToken() },
+        });
     },
 };

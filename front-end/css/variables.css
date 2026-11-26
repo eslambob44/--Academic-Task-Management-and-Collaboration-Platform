@@ -22,7 +22,73 @@
   --space-16: 16px;
   --space-20: 20px;
   --space-24: 24px;
+  --space-32: 32px;
   --brand-ink: #1e3a8a;
+
+  /* Shared admin shell — sidebar (same values in light and dark) */
+  --sidebar-surface: #0f172a;
+  --sidebar-border: #1e293b;
+  --sidebar-active: #2563eb;
+  --sidebar-on-active: #ffffff;
+  --sidebar-text: #cbd5e1;
+  --sidebar-text-muted: #94a3b8;
+  --sidebar-profile-surface: #1e293b;
+  --sidebar-hover: #1e293b;
+  --avatar-blue: #2563eb;
+  --avatar-teal: #14b8a6;
+  --avatar-initials: #ffffff;
+  --preview-pending-surface: rgba(245, 158, 11, 0.15);
+  --preview-pending-text: #d97706;
+
+  /* Shared admin shell — page surfaces */
+  --admin-content: #f8fafc;
+  --admin-raised: #ffffff;
+  --admin-control-surface: #ffffff;
+
+  /* Status colours */
+  --status-error: #dc2626;
+  --status-error-surface: #fee2e2;
+  --status-success: #15803d;
+  --status-success-surface: #dcfce7;
+  --status-warning: #92400e;
+  --status-warning-surface: #fef3c7;
+  --status-info: #0369a1;
+  --status-info-surface: #e0f2fe;
+  --tone-purple-ink: #6d28d9;
+  --tone-purple-surface: #ede9fe;
+
+  /* Icon tile surfaces — Figma light values */
+  --tile-info: #e0f2fe;
+  --tile-success: #dcfce7;
+  --tile-warning: #fef3c7;
+  --tile-purple: #ede9fe;
+  --tile-subject-purple: rgba(139, 92, 246, 0.12);
+  --tile-orange: rgba(249, 115, 22, 0.12);
+  --tile-structural: rgba(239, 68, 68, 0.12);
+  --tile-cyan: rgba(6, 182, 212, 0.12);
+  --tile-error: #fee2e2;
+  --brand-tint: #eff6ff;
+  --empty-search-tile: #f1f5f9;
+
+  /* Shared surfaces and elevation */
+  --surface-inset: #f1f5f9;
+  --shadow-popover: 0 12px 16px rgba(15, 23, 42, 0.12);
+  --modal-backdrop: rgba(15, 23, 42, 0.55);
+
+  /* Row avatar tones */
+  --avatar-red: #ef4444;
+  --avatar-green: #22c55e;
+  --avatar-pink: #ec4899;
+  --avatar-purple: #8b5cf6;
+  --avatar-orange: #f97316;
+  --avatar-cyan: #06b6d4;
+
+  /* Shared radii */
+  --radius-12: 12px;
+  --radius-14: 14px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  --radius-24: 24px;
 }
 
 .dark {
@@ -47,5 +113,72 @@
   --space-16: 16px;
   --space-20: 20px;
   --space-24: 24px;
+  --space-32: 32px;
   --brand-ink: #bfdbfe;
+
+  /* Shared admin shell — sidebar (same values in light and dark) */
+  --sidebar-surface: #0f172a;
+  --sidebar-border: #1e293b;
+  --sidebar-active: #2563eb;
+  --sidebar-on-active: #ffffff;
+  --sidebar-text: #cbd5e1;
+  --sidebar-text-muted: #94a3b8;
+  --sidebar-profile-surface: #1e293b;
+  --sidebar-hover: #1e293b;
+  --avatar-blue: #2563eb;
+  --avatar-teal: #14b8a6;
+  --avatar-initials: #ffffff;
+  --preview-pending-surface: rgba(245, 158, 11, 0.15);
+  --preview-pending-text: #d97706;
+
+  /* Shared admin shell — page surfaces */
+  --admin-content: #1e293b;
+  --admin-raised: #334155;
+  --admin-control-surface: #1e293b;
+
+  /* Status colours — Figma has no dark status-surface values, so the
+     design's own #0f172a fallback is used for the pill surfaces. */
+  --status-error: #fca5a5;
+  --status-error-surface: #0f172a;
+  --status-success: #86efac;
+  --status-success-surface: #0f172a;
+  --status-warning: #fcd34d;
+  --status-warning-surface: #0f172a;
+  --status-info: #93c5fd;
+  --status-info-surface: #0f172a;
+  --tone-purple-ink: #c4b5fd;
+  --tone-purple-surface: #0f172a;
+
+  /* Icon tile surfaces — Figma dark values */
+  --tile-info: rgba(147, 197, 253, 0.22);
+  --tile-success: rgba(134, 239, 172, 0.22);
+  --tile-warning: rgba(252, 211, 77, 0.22);
+  --tile-purple: rgba(196, 181, 253, 0.22);
+  --tile-subject-purple: rgba(196, 181, 253, 0.22);
+  --tile-orange: rgba(253, 186, 116, 0.22);
+  --tile-structural: rgba(147, 197, 253, 0.22);
+  --tile-cyan: rgba(103, 232, 249, 0.22);
+  --tile-error: #0f172a;
+  --brand-tint: #1e293b;
+  --empty-search-tile: #0f172a;
+
+  /* Shared surfaces and elevation */
+  --surface-inset: #0f172a;
+  --shadow-popover: 0 12px 16px rgba(15, 23, 42, 0.12);
+  --modal-backdrop: rgba(15, 23, 42, 0.55);
+
+  /* Row avatar tones */
+  --avatar-red: #ef4444;
+  --avatar-green: #22c55e;
+  --avatar-pink: #ec4899;
+  --avatar-purple: #8b5cf6;
+  --avatar-orange: #f97316;
+  --avatar-cyan: #06b6d4;
+
+  /* Shared radii */
+  --radius-12: 12px;
+  --radius-14: 14px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  --radius-24: 24px;
 }

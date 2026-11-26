@@ -1,8 +1,8 @@
 // Token storage for the UniTask front-end.
 // The token pair goes to localStorage when "Remember me" is checked and to
 // sessionStorage otherwise, under the keys accessToken and refreshToken.
-// The role is always kept in sessionStorage, under the key userRole, so a
-// remembered session still has to sign in again in a new tab.
+// The role is always kept in localStorage, under the key userRole, so a
+// remembered session keeps its role in a new tab.
 
 const TOKEN_KEYS = {
     access: "accessToken",
@@ -11,6 +11,7 @@ const TOKEN_KEYS = {
 };
 
 const TOKEN_KEY_LIST = [TOKEN_KEYS.access, TOKEN_KEYS.refresh];
+const PROFILE_KEY = "profile";
 
 function readToken(key) {
     return localStorage.getItem(key) || sessionStorage.getItem(key);
@@ -35,7 +36,7 @@ function activeTokenStorage() {
 
 const tokenStore = {
     // Stores a TokenResponse from the backend. rememberMe decides where the
-    // token pair lives; the role is always written to sessionStorage.
+    // token pair lives; the role is always written to localStorage.
     save(tokenResponse, role, rememberMe) {
         if (
             !tokenResponse ||
@@ -56,7 +57,14 @@ const tokenStore = {
 
         target.setItem(TOKEN_KEYS.access, tokenResponse.accessToken);
         target.setItem(TOKEN_KEYS.refresh, tokenResponse.refreshToken);
-        sessionStorage.setItem(TOKEN_KEYS.role, role);
+        localStorage.setItem(TOKEN_KEYS.role, role);
+        sessionStorage.removeItem(TOKEN_KEYS.role);
+    },
+
+    // Stores the signed-in role so api-core and the role guard can resolve it.
+    setUserRole(role) {
+        localStorage.setItem(TOKEN_KEYS.role, role);
+        sessionStorage.removeItem(TOKEN_KEYS.role);
     },
 
     // Stores a rotated token pair in the storage that is already in use.
@@ -88,7 +96,7 @@ const tokenStore = {
     },
 
     getUserRole() {
-        return sessionStorage.getItem(TOKEN_KEYS.role);
+        return localStorage.getItem(TOKEN_KEYS.role);
     },
 
     isAuthenticated() {
@@ -100,6 +108,8 @@ const tokenStore = {
     clear() {
         clearTokens(localStorage);
         clearTokens(sessionStorage);
+        localStorage.removeItem(TOKEN_KEYS.role);
         sessionStorage.removeItem(TOKEN_KEYS.role);
+        sessionStorage.removeItem(PROFILE_KEY);
     },
 };

@@ -207,7 +207,7 @@ body {
 }
 
 .input-surface {
-  background-color: var(--surface-primary);
+  background-color: var(--surface-secondary);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-8);
   height: 48px;
@@ -291,6 +291,11 @@ body {
 
 .btn-primary:hover {
   background-color: var(--interactive-primary-hover);
+}
+
+/* Shared logout button on the role overview pages */
+.logout-button {
+  min-width: 160px;
 }
 
 /* Error Message */

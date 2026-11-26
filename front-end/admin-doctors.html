@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Doctors | UniTask Admin</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/admin.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/admin-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+    <script src="./js/modal.js" defer></script>
+  </head>
+  <body data-role="admin">
+    <div id="sidebar" data-active="doctors"></div>
+
+    <main class="admin-content">
+      <header class="admin-page-header admin-page-header--doctors">
+        <div>
+          <p class="admin-breadcrumb">UniTask Admin / Doctors</p>
+          <h1 class="admin-title">Doctors</h1>
+          <p class="admin-subtitle">
+            Manage doctor accounts, departments and activation status
+          </p>
+        </div>
+
+        <a class="admin-btn admin-btn--primary" href="admin-add-doctor.html">
+          <img
+            class="theme-icon theme-icon--light"
+            src="./Images/admin/admin-add-light.svg"
+            alt=""
+            width="20"
+            height="20"
+          />
+          <img
+            class="theme-icon theme-icon--dark"
+            src="./Images/admin/admin-add-dark.svg"
+            alt=""
+            width="20"
+            height="20"
+          />
+          <span>Add Doctor</span>
+        </a>
+      </header>
+
+      <div class="admin-toolbar">
+        <div class="admin-filters" role="group" aria-label="Filter doctors">
+          <button
+            class="admin-filter-chip"
+            type="button"
+            data-filter="all"
+            aria-pressed="true"
+          >
+            All (0)
+          </button>
+          <button
+            class="admin-filter-chip"
+            type="button"
+            data-filter="active"
+            aria-pressed="false"
+          >
+            Active (0)
+          </button>
+          <button
+            class="admin-filter-chip"
+            type="button"
+            data-filter="pending"
+            aria-pressed="false"
+          >
+            Pending (0)
+          </button>
+        </div>
+
+        <label class="admin-search">
+          <input
+            id="doctorSearch"
+            type="search"
+            placeholder="Search doctors by name or email"
+            aria-label="Search doctors by name or email"
+            autocomplete="off"
+          />
+        </label>
+      </div>
+
+      <p class="admin-notice" id="doctorNotice" role="status" hidden></p>
+
+      <div id="doctorsResult" aria-live="polite">
+        <p class="admin-empty">Loading doctors…</p>
+      </div>
+
+      <div class="admin-pagination" id="doctorsPagination" hidden>
+        <p class="admin-pagination-info" id="paginationInfo"></p>
+        <div class="admin-page-buttons" id="pageButtons"></div>
+      </div>
+    </main>
+
+    <div id="deleteModal"></div>
+
+    <script src="./js/admin-doctors.js" defer></script>
+  </body>
+</html>

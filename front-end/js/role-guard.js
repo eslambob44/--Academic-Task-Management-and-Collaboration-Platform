@@ -6,9 +6,9 @@
 //   <body data-role="admin">
 //   <script src="./js/role-guard.js"></script>   <!-- in <head> -->
 //
-// The guard reads "userRole" from sessionStorage. When the session has no role
-// yet, the page's own data-role selects which getCurrent endpoint to call, and
-// that endpoint's authorization confirms the user really has the role. When no
+// The guard reads "userRole" from localStorage. When no role is stored yet,
+// the page's own data-role selects which getCurrent endpoint to call, and that
+// endpoint's authorization confirms the user really has the role. When no
 // profile is cached the call result is stored under "profile" and "userRole" is
 // rewritten. On a failed profile call or a role mismatch, the page body is
 // replaced with the body of forbidden.html.
@@ -16,7 +16,6 @@
 (function () {
     "use strict";
 
-    const ROLE_KEY = "userRole";
     const PROFILE_KEY = "profile";
     const KNOWN_ROLES = ["student", "doctor", "admin"];
     const FORBIDDEN_PAGE = "forbidden.html";
@@ -59,7 +58,7 @@
         const cached = readCachedProfile();
 
         if (cached && cached.role === role) {
-            sessionStorage.setItem(ROLE_KEY, role);
+            tokenStore.setUserRole(role);
             return cached;
         }
 
@@ -85,16 +84,16 @@
         const profile = { ...dto, role };
 
         sessionStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-        sessionStorage.setItem(ROLE_KEY, role);
+        tokenStore.setUserRole(role);
 
         return profile;
     }
 
-    // The role to verify with. When the session has no role yet, the page's own
-    // role is used: it picks the getCurrent endpoint, and that endpoint is
+    // The role to verify with. When no role is stored yet, the page's own role
+    // is used: it picks the getCurrent endpoint, and that endpoint is
     // authorized for the role, so a 401/403 there means the user lacks it.
     function resolveSessionRole(requiredRole) {
-        const role = sessionStorage.getItem(ROLE_KEY);
+        const role = tokenStore.getUserRole();
 
         return role && KNOWN_ROLES.includes(role) ? role : requiredRole;
     }
