@@ -22,7 +22,7 @@ public class clsDoctorRepository : IDoctorRepository
 
     public Task<DoctorResponseDTO?> GetByIdAsync(long id) =>
         _context.Doctors
-            .Where(x => x.Id == id)
+            .Where(x => x.Id == id && !x.IsDeleted)
             .Select(x => new DoctorResponseDTO
             {
                 Id = x.Id,
@@ -33,13 +33,14 @@ public class clsDoctorRepository : IDoctorRepository
                 Name = x.User!.UserName!,
                 Email = x.User!.Email!,
                 EmailConfirmed = x.User!.EmailConfirmed,
+                IsDeleted = x.IsDeleted,
                 CreatedAtUtc = x.CreatedAtUtc
             })
             .FirstOrDefaultAsync();
 
     public Task<DoctorResponseDTO?> GetByUserIdAsync(long userId) =>
         _context.Doctors
-            .Where(x => x.UserId == userId)
+            .Where(x => x.UserId == userId && !x.IsDeleted)
             .Select(x => new DoctorResponseDTO
             {
                 Id = x.Id,
@@ -50,13 +51,14 @@ public class clsDoctorRepository : IDoctorRepository
                 Name = x.User!.UserName!,
                 Email = x.User!.Email!,
                 EmailConfirmed = x.User!.EmailConfirmed,
+                IsDeleted = x.IsDeleted,
                 CreatedAtUtc = x.CreatedAtUtc
             })
             .FirstOrDefaultAsync();
 
     public Task<DoctorResponseDTO?> GetByEmailAsync(string email) =>
         _context.Doctors
-            .Where(x => x.User!.Email == email)
+            .Where(x => x.User!.Email == email && !x.IsDeleted)
             .Select(x => new DoctorResponseDTO
             {
                 Id = x.Id,
@@ -67,12 +69,14 @@ public class clsDoctorRepository : IDoctorRepository
                 Name = x.User!.UserName!,
                 Email = x.User!.Email!,
                 EmailConfirmed = x.User!.EmailConfirmed,
+                IsDeleted = x.IsDeleted,
                 CreatedAtUtc = x.CreatedAtUtc
             })
             .FirstOrDefaultAsync();
 
     public async Task<IReadOnlyList<DoctorResponseDTO>> GetAllAsync() =>
         await _context.Doctors
+            .Where(x => !x.IsDeleted)
             .OrderBy(x => x.User!.UserName)
             .Select(x => new DoctorResponseDTO
             {
@@ -84,6 +88,7 @@ public class clsDoctorRepository : IDoctorRepository
                 Name = x.User!.UserName!,
                 Email = x.User!.Email!,
                 EmailConfirmed = x.User!.EmailConfirmed,
+                IsDeleted = x.IsDeleted,
                 CreatedAtUtc = x.CreatedAtUtc
             })
             .ToListAsync();
@@ -131,5 +136,60 @@ public class clsDoctorRepository : IDoctorRepository
         await transaction.CommitAsync();
 
         return (IdentityResult.Success, user.Id, doctor.Id);
+    }
+
+    public async Task<IdentityResult> UpdateAsync(
+        long doctorId,
+        string userName,
+        string email,
+        long departmentId)
+    {
+        var doctor = await _context.Doctors
+            .Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.Id == doctorId && !x.IsDeleted);
+
+        if (doctor?.User is null)
+        {
+            return IdentityResult.Failed(new IdentityError
+            {
+                Code = "DoctorNotFound",
+                Description = "The doctor could not be found."
+            });
+        }
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        doctor.User.UserName = userName.Trim();
+        doctor.User.Email = email.Trim();
+
+        var result = await _userManager.UpdateAsync(doctor.User);
+        if (!result.Succeeded)
+        {
+            await transaction.RollbackAsync();
+            return result;
+        }
+
+        doctor.DepartmentId = departmentId;
+        await _context.SaveChangesAsync();
+
+        await transaction.CommitAsync();
+
+        return IdentityResult.Success;
+    }
+
+    public async Task<bool> SoftDeleteAsync(long doctorId)
+    {
+        var doctor = await _context.Doctors
+            .FirstOrDefaultAsync(x => x.Id == doctorId && !x.IsDeleted);
+
+        if (doctor is null)
+        {
+            return false;
+        }
+
+        doctor.IsDeleted = true;
+        await _context.SaveChangesAsync();
+
+        return true;
     }
 }

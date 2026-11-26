@@ -18,17 +18,20 @@ public class AdminController : ControllerBase
     private readonly IDoctorRegistrationService _doctorRegistrationService;
     private readonly IDoctor _doctor;
     private readonly IAdmin _admin;
+    private readonly IDoctorManagementService _doctorManagementService;
 
     public AdminController(
         IAuthService authService,
         IDoctorRegistrationService doctorRegistrationService,
         IDoctor doctor,
-        IAdmin admin)
+        IAdmin admin,
+        IDoctorManagementService doctorManagementService)
     {
         _authService = authService;
         _doctorRegistrationService = doctorRegistrationService;
         _doctor = doctor;
         _admin = admin;
+        _doctorManagementService = doctorManagementService;
     }
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -60,6 +63,15 @@ public class AdminController : ControllerBase
         }
 
         return Ok(tokenResponse);
+    }
+
+    [HttpPost("logout")]
+    [EnableRateLimiting("AuthPolicy")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Logout([FromBody] RefreshTokenRequest request)
+    {
+        await _authService.LogoutAsync(request.RefreshToken);
+        return NoContent();
     }
 
     [HttpPost("doctors")]
@@ -149,4 +161,52 @@ public class AdminController : ControllerBase
 
         return Ok(new { message = "A new confirmation link has been sent to the doctor." });
     }
+
+    [HttpPut("doctors/{doctorId:long}")]
+    [Authorize(Roles = clsSystemRoles.Admin)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateDoctor(
+        long doctorId,
+        [FromBody] UpdateDoctorRequest request)
+    {
+        var result = await _doctorManagementService.UpdateAsync(
+            doctorId,
+            request.UserName,
+            request.Email,
+            request.DepartmentId);
+
+        if (!result.Succeeded)
+        {
+            return DoctorFailure(result);
+        }
+
+        var doctor = await _doctor.findById(doctorId);
+        return Ok(doctor);
+    }
+
+    [HttpDelete("doctors/{doctorId:long}")]
+    [Authorize(Roles = clsSystemRoles.Admin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteDoctor(long doctorId)
+    {
+        var result = await _doctorManagementService.SoftDeleteAsync(doctorId);
+
+        if (!result.Succeeded)
+        {
+            return DoctorFailure(result);
+        }
+
+        return NoContent();
+    }
+
+    private IActionResult DoctorFailure(OperationResult result) =>
+        result.ErrorCode is "DoctorNotFound" or "DepartmentNotFound"
+            ? NotFound(new { result.ErrorCode, result.Description })
+            : BadRequest(new { result.ErrorCode, result.Description });
 }

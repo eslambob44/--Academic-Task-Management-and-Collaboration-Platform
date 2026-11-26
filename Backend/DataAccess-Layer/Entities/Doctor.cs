@@ -9,6 +9,7 @@ public class Doctor
     public long AdminId { get; set; }
     public long DepartmentId { get; set; }
     public DateTime CreatedAtUtc { get; set; }
+    public bool IsDeleted { get; set; } = false;
 
     public IdentityUser<long>? User { get; set; }
     public Admin? Admin { get; set; }

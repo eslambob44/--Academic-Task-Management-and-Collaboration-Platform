@@ -10,4 +10,6 @@ public interface IDoctorRepository
     Task<DoctorResponseDTO?> GetByEmailAsync(string email);
     Task<IReadOnlyList<DoctorResponseDTO>> GetAllAsync();
     Task<(IdentityResult Result, long UserId, long DoctorId)> AddAsync(DoctorDto dto, string password);
+    Task<IdentityResult> UpdateAsync(long doctorId, string userName, string email, long departmentId);
+    Task<bool> SoftDeleteAsync(long doctorId);
 }

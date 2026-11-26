@@ -173,4 +173,38 @@ public class clsTokenServiceTests
         await _refreshTokenRepository.Received(1).DeleteAsync(expired);
         await _refreshTokenRepository.DidNotReceive().UpdateAsync(Arg.Any<RefreshToken>());
     }
+
+    [Fact]
+    public async Task RevokeRefreshTokenAsync_DeletesStoredToken()
+    {
+        const string token = "live-token";
+
+        var result = await _service.RevokeRefreshTokenAsync(token);
+
+        Assert.True(result);
+        await _refreshTokenRepository.Received(1).GetByHashAsync(HashToken(token));
+        await _refreshTokenRepository.Received(1).DeleteAsync(_refreshToken);
+    }
+
+    [Fact]
+    public async Task RevokeRefreshTokenAsync_ReturnsFalse_ForBlankToken()
+    {
+        var result = await _service.RevokeRefreshTokenAsync("   ");
+
+        Assert.False(result);
+        await _refreshTokenRepository.DidNotReceive().GetByHashAsync(Arg.Any<string>());
+        await _refreshTokenRepository.DidNotReceive().DeleteAsync(Arg.Any<RefreshToken>());
+    }
+
+    [Fact]
+    public async Task RevokeRefreshTokenAsync_ReturnsFalse_ForUnknownToken()
+    {
+        _refreshTokenRepository.GetByHashAsync(Arg.Any<string>())
+            .Returns(Task.FromResult<RefreshToken?>(null));
+
+        var result = await _service.RevokeRefreshTokenAsync("unknown-token");
+
+        Assert.False(result);
+        await _refreshTokenRepository.DidNotReceive().DeleteAsync(Arg.Any<RefreshToken>());
+    }
 }
