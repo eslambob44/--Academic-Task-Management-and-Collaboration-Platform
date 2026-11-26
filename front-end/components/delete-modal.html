@@ -1,0 +1,69 @@
+<!--
+  Shared delete-confirmation dialog (Figma: Admin/Delete modal).
+  Injected by js/layout.js into a page placeholder:
+
+    <div id="deleteModal"></div>
+
+  Open it from a page script:
+
+    deleteModal.open({ entity: "doctor", name, subtitle, onConfirm });
+
+  entity is "doctor" or "subject". Buttons marked with data-delete,
+  data-entity, data-name and data-subtitle are wired automatically by
+  js/modal.js. The dialog is hidden until open() is called.
+-->
+<div class="modal-backdrop" id="deleteModalBackdrop" hidden>
+  <div
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="deleteModalTitle"
+    aria-describedby="deleteModalDescription"
+  >
+    <div class="modal-icon-tile">
+      <img
+        class="modal-icon modal-icon--light"
+        src="./Images/admin/delete-light.svg"
+        alt=""
+        width="20"
+        height="20"
+      />
+      <img
+        class="modal-icon modal-icon--dark"
+        src="./Images/admin/delete-dark.svg"
+        alt=""
+        width="20"
+        height="20"
+      />
+    </div>
+
+    <div class="modal-heading">
+      <h2 class="modal-title" id="deleteModalTitle">Delete doctor</h2>
+      <p class="modal-description" id="deleteModalDescription">
+        Are you sure you want to delete this doctor?
+      </p>
+    </div>
+
+    <div class="modal-selected">
+      <p class="modal-selected-name" id="deleteModalItemName"></p>
+      <p class="modal-selected-meta" id="deleteModalItemMeta"></p>
+    </div>
+
+    <div class="modal-actions">
+      <button
+        type="button"
+        class="admin-btn admin-btn--outline"
+        id="deleteModalCancel"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="admin-btn admin-btn--danger"
+        id="deleteModalConfirm"
+      >
+        Delete
+      </button>
+    </div>
+  </div>
+</div>

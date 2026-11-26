@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "figma-design-to-code": {
+      "source": "openai/plugins",
+      "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
+      "sourceType": "github",
+      "skillPath": "plugins/figma/skills/figma-design-to-code/SKILL.md",
+      "computedHash": "194f6206eb2b975a240f57e5849fd7308dd8dcd78d310752811605adf734fb43"
+    }
+  }
+}

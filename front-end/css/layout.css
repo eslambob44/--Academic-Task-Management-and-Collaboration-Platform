@@ -1,0 +1,347 @@
+/* Shared application shell: the fixed sidebar column and the content area.
+   Loaded after global.css, by pages that use js/layout.js.
+   Colors come from variables.css only; nothing here is hardcoded. */
+
+/* The auth pages centre a single panel; a shell page needs the full viewport. */
+body.has-sidebar {
+  display: block;
+  background-color: var(--admin-content);
+}
+
+/* Placeholder host in the page: <div id="sidebar"></div> */
+#sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  width: 248px;
+  overflow-y: auto;
+  background-color: var(--sidebar-surface);
+  border-right: 1px solid var(--sidebar-border);
+}
+
+/* Drawer controls injected by js/layout.js. Hidden until the sidebar becomes
+   an off-canvas drawer. */
+.admin-mobile-topbar,
+.sidebar-overlay,
+.sidebar-close {
+  display: none;
+}
+
+.admin-mobile-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  align-items: center;
+  gap: var(--space-12);
+  height: 56px;
+  padding: 0 var(--space-16);
+  border-bottom: 1px solid var(--border-default);
+  background-color: var(--admin-raised);
+}
+
+.admin-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 40px;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-8);
+  background-color: var(--admin-raised);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-menu-btn-bars {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 18px;
+  height: 14px;
+}
+
+.admin-menu-btn-bars span {
+  display: block;
+  height: 2px;
+  border-radius: var(--radius-4);
+  background-color: currentColor;
+}
+
+.admin-mobile-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: var(--modal-backdrop);
+}
+
+.sidebar-close {
+  position: absolute;
+  top: var(--space-8);
+  right: var(--space-8);
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-8);
+  background-color: var(--sidebar-profile-surface);
+  color: var(--sidebar-text);
+  font-family: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sidebar-close:focus-visible,
+.admin-menu-btn:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+}
+
+.app-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  min-height: 100%;
+  padding: var(--space-24) var(--space-16) var(--space-16);
+}
+
+/* Brand */
+.sidebar-brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sidebar-brand-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.sidebar-mark {
+  display: block;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+}
+
+.sidebar-wordmark {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 40px;
+  color: var(--sidebar-on-active);
+}
+
+.sidebar-brand-note {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--sidebar-text-muted);
+}
+
+.sidebar-divider {
+  height: 1px;
+  width: 100%;
+  flex: 0 0 1px;
+  background-color: var(--sidebar-border);
+}
+
+/* Menu */
+.sidebar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.sidebar-menu-label {
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--sidebar-text-muted);
+}
+
+.sidebar-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  height: 40px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-8);
+  color: var(--sidebar-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.sidebar-nav:hover {
+  background-color: var(--sidebar-hover);
+  color: var(--sidebar-on-active);
+}
+
+.sidebar-nav[aria-current="page"] {
+  background-color: var(--sidebar-active);
+  color: var(--sidebar-on-active);
+  font-weight: 600;
+}
+
+.sidebar-nav-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+
+.sidebar-nav:focus-visible,
+.sidebar-profile:focus-visible {
+  outline: 2px solid var(--sidebar-on-active);
+  outline-offset: 2px;
+}
+
+.sidebar-spacer {
+  flex: 1 1 auto;
+  min-height: 1px;
+}
+
+/* Signed-in admin */
+.sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  padding: var(--space-12);
+  background-color: var(--sidebar-profile-surface);
+  border: 1px solid var(--sidebar-border);
+  border-radius: var(--radius-12);
+}
+
+.sidebar-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: var(--radius-24);
+  background-color: var(--avatar-blue);
+  color: var(--avatar-initials);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.sidebar-profile-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sidebar-profile-name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--sidebar-on-active);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-profile-email {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--sidebar-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Page area next to the sidebar: 1128 wide at 1440 with the 32px page padding. */
+.admin-content {
+  min-height: 100vh;
+  margin-left: 248px;
+  padding: var(--space-32);
+  background-color: var(--admin-content);
+}
+
+/* 1200px — the fixed sidebar stays; the page simply gets tighter padding. */
+@media (max-width: 1200px) {
+  .admin-content {
+    padding: var(--space-24);
+  }
+}
+
+/* 900px — the sidebar becomes an off-canvas drawer. */
+@media (max-width: 900px) {
+  .admin-mobile-topbar {
+    display: flex;
+  }
+
+  #sidebar {
+    z-index: 60;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+  }
+
+  body.sidebar-open #sidebar {
+    transform: translateX(0);
+  }
+
+  body.sidebar-open {
+    overflow: hidden;
+  }
+
+  body.sidebar-open .sidebar-overlay {
+    display: block;
+  }
+
+  .sidebar-close {
+    display: flex;
+  }
+
+  .sidebar-brand-row {
+    padding-right: var(--space-32);
+  }
+
+  .admin-content {
+    margin-left: 0;
+    padding: var(--space-24);
+  }
+}
+
+/* 600px — compact topbar and the narrowest shell padding. */
+@media (max-width: 600px) {
+  .admin-content {
+    padding: var(--space-16);
+  }
+
+  .admin-mobile-topbar {
+    height: 52px;
+  }
+
+  .admin-menu-btn-label {
+    display: none;
+  }
+
+  .sidebar-wordmark {
+    font-size: 24px;
+    line-height: 32px;
+  }
+}
