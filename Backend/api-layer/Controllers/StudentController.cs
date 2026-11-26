@@ -149,4 +149,13 @@ public class StudentController : ControllerBase
 
         return Ok(tokenResponse);
     }
+
+    [HttpPost("logout")]
+    [EnableRateLimiting("AuthPolicy")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Logout([FromBody] RefreshTokenRequest request)
+    {
+        await _authService.LogoutAsync(request.RefreshToken);
+        return NoContent();
+    }
 }

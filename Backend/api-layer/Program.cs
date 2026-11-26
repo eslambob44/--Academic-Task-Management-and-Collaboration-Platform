@@ -1,3 +1,4 @@
+using api_layer.Authorization;
 using Business_Layer;
 using Business_Layer.Interfaces;
 using Business_Layer.Options;
@@ -7,6 +8,7 @@ using DataAccess_Layer.Data;
 using DataAccess_Layer.Interfaces;
 using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -129,6 +131,10 @@ builder.Services.AddScoped<IDepartment, clsDepartment>();
 builder.Services.AddScoped<IAuthService, clsAuthService>();
 builder.Services.AddScoped<clsAdmin>();
 builder.Services.AddScoped<ITokenService, clsTokenService>();
+builder.Services.AddScoped<ISubjectRepository, clsSubjectRepository>();
+builder.Services.AddScoped<ISubject, clsSubject>();
+builder.Services.AddScoped<IDoctorManagementService, clsDoctorManagementService>();
+builder.Services.AddScoped<IAdminAccountService, clsAdminAccountService>();
 builder.Services.AddScoped<IBackgroundJobClient,BackgroundJobClient>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -148,7 +154,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddSingleton<IAuthorizationHandler, clsNotDeletedHandler>();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("NotDeleted", policy =>
+        policy.Requirements.Add(new clsNotDeletedRequirement()));
+});
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

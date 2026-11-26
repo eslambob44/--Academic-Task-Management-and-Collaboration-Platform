@@ -16,6 +16,10 @@ public class clsDoctorConfiguration : IEntityTypeConfiguration<Doctor>
         builder.HasIndex(x => x.AdminId);
         builder.HasIndex(x => x.DepartmentId);
 
+        builder.Property(x => x.IsDeleted)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         builder.HasOne(x => x.User)
             .WithOne()
             .HasForeignKey<Doctor>(x => x.UserId)

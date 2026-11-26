@@ -6,4 +6,5 @@ public interface IAuthService
 {
     Task<LoginResult> LoginAsync(string userNameOrEmail, string password, string role);
     Task<TokenResponse?> RefreshAsync(string refreshToken);
+    Task<bool> LogoutAsync(string refreshToken);
 }
