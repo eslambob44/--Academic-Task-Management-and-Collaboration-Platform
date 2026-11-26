@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Business_Layer.Constants;
 using Business_Layer.Interfaces;
 using Business_Layer.Models;
 using DataAccess_Layer.Models;
@@ -48,7 +49,10 @@ public class clsAuthService : IAuthService
 
         var token = await _tokenService.GenerateTokensAsync(
             user,
-            [new Claim("profileId", found.Id.ToString())]);
+            [
+                new Claim("profileId", found.Id.ToString()),
+                new Claim(clsTokenClaims.IsDeleted, found.IsDeleted ? "true" : "false")
+            ]);
 
         if (token is null)
         {
@@ -97,6 +101,14 @@ public class clsAuthService : IAuthService
 
         return await _tokenService.RefreshAsync(
             refreshToken,
-            [new Claim("profileId", found.Id.ToString())]);
+            [
+                new Claim("profileId", found.Id.ToString()),
+                new Claim(clsTokenClaims.IsDeleted, found.IsDeleted ? "true" : "false")
+            ]);
+    }
+
+    public async Task<bool> LogoutAsync(string refreshToken)
+    {
+        return await _tokenService.RevokeRefreshTokenAsync(refreshToken);
     }
 }

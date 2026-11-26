@@ -34,3 +34,9 @@ All queries, commands, and data operations must be encapsulated within and acces
 ## 3. More standards
 
 Additional backend coding standards are added here as numbered sections.
+
+## 4. Deleted-doctor authorization
+
+Every endpoint that requires the `Doctor` role must also require `isDeleted = false`.
+Access tokens must include an `isDeleted` claim on login and refresh. If the claim
+is missing or `true`, authorization must fail and the client must log in again.

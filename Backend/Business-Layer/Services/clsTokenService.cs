@@ -165,6 +165,24 @@ public class clsTokenService : ITokenService
         return storedToken.UserId;
     }
 
+    public async Task<bool> RevokeRefreshTokenAsync(string refreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return false;
+        }
+
+        var storedToken = await _refreshTokenRepository.GetByHashAsync(HashToken(refreshToken));
+
+        if (storedToken is null)
+        {
+            return false;
+        }
+
+        await _refreshTokenRepository.DeleteAsync(storedToken);
+        return true;
+    }
+
     private async Task<(string RefreshToken, DateTime ExpiresAtUtc)> GenerateRefreshTokenAsync(IdentityUser<long> user)
     {
         ArgumentNullException.ThrowIfNull(user);

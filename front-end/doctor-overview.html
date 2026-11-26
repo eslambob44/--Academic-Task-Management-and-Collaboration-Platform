@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Overview | UniTask Doctor</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/doctor-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+
+    <style>
+      main {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-8);
+        text-align: center;
+      }
+
+      main p {
+        color: var(--text-secondary);
+      }
+    </style>
+  </head>
+  <body data-role="doctor">
+    <main>
+      <h1>Doctor Overview</h1>
+      <p>This page is a stub. The doctor overview is not built yet.</p>
+      <button type="button" class="btn-primary logout-button" data-logout>
+        Log out
+      </button>
+    </main>
+
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>
