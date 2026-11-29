@@ -1,6 +1,7 @@
 using DataAccess_Layer.Entities;
 using DataAccess_Layer.Interfaces;
 using DataAccess_Layer.Models;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace DataAccess_Layer;
@@ -27,6 +28,660 @@ public class clsSubjectRepository : ISubjectRepository
             .ThenBy(x => x.Id)
             .Select(ProjectToDto())
             .ToListAsync();
+
+    public async Task<IReadOnlyList<SubjectResponseDTO>> GetDoctorSubjectsAsync(
+        string? name,
+        long? departmentId)
+    {
+        var query = _context.Subjects.Where(x => !x.IsDeleted);
+
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            var searchName = name.Trim();
+            query = query.Where(x => x.Name.Contains(searchName));
+        }
+
+        if (departmentId.HasValue)
+        {
+            query = query.Where(x => x.SubjectDepartments
+                .Any(subjectDepartment => subjectDepartment.DepartmentId == departmentId.Value));
+        }
+
+        return await query
+            .OrderBy(x => x.Name)
+            .ThenBy(x => x.Id)
+            .Select(ProjectToDto())
+            .ToListAsync();
+    }
+
+    public async Task<bool> TryTakeAsync(long subjectId, long doctorId)
+    {
+        try
+        {
+            var insertedRows = await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO [SubjectOwners] ([SubjectId], [DoctorId])
+                SELECT [s].[Id], {doctorId}
+                FROM [Subjects] AS [s]
+                WHERE [s].[Id] = {subjectId}
+                    AND [s].[IsDeleted] = CAST(0 AS bit)
+                    AND [s].[IsOpen] = CAST(1 AS bit)
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM [SubjectOwners] AS [owner]
+                        WHERE [owner].[SubjectId] = [s].[Id]
+                    );
+                """);
+
+            return insertedRows == 1;
+        }
+        catch (SqlException exception) when (IsSubjectAlreadyOwned(exception))
+        {
+            return false;
+        }
+    }
+
+    public async Task<bool> CanManageSubjectMembersAsync(long subjectId, long doctorId) =>
+        await CanManageAsync(subjectId, doctorId);
+
+    public async Task<IReadOnlyList<SubjectDoctorCandidateDTO>> SearchDoctorCandidatesAsync(string name)
+    {
+        var searchName = name.Trim();
+        return await _context.Doctors
+            .Where(x => !x.IsDeleted && x.User!.UserName!.Contains(searchName))
+            .OrderBy(x => x.User!.UserName)
+            .Select(x => new SubjectDoctorCandidateDTO
+            {
+                DoctorId = x.Id,
+                Name = x.User!.UserName!,
+                Email = x.User!.Email!
+            })
+            .ToListAsync();
+    }
+
+    public Task<SubjectDoctorCandidateDTO?> GetDoctorCandidateAsync(long doctorId) =>
+        _context.Doctors
+            .Where(x => x.Id == doctorId && !x.IsDeleted)
+            .Select(x => new SubjectDoctorCandidateDTO
+            {
+                DoctorId = x.Id,
+                Name = x.User!.UserName!,
+                Email = x.User!.Email!
+            })
+            .FirstOrDefaultAsync();
+
+    public async Task<SubjectDoctorMemberResponseDTO?> AddDoctorMemberAsync(
+        long subjectId,
+        long doctorId,
+        SubjectDoctorRole role)
+    {
+        var candidate = await GetDoctorCandidateAsync(doctorId);
+        if (candidate is null)
+        {
+            return null;
+        }
+
+        var member = new SubjectDoctorMember
+        {
+            SubjectId = subjectId,
+            DoctorId = doctorId,
+            Role = role
+        };
+
+        _context.SubjectDoctorMembers.Add(member);
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
+        {
+            _context.Entry(member).State = EntityState.Detached;
+            return null;
+        }
+
+        return new SubjectDoctorMemberResponseDTO
+        {
+            Id = member.Id,
+            SubjectId = member.SubjectId,
+            DoctorId = member.DoctorId,
+            Name = candidate.Name,
+            Email = candidate.Email,
+            Role = member.Role
+        };
+    }
+
+    public async Task<IReadOnlyList<SubjectLeaderCandidateDTO>> SearchLeaderCandidatesAsync(string search)
+    {
+        var searchTerm = search.Trim();
+        return await _context.Students
+            .Where(x => x.User!.UserName!.Contains(searchTerm) || x.StudentCardId.Contains(searchTerm))
+            .OrderBy(x => x.User!.UserName)
+            .Select(x => new SubjectLeaderCandidateDTO
+            {
+                StudentCardId = x.StudentCardId,
+                Name = x.User!.UserName!
+            })
+            .ToListAsync();
+    }
+
+    public Task<SubjectLeaderCandidateDTO?> GetLeaderCandidateByCardIdAsync(string studentCardId) =>
+        _context.Students
+            .Where(x => x.StudentCardId == studentCardId)
+            .Select(x => new SubjectLeaderCandidateDTO
+            {
+                StudentCardId = x.StudentCardId,
+                Name = x.User!.UserName!
+            })
+            .FirstOrDefaultAsync();
+
+    public async Task<SubjectLeaderResponseDTO?> AddLeaderAsync(
+        long subjectId,
+        string studentCardId,
+        long doctorAcceptedId)
+    {
+        var ownerId = await _context.SubjectOwners
+            .Where(x => x.SubjectId == subjectId && !x.Subject!.IsDeleted)
+            .Select(x => (long?)x.Id)
+            .FirstOrDefaultAsync();
+        var candidate = await GetLeaderCandidateByCardIdAsync(studentCardId);
+
+        if (!ownerId.HasValue || candidate is null)
+        {
+            return null;
+        }
+
+        var studentId = await _context.Students
+            .Where(x => x.StudentCardId == studentCardId)
+            .Select(x => x.Id)
+            .FirstAsync();
+
+        var leader = new SubjectLeader
+        {
+            SubjectId = subjectId,
+            StudentId = studentId
+        };
+        var enrollment = new StudentSubjectEnrollment
+        {
+            SubjectOwnerId = ownerId.Value,
+            StudentId = studentId,
+            IsAccepted = true,
+            DoctorAcceptedId = doctorAcceptedId
+        };
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        _context.SubjectLeaders.Add(leader);
+        _context.StudentSubjectEnrollments.Add(enrollment);
+
+        try
+        {
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
+        {
+            await transaction.RollbackAsync();
+            _context.Entry(leader).State = EntityState.Detached;
+            _context.Entry(enrollment).State = EntityState.Detached;
+            return null;
+        }
+
+        return new SubjectLeaderResponseDTO
+        {
+            Id = leader.Id,
+            SubjectId = leader.SubjectId,
+            StudentId = leader.StudentId,
+            StudentCardId = candidate.StudentCardId,
+            Name = candidate.Name,
+            EnrollmentId = enrollment.Id,
+            IsAccepted = enrollment.IsAccepted,
+            DoctorAcceptedId = doctorAcceptedId
+        };
+    }
+
+    public async Task<SubjectMembersResponseDTO?> GetMembersByOwnerIdAsync(long subjectOwnerId)
+    {
+        var owner = await _context.SubjectOwners
+            .Where(x => x.Id == subjectOwnerId && !x.Subject!.IsDeleted && !x.Doctor!.IsDeleted)
+            .Select(x => new
+            {
+                x.SubjectId,
+                Doctor = new SubjectDoctorCandidateDTO
+                {
+                    DoctorId = x.DoctorId,
+                    Name = x.Doctor!.User!.UserName!,
+                    Email = x.Doctor.User!.Email!
+                }
+            })
+            .FirstOrDefaultAsync();
+
+        if (owner is null)
+        {
+            return null;
+        }
+
+        var doctors = await _context.SubjectDoctorMembers
+            .Where(x => x.SubjectId == owner.SubjectId &&
+                        x.Role == SubjectDoctorRole.Doctor &&
+                        !x.Doctor!.IsDeleted)
+            .OrderBy(x => x.Doctor!.User!.UserName)
+            .Select(x => new SubjectDoctorCandidateDTO
+            {
+                DoctorId = x.DoctorId,
+                Name = x.Doctor!.User!.UserName!,
+                Email = x.Doctor.User!.Email!
+            })
+            .ToListAsync();
+
+        var tas = await _context.SubjectDoctorMembers
+            .Where(x => x.SubjectId == owner.SubjectId &&
+                        x.Role == SubjectDoctorRole.TA &&
+                        !x.Doctor!.IsDeleted)
+            .OrderBy(x => x.Doctor!.User!.UserName)
+            .Select(x => new SubjectDoctorCandidateDTO
+            {
+                DoctorId = x.DoctorId,
+                Name = x.Doctor!.User!.UserName!,
+                Email = x.Doctor.User!.Email!
+            })
+            .ToListAsync();
+
+        var leaders = await _context.SubjectLeaders
+            .Where(x => x.SubjectId == owner.SubjectId)
+            .OrderBy(x => x.Student!.User!.UserName)
+            .Select(x => new SubjectLeaderCandidateDTO
+            {
+                StudentCardId = x.Student!.StudentCardId,
+                Name = x.Student.User!.UserName!
+            })
+            .ToListAsync();
+
+        return new SubjectMembersResponseDTO
+        {
+            Doctors = new[] { owner.Doctor }
+                .Concat(doctors)
+                .GroupBy(x => x.DoctorId)
+                .Select(group => new SubjectMemberDoctorDTO
+                {
+                    Name = group.First().Name,
+                    Email = group.First().Email
+                })
+                .OrderBy(x => x.Name)
+                .ToList(),
+            Tas = tas
+                .Select(x => new SubjectMemberDoctorDTO
+                {
+                    Name = x.Name,
+                    Email = x.Email
+                })
+                .ToList(),
+            Leaders = leaders
+        };
+    }
+
+    public async Task<IReadOnlyList<DoctorEnrolledSubjectResponseDTO>> GetEnrolledSubjectsAsync(long doctorId)
+    {
+        if (doctorId <= 0)
+        {
+            return Array.Empty<DoctorEnrolledSubjectResponseDTO>();
+        }
+
+        var owners = await _context.SubjectOwners
+            .Where(x => !x.Subject!.IsDeleted &&
+                        !x.Doctor!.IsDeleted &&
+                        (x.DoctorId == doctorId ||
+                         _context.SubjectDoctorMembers.Any(member =>
+                             member.SubjectId == x.SubjectId && member.DoctorId == doctorId)))
+            .OrderBy(x => x.SubjectId)
+            .Select(x => new
+            {
+                x.Id,
+                x.SubjectId,
+                Owner = new SubjectDoctorCandidateDTO
+                {
+                    DoctorId = x.DoctorId,
+                    Name = x.Doctor!.User!.UserName!,
+                    Email = x.Doctor.User!.Email!
+                }
+            })
+            .ToListAsync();
+
+        if (owners.Count == 0)
+        {
+            return Array.Empty<DoctorEnrolledSubjectResponseDTO>();
+        }
+
+        var ownerIds = owners.Select(x => x.Id).ToArray();
+        var subjectIds = owners.Select(x => x.SubjectId).Distinct().ToArray();
+
+        var doctorMembers = await _context.SubjectDoctorMembers
+            .Where(x => subjectIds.Contains(x.SubjectId) &&
+                        x.Role == SubjectDoctorRole.Doctor &&
+                        !x.Doctor!.IsDeleted)
+            .Select(x => new
+            {
+                x.SubjectId,
+                Member = new SubjectDoctorCandidateDTO
+                {
+                    DoctorId = x.DoctorId,
+                    Name = x.Doctor!.User!.UserName!,
+                    Email = x.Doctor.User!.Email!
+                }
+            })
+            .ToListAsync();
+        var tas = await _context.SubjectDoctorMembers
+            .Where(x => subjectIds.Contains(x.SubjectId) &&
+                        x.Role == SubjectDoctorRole.TA &&
+                        !x.Doctor!.IsDeleted)
+            .Select(x => new
+            {
+                x.SubjectId,
+                Member = new SubjectDoctorCandidateDTO
+                {
+                    DoctorId = x.DoctorId,
+                    Name = x.Doctor!.User!.UserName!,
+                    Email = x.Doctor.User!.Email!
+                }
+            })
+            .ToListAsync();
+        var leaders = await _context.SubjectLeaders
+            .Where(x => subjectIds.Contains(x.SubjectId))
+            .Select(x => new
+            {
+                x.SubjectId,
+                Member = new SubjectLeaderCandidateDTO
+                {
+                    StudentCardId = x.Student!.StudentCardId,
+                    Name = x.Student.User!.UserName!
+                }
+            })
+            .ToListAsync();
+        var acceptedCounts = await _context.StudentSubjectEnrollments
+            .Where(x => ownerIds.Contains(x.SubjectOwnerId) && x.IsAccepted)
+            .GroupBy(x => x.SubjectOwnerId)
+            .Select(g => new { SubjectOwnerId = g.Key, Count = g.Count() })
+            .ToListAsync();
+
+        var doctorLookup = doctorMembers.ToLookup(x => x.SubjectId, x => x.Member);
+        var taLookup = tas.ToLookup(x => x.SubjectId, x => x.Member);
+        var leaderLookup = leaders.ToLookup(x => x.SubjectId, x => x.Member);
+        var countLookup = acceptedCounts.ToDictionary(x => x.SubjectOwnerId, x => x.Count);
+
+        return owners.Select(owner =>
+        {
+            var doctors = new[] { owner.Owner }
+                .Concat(doctorLookup[owner.SubjectId])
+                .GroupBy(x => x.DoctorId)
+                .Select(group => group.First())
+                .OrderBy(x => x.Name)
+                .Select(x => new SubjectMemberDoctorDTO
+                {
+                    Name = x.Name,
+                    Email = x.Email
+                })
+                .ToList();
+
+            return new DoctorEnrolledSubjectResponseDTO
+            {
+                SubjectId = owner.SubjectId,
+                SubjectOwnerId = owner.Id,
+                Doctors = doctors,
+                Tas = taLookup[owner.SubjectId]
+                    .OrderBy(x => x.Name)
+                    .Select(x => new SubjectMemberDoctorDTO
+                    {
+                        Name = x.Name,
+                        Email = x.Email
+                    })
+                    .ToList(),
+                Leaders = leaderLookup[owner.SubjectId]
+                    .OrderBy(x => x.Name)
+                    .ToList(),
+                AcceptedStudentsCount = countLookup.TryGetValue(owner.Id, out var count) ? count : 0
+            };
+        }).ToList();
+    }
+
+    public async Task<StudentSubjectRequestDto?> RequestToJoinAsync(long subjectOwnerId, long studentId)
+    {
+        if (subjectOwnerId <= 0 || studentId <= 0)
+        {
+            return null;
+        }
+
+        var owner = await _context.SubjectOwners
+            .Where(x => x.Id == subjectOwnerId && !x.Subject!.IsDeleted)
+            .Select(x => new { x.Id, x.SubjectId })
+            .FirstOrDefaultAsync();
+
+        if (owner is null)
+        {
+            return null;
+        }
+
+        var alreadyEnrolled = await _context.StudentSubjectEnrollments
+            .AnyAsync(x => x.SubjectOwnerId == subjectOwnerId && x.StudentId == studentId);
+        if (alreadyEnrolled)
+        {
+            return null;
+        }
+
+        var enrollment = new StudentSubjectEnrollment
+        {
+            SubjectOwnerId = subjectOwnerId,
+            StudentId = studentId,
+            IsAccepted = false
+        };
+
+        _context.StudentSubjectEnrollments.Add(enrollment);
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
+        {
+            _context.Entry(enrollment).State = EntityState.Detached;
+            return null;
+        }
+
+        return new StudentSubjectRequestDto
+        {
+            EnrollmentId = enrollment.Id,
+            SubjectOwnerId = subjectOwnerId,
+            SubjectId = owner.SubjectId,
+            StudentId = studentId,
+            StudentCardId = string.Empty,
+            Name = string.Empty
+        };
+    }
+
+    public async Task<IReadOnlyList<StudentSubjectRequestDto>> GetPendingRequestsAsync(long doctorId)
+    {
+        if (doctorId <= 0)
+        {
+            return Array.Empty<StudentSubjectRequestDto>();
+        }
+
+        var managedSubjectIds = await ManagedSubjectIdsAsync(doctorId);
+        if (managedSubjectIds.Count == 0)
+        {
+            return Array.Empty<StudentSubjectRequestDto>();
+        }
+
+        return await _context.StudentSubjectEnrollments
+            .Where(x => !x.IsAccepted &&
+                        managedSubjectIds.Contains(x.SubjectOwner!.SubjectId))
+            .OrderBy(x => x.Id)
+            .Select(x => new StudentSubjectRequestDto
+            {
+                EnrollmentId = x.Id,
+                SubjectOwnerId = x.SubjectOwnerId,
+                SubjectId = x.SubjectOwner!.SubjectId,
+                StudentId = x.StudentId,
+                StudentCardId = x.Student!.StudentCardId,
+                Name = x.Student.User!.UserName!
+            })
+            .ToListAsync();
+    }
+
+    public async Task<StudentSubjectRequestDto?> AcceptRequestAsync(long enrollmentId, long doctorId)
+    {
+        if (enrollmentId <= 0 || doctorId <= 0)
+        {
+            return null;
+        }
+
+        var enrollment = await _context.StudentSubjectEnrollments
+            .Include(x => x.SubjectOwner)
+            .Include(x => x.Student)
+            .FirstOrDefaultAsync(x => x.Id == enrollmentId);
+
+        if (enrollment is null || enrollment.IsAccepted)
+        {
+            return null;
+        }
+
+        if (!await CanManageAsync(enrollment.SubjectOwner!.SubjectId, doctorId))
+        {
+            return null;
+        }
+
+        enrollment.IsAccepted = true;
+        enrollment.DoctorAcceptedId = doctorId;
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return null;
+        }
+
+        return new StudentSubjectRequestDto
+        {
+            EnrollmentId = enrollment.Id,
+            SubjectOwnerId = enrollment.SubjectOwnerId,
+            SubjectId = enrollment.SubjectOwner.SubjectId,
+            StudentId = enrollment.StudentId,
+            StudentCardId = enrollment.Student!.StudentCardId,
+            Name = enrollment.Student.User!.UserName!
+        };
+    }
+
+    public async Task<bool> RejectRequestAsync(long enrollmentId, long doctorId)
+    {
+        if (enrollmentId <= 0 || doctorId <= 0)
+        {
+            return false;
+        }
+
+        var enrollment = await _context.StudentSubjectEnrollments
+            .Include(x => x.SubjectOwner)
+            .FirstOrDefaultAsync(x => x.Id == enrollmentId);
+
+        if (enrollment is null || enrollment.IsAccepted)
+        {
+            return false;
+        }
+
+        if (!await CanManageAsync(enrollment.SubjectOwner!.SubjectId, doctorId))
+        {
+            return false;
+        }
+
+        _context.StudentSubjectEnrollments.Remove(enrollment);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<int> AcceptAllRequestsAsync(long doctorId)
+    {
+        if (doctorId <= 0)
+        {
+            return 0;
+        }
+
+        var managedSubjectIds = await ManagedSubjectIdsAsync(doctorId);
+        if (managedSubjectIds.Count == 0)
+        {
+            return 0;
+        }
+
+        var pending = await _context.StudentSubjectEnrollments
+            .Where(x => !x.IsAccepted && managedSubjectIds.Contains(x.SubjectOwner!.SubjectId))
+            .ToListAsync();
+
+        foreach (var enrollment in pending)
+        {
+            enrollment.IsAccepted = true;
+            enrollment.DoctorAcceptedId = doctorId;
+        }
+
+        await _context.SaveChangesAsync();
+        return pending.Count;
+    }
+
+    public async Task<IReadOnlyList<AcceptedStudentResponseDTO>> GetAcceptedStudentsAsync(
+        long subjectOwnerId,
+        long doctorId)
+    {
+        if (subjectOwnerId <= 0 || doctorId <= 0)
+        {
+            return Array.Empty<AcceptedStudentResponseDTO>();
+        }
+
+        var subjectId = await _context.SubjectOwners
+            .Where(x => x.Id == subjectOwnerId)
+            .Select(x => (long?)x.SubjectId)
+            .FirstOrDefaultAsync();
+
+        if (!subjectId.HasValue || !await CanManageAsync(subjectId.Value, doctorId))
+        {
+            return Array.Empty<AcceptedStudentResponseDTO>();
+        }
+
+        return await _context.StudentSubjectEnrollments
+            .Where(x => x.SubjectOwnerId == subjectOwnerId && x.IsAccepted)
+            .OrderBy(x => x.Student!.User!.UserName)
+            .Select(x => new AcceptedStudentResponseDTO
+            {
+                StudentId = x.StudentId,
+                StudentCardId = x.Student!.StudentCardId,
+                Name = x.Student.User!.UserName!,
+                SubjectOwnerId = x.SubjectOwnerId,
+                SubjectId = x.SubjectOwner!.SubjectId,
+                SubjectName = x.SubjectOwner.Subject!.Name
+            })
+            .ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<AcceptedStudentResponseDTO>> GetAllAcceptedStudentsAsync(long doctorId)
+    {
+        if (doctorId <= 0)
+        {
+            return Array.Empty<AcceptedStudentResponseDTO>();
+        }
+
+        var managedSubjectIds = await ManagedSubjectIdsAsync(doctorId);
+        if (managedSubjectIds.Count == 0)
+        {
+            return Array.Empty<AcceptedStudentResponseDTO>();
+        }
+
+        return await _context.StudentSubjectEnrollments
+            .Where(x => x.IsAccepted && managedSubjectIds.Contains(x.SubjectOwner!.SubjectId))
+            .OrderBy(x => x.SubjectOwner!.Subject!.Name)
+            .ThenBy(x => x.Student!.User!.UserName)
+            .Select(x => new AcceptedStudentResponseDTO
+            {
+                StudentId = x.StudentId,
+                StudentCardId = x.Student!.StudentCardId,
+                Name = x.Student.User!.UserName!,
+                SubjectOwnerId = x.SubjectOwnerId,
+                SubjectId = x.SubjectOwner!.SubjectId,
+                SubjectName = x.SubjectOwner.Subject!.Name
+            })
+            .ToListAsync();
+    }
 
     public Task<bool> ExistsByNameAsync(
         string name,
@@ -128,6 +783,35 @@ public class clsSubjectRepository : ISubjectRepository
         return true;
     }
 
+    private async Task<bool> CanManageAsync(long subjectId, long doctorId)
+    {
+        var owner = await _context.SubjectOwners
+            .Where(x => x.SubjectId == subjectId)
+            .Select(x => new { x.DoctorId })
+            .FirstOrDefaultAsync();
+
+        if (owner is null)
+        {
+            return false;
+        }
+
+        return owner.DoctorId == doctorId ||
+               await _context.SubjectDoctorMembers
+                   .AnyAsync(x => x.SubjectId == subjectId && x.DoctorId == doctorId);
+    }
+
+    private async Task<List<long>> ManagedSubjectIdsAsync(long doctorId)
+    {
+        var owned = _context.SubjectOwners
+            .Where(x => x.DoctorId == doctorId)
+            .Select(x => x.SubjectId);
+        var member = _context.SubjectDoctorMembers
+            .Where(x => x.DoctorId == doctorId)
+            .Select(x => x.SubjectId);
+
+        return await owned.Concat(member).Distinct().ToListAsync();
+    }
+
     private static System.Linq.Expressions.Expression<Func<Subject, SubjectResponseDTO>> ProjectToDto() =>
         x => new SubjectResponseDTO
         {
@@ -140,9 +824,20 @@ public class clsSubjectRepository : ISubjectRepository
             AdminId = x.AdminId,
             IsOpen = x.IsOpen,
             IsDeleted = x.IsDeleted,
+            Status = !x.IsOpen
+                ? SubjectStatus.Closed
+                : x.SubjectOwners.Any()
+                    ? SubjectStatus.Chosen
+                    : SubjectStatus.Opened,
             DepartmentNames = x.SubjectDepartments
                 .OrderBy(sd => sd.DepartmentId)
                 .Select(sd => sd.Department!.Name)
                 .ToList()
         };
+
+    private static bool IsSubjectAlreadyOwned(SqlException exception) =>
+        exception.Number is 2601 or 2627;
+
+    private static bool IsUniqueConstraintViolation(DbUpdateException exception) =>
+        exception.InnerException is SqlException { Number: 2601 or 2627 };
 }

@@ -18,17 +18,20 @@ public class DoctorController : ControllerBase
     private readonly IAuthService _authService;
     private readonly IEmailConfirmationService _emailConfirmationService;
     private readonly IDoctor _doctor;
+    private readonly IDoctorManagementService _doctorManagementService;
     private readonly IBackgroundJobClient _backgroundJobClient;
 
     public DoctorController(
         IAuthService authService,
         IEmailConfirmationService emailConfirmationService,
         IDoctor doctor,
+        IDoctorManagementService doctorManagementService,
         IBackgroundJobClient backgroundJobClient)
     {
         _authService = authService;
         _emailConfirmationService = emailConfirmationService;
         _doctor = doctor;
+        _doctorManagementService = doctorManagementService;
         _backgroundJobClient = backgroundJobClient;
     }
 
@@ -60,6 +63,66 @@ public class DoctorController : ControllerBase
         }
 
         return Ok(doctor);
+    }
+
+    [HttpPut("settings/name")]
+    [Authorize(Roles = clsSystemRoles.Doctor, Policy = "NotDeleted")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ChangeName([FromBody] ChangeDoctorNameRequest request)
+    {
+        if (!long.TryParse(User.FindFirstValue("profileId"), out var doctorId))
+        {
+            return Unauthorized(new
+            {
+                ErrorCode = "InvalidProfile",
+                Description = "No valid doctor profile is linked to this token."
+            });
+        }
+
+        var result = await _doctorManagementService.ChangeNameAsync(doctorId, request.UserName);
+        if (!result.Succeeded)
+        {
+            return result.ErrorCode == "DoctorNotFound"
+                ? NotFound(new { result.ErrorCode, result.Description })
+                : BadRequest(new { result.ErrorCode, result.Description });
+        }
+
+        return NoContent();
+    }
+
+    [HttpPut("settings/password")]
+    [Authorize(Roles = clsSystemRoles.Doctor, Policy = "NotDeleted")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangeDoctorPasswordRequest request)
+    {
+        if (!long.TryParse(User.FindFirstValue("profileId"), out var doctorId))
+        {
+            return Unauthorized(new
+            {
+                ErrorCode = "InvalidProfile",
+                Description = "No valid doctor profile is linked to this token."
+            });
+        }
+
+        var result = await _doctorManagementService.ChangePasswordAsync(
+            doctorId,
+            request.CurrentPassword,
+            request.NewPassword);
+
+        if (!result.Succeeded)
+        {
+            return result.ErrorCode == "DoctorNotFound"
+                ? NotFound(new { result.ErrorCode, result.Description })
+                : BadRequest(new { result.ErrorCode, result.Description });
+        }
+
+        return NoContent();
     }
 
     [HttpPost("login")]

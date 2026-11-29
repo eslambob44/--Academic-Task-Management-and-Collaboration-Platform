@@ -125,4 +125,5 @@ public class clsSubjectTests
         Assert.True(result[0].IsOpen);
         Assert.False(result[1].IsOpen);
     }
+
 }

@@ -177,6 +177,46 @@ public class clsDoctorRepository : IDoctorRepository
         return IdentityResult.Success;
     }
 
+    public async Task<IdentityResult> ChangeUserNameAsync(long doctorId, string userName)
+    {
+        var doctor = await _context.Doctors
+            .Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.Id == doctorId && !x.IsDeleted);
+
+        if (doctor?.User is null)
+        {
+            return IdentityResult.Failed(new IdentityError
+            {
+                Code = "DoctorNotFound",
+                Description = "The doctor could not be found."
+            });
+        }
+
+        doctor.User.UserName = userName.Trim();
+        return await _userManager.UpdateAsync(doctor.User);
+    }
+
+    public async Task<IdentityResult> ChangePasswordAsync(
+        long doctorId,
+        string currentPassword,
+        string newPassword)
+    {
+        var doctor = await _context.Doctors
+            .Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.Id == doctorId && !x.IsDeleted);
+
+        if (doctor?.User is null)
+        {
+            return IdentityResult.Failed(new IdentityError
+            {
+                Code = "DoctorNotFound",
+                Description = "The doctor could not be found."
+            });
+        }
+
+        return await _userManager.ChangePasswordAsync(doctor.User, currentPassword, newPassword);
+    }
+
     public async Task<bool> SoftDeleteAsync(long doctorId)
     {
         var doctor = await _context.Doctors

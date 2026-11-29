@@ -1,60 +1,21 @@
-# Backend — Index
+# Backend Feature Status — Doctors and Subjects
 
-Approval rules: [`context/rules.md`](context/rules.md) — read it before doing anything under `Backend/` and follow it exactly.
+## Implemented
 
-Coding standards: [`context/coding-standards.md`](context/coding-standards.md) — read it before writing, renaming or adding class.
+- Student registration requires a unique 9-digit `studentCardId`; the database migration also populated existing student records.
+- Doctors can browse subjects by `Opened`, `Closed`, and `Chosen` status and filter by name and department ID.
+- Doctors can take an available open subject. `SubjectOwners` enforces one owner per subject.
+- Added the `SubjectDoctorMembers`, `SubjectLeaders`, and `studentSubjectEnrollment` tables. Adding a leader creates an accepted enrollment.
+- Doctors/TAs can search for doctor candidates by partial name and add them with the `Doctor` or `TA` role.
+- Subject members can search for student leaders by partial name or partial student card ID and add them as leaders. Duplicate membership additions are rejected.
+- `GET /api/subject-owners/{subjectOwnerId}/members` lists doctors, TAs, and leaders for an owner ID; any authenticated account can access it.
+- `GET /api/doctor/subjects/enrolled` lists subjects the authenticated doctor owns or is added to as a Doctor/TA, including `subjectId`, `subjectOwnerId`, doctors, TAs, and leaders.
+- Enrollment-related business operations are separated into `clsEnrolledSubject`; `clsSubject` handles subject administration.
+- Swagger UI supports JWT Bearer authorization for protected endpoints.
 
-Project overview: [`context/project-overview.md`](context/project-overview.md) — what is built and what is not.
+## Remaining
 
-## Doctors — Listing, Enrolling & Managing (NEW)
-
-### 1. Subject listing for doctors
-
-- Doctors can list subjects they own / have chosen, grouped into **Opened**, **Closed**, and **Chosen**.
-- Filterable by subject `Name` and `DepartmentId` (via `SubjectDepartment`).
-- Source: `Business_Layer.Models.Subject` + `AdminId`.
-
-### 2. Adding subjects
-
-- Via the doctor's add-subject action.
-- Eligibility:
-  - May add an **opened** subject that has **not** been opened by another doctor (no other active `IsOpen=true` for it).
-  - Must never add a **closed** (`IsOpen=false`) subject or a **chosen** subject assigned to another doctor.
-  - Target subject must not already be owned by another doctor (`AdminId != doctor.Id`).
-  - Optional multiple department IDs.
-- Successful → subject created with `IsDeleted = false`.
-
-### 3. Searching doctors / TAs / Leaders
-
-- Searching for other `Doctor`, `TeachingAssistant` (TA) or `Leader` returns **name and email** (Doctor/TA/Leader) or **name and id** (Leader).
-- Lookup by **name** and by **ID**.
-
-### 4. Students & enrollments
-
-- Students can request to join a subject (pending enrollment request).
-- Doctor (and optionally TA/Leader) can view pending requests: **student name, student id, subject, status (pending/accepted/rejected)**.
-- Actions: **Accept** → enroll; **Reject** → store reason.
-
-### 5. Chosen subjects
-
-- A subject marked "chosen" is assigned to a specific doctor/TA/Leader (`AdminId` points to them).
-- Doctor lists chosen subjects together with opened/closed ones and shows accepted-student counts.
-
-### 6. Pending students per subject
-
-- Doctor lists every student whose request to join a subject is still **pending**, showing name, id, subject, and status.
-- He can **accept all** requests at once (bulk accept across all his subjects).
-
-### 7. Accepting requests
-
-- Accept → student enrolled in that subject.
-- Reject → reason recorded.
-
-### 8. Settings (profile)
-
-- In settings, a doctor can change his **name** (`UserName`) and **password**.
-
-### 9. Security (existing)
-
-- Every `/api/doctor*` endpoint requires the `Doctor` role and `isDeleted = false`.
-- Tokens carry an `isDeleted` claim; if missing or `true`, token issuance is denied.
+- Student request-to-join API.
+- Doctor APIs to list pending requests, accept or reject individual requests with a rejection reason, and accept all requests.
+- API to list accepted students and include accepted-student counts in enrolled-subject results.
+- Doctor settings APIs to change the doctor’s name and password.
