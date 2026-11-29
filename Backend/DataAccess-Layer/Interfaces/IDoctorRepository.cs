@@ -11,5 +11,7 @@ public interface IDoctorRepository
     Task<IReadOnlyList<DoctorResponseDTO>> GetAllAsync();
     Task<(IdentityResult Result, long UserId, long DoctorId)> AddAsync(DoctorDto dto, string password);
     Task<IdentityResult> UpdateAsync(long doctorId, string userName, string email, long departmentId);
+    Task<IdentityResult> ChangeUserNameAsync(long doctorId, string userName);
+    Task<IdentityResult> ChangePasswordAsync(long doctorId, string currentPassword, string newPassword);
     Task<bool> SoftDeleteAsync(long doctorId);
 }

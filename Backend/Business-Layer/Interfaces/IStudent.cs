@@ -10,6 +10,7 @@ public interface IStudent : IProfile
     Task<bool> DeleteIfUnconfirmedAsync(long userId);
     void CopyFromDto(StudentDto dto);
     StudentDto GetDTO();
+    Task<bool> StudentCardIdExistsAsync(string studentCardId);
     Task<StudentDto?> findById(long Id);
     Task<StudentDto?> findByUserId(long UserId);
     Task<StudentDto?> findByEmail(string Email);

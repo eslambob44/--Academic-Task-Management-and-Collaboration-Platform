@@ -17,6 +17,7 @@ Rules: [AGENTS.md](../AGENTS.md), [coding standards](coding-standards.md).
 - Password: 10+ chars, upper + lower + digit + special.
 - Unique email and confirmed email required; lockout after 5 attempts for 3 minutes.
 - `clsUserNameValidator` enforces a capital and a small letter in `UserName`.
+- A doctor (role `Doctor`) must **never** be soft-deleted: an `isDeleted = true` row blocks authentication, and the `[authorize]` middleware explicitly requires `isDeleted = false` for the `/api/doctor` controller endpoints. Any soft delete attempt must fail before a token can be issued.
 
 ## JWT authentication
 

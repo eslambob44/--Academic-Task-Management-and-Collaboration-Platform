@@ -17,15 +17,18 @@ public class StudentController : ControllerBase
     private readonly IAuthService _authService;
     private readonly IStudentRegistrationService _registrationService;
     private readonly IStudent _student;
+    private readonly IEnrolledSubject _enrolledSubject;
 
     public StudentController(
         IAuthService authService,
         IStudentRegistrationService registrationService,
-        IStudent student)
+        IStudent student,
+        IEnrolledSubject enrolledSubject)
     {
         _authService = authService;
         _registrationService = registrationService;
         _student = student;
+        _enrolledSubject = enrolledSubject;
     }
 
     [HttpGet("current")]
@@ -58,6 +61,31 @@ public class StudentController : ControllerBase
         return Ok(student);
     }
 
+    [HttpPost("subjects/request-to-join")]
+    [Authorize(Roles = clsSystemRoles.Student)]
+    [ProducesResponseType(typeof(StudentSubjectRequestDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RequestToJoin([FromBody] StudentJoinSubjectRequest request)
+    {
+        if (!long.TryParse(User.FindFirstValue("profileId"), out var studentId))
+        {
+            return Unauthorized(new
+            {
+                ErrorCode = "InvalidProfile",
+                Description = "No valid student profile is linked to this token."
+            });
+        }
+
+        var (result, joinRequest) = await _enrolledSubject.RequestToJoinAsync(request.SubjectOwnerId, studentId);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new { result.ErrorCode, result.Description });
+        }
+
+        return Ok(joinRequest);
+    }
+
     [HttpPost("register")]
     [EnableRateLimiting("AuthPolicy")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -65,7 +93,7 @@ public class StudentController : ControllerBase
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Register([FromBody] RegisterStudentRequest request)
     {
-        var result = await _registrationService.RegisterAsync(request.UserName, request.Email, request.Password);
+        var result = await _registrationService.RegisterAsync(request.UserName, request.Email, request.Password, request.StudentCardId);
 
         if (!result.Succeeded)
         {

@@ -29,19 +29,33 @@ namespace Business_Layer.Services
             _settings = settings.Value;
         }
 
-        public async Task<RegistrationResult> RegisterAsync(string userName, string email, string password)
+        public async Task<RegistrationResult> RegisterAsync(string userName, string email, string password, string studentCardId)
         {
             if (string.IsNullOrWhiteSpace(userName) ||
                 string.IsNullOrWhiteSpace(email) ||
-                string.IsNullOrWhiteSpace(password))
+                string.IsNullOrWhiteSpace(password) ||
+                string.IsNullOrWhiteSpace(studentCardId))
             {
-                return RegistrationResult.Failed("InvalidRequest", "User name, email and password are required.");
+                return RegistrationResult.Failed("InvalidRequest", "User name, email, password and student card ID are required.");
+            }
+
+            var normalizedCardId = studentCardId.Trim();
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(normalizedCardId, @"^\d{9}$"))
+            {
+                return RegistrationResult.Failed("InvalidRequest", "Student card ID must be exactly 9 digits.");
+            }
+
+            if (await _student.StudentCardIdExistsAsync(normalizedCardId))
+            {
+                return RegistrationResult.Failed("StudentIdTaken", "This student card ID is already in use.");
             }
 
             var dto = new StudentDto
             {
                 Name = userName.Trim(),
-                Email = email.Trim()
+                Email = email.Trim(),
+                StudentCardId = normalizedCardId
             };
 
             _student.CopyFromDto(dto);
