@@ -208,10 +208,18 @@ namespace DataAccess_Layer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("StudentCardId")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
                     b.Property<long>("UserId")
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("StudentCardId")
+                        .IsUnique();
 
                     b.HasIndex("UserId")
                         .IsUnique();
@@ -222,6 +230,38 @@ namespace DataAccess_Layer.Migrations
                         });
 
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.StudentSubjectEnrollment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("DoctorAcceptedId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsAccepted")
+                        .HasColumnType("bit");
+
+                    b.Property<long>("StudentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SubjectOwnerId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorAcceptedId");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("SubjectOwnerId", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("studentSubjectEnrollment", (string)null);
                 });
 
             modelBuilder.Entity("DataAccess_Layer.Entities.Subject", b =>
@@ -270,6 +310,81 @@ namespace DataAccess_Layer.Migrations
                     b.HasIndex("DepartmentId");
 
                     b.ToTable("SubjectDepartments", (string)null);
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.SubjectDoctorMember", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("DoctorId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<long>("SubjectId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("SubjectId", "DoctorId")
+                        .IsUnique();
+
+                    b.ToTable("SubjectDoctorMembers", (string)null);
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.SubjectLeader", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("StudentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SubjectId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("SubjectId", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("SubjectLeaders", (string)null);
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.SubjectOwner", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("DoctorId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SubjectId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("SubjectId")
+                        .IsUnique();
+
+                    b.ToTable("SubjectOwners", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<long>", b =>
@@ -533,6 +648,32 @@ namespace DataAccess_Layer.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("DataAccess_Layer.Entities.StudentSubjectEnrollment", b =>
+                {
+                    b.HasOne("DataAccess_Layer.Entities.Doctor", "DoctorAccepted")
+                        .WithMany()
+                        .HasForeignKey("DoctorAcceptedId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DataAccess_Layer.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DataAccess_Layer.Entities.SubjectOwner", "SubjectOwner")
+                        .WithMany()
+                        .HasForeignKey("SubjectOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DoctorAccepted");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("SubjectOwner");
+                });
+
             modelBuilder.Entity("DataAccess_Layer.Entities.Subject", b =>
                 {
                     b.HasOne("DataAccess_Layer.Entities.Admin", "Admin")
@@ -559,6 +700,63 @@ namespace DataAccess_Layer.Migrations
                         .IsRequired();
 
                     b.Navigation("Department");
+
+                    b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.SubjectDoctorMember", b =>
+                {
+                    b.HasOne("DataAccess_Layer.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DataAccess_Layer.Entities.Subject", "Subject")
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.SubjectLeader", b =>
+                {
+                    b.HasOne("DataAccess_Layer.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DataAccess_Layer.Entities.Subject", "Subject")
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+
+                    b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.SubjectOwner", b =>
+                {
+                    b.HasOne("DataAccess_Layer.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DataAccess_Layer.Entities.Subject", "Subject")
+                        .WithMany("SubjectOwners")
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
 
                     b.Navigation("Subject");
                 });
@@ -627,6 +825,8 @@ namespace DataAccess_Layer.Migrations
             modelBuilder.Entity("DataAccess_Layer.Entities.Subject", b =>
                 {
                     b.Navigation("SubjectDepartments");
+
+                    b.Navigation("SubjectOwners");
                 });
 #pragma warning restore 612, 618
         }

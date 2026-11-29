@@ -14,6 +14,12 @@ public class clsStudentConfiguration : IEntityTypeConfiguration<Student>
 
         builder.HasIndex(x => x.UserId).IsUnique();
 
+        builder.Property(x => x.StudentCardId)
+            .IsRequired()
+            .HasMaxLength(9);
+
+        builder.HasIndex(x => x.StudentCardId).IsUnique();
+
         builder.HasOne(x => x.User)
             .WithOne()
             .HasForeignKey<Student>(x => x.UserId)

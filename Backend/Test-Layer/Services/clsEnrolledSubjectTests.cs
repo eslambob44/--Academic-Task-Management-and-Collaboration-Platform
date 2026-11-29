@@ -1,0 +1,618 @@
+using Business_Layer.Interfaces;
+using Business_Layer.Services;
+using DataAccess_Layer.Entities;
+using DataAccess_Layer.Interfaces;
+using DataAccess_Layer.Models;
+using NSubstitute;
+using Xunit;
+
+namespace Test_Layer.Services;
+
+public class clsEnrolledSubjectTests
+{
+    private readonly ISubjectRepository _subjectRepository;
+    private readonly clsEnrolledSubject _enrolledSubject;
+
+    public clsEnrolledSubjectTests()
+    {
+        _subjectRepository = Substitute.For<ISubjectRepository>();
+        _enrolledSubject = new clsEnrolledSubject(_subjectRepository);
+    }
+
+    [Fact]
+    public async Task GetDoctorSubjectsAsync_ForwardsBothFilters()
+    {
+        IReadOnlyList<SubjectResponseDTO> subjects = new List<SubjectResponseDTO>
+        {
+            new() { Id = 1, Name = "Embedded Systems", Status = SubjectStatus.Opened }
+        };
+        _subjectRepository.GetDoctorSubjectsAsync("Embedded", 4).Returns(Task.FromResult(subjects));
+
+        var result = await _enrolledSubject.GetDoctorSubjectsAsync("Embedded", 4);
+
+        Assert.Same(subjects, result);
+        await _subjectRepository.Received(1).GetDoctorSubjectsAsync("Embedded", 4);
+    }
+
+    [Fact]
+    public async Task TakeAsync_ReturnsChosenSubject_WhenSubjectIsAvailable()
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(
+                Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO
+                {
+                    Id = 5,
+                    Name = "Embedded Systems",
+                    IsOpen = true,
+                    Status = SubjectStatus.Opened
+                }),
+                Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO
+                {
+                    Id = 5,
+                    Name = "Embedded Systems",
+                    IsOpen = true,
+                    Status = SubjectStatus.Chosen
+                }));
+        _subjectRepository.TryTakeAsync(5, 9).Returns(Task.FromResult(true));
+
+        var (result, subject) = await _enrolledSubject.TakeAsync(5, 9);
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(subject);
+        Assert.Equal(SubjectStatus.Chosen, subject!.Status);
+        await _subjectRepository.Received(1).TryTakeAsync(5, 9);
+    }
+
+    [Theory]
+    [InlineData(false, SubjectStatus.Closed)]
+    [InlineData(true, SubjectStatus.Chosen)]
+    public async Task TakeAsync_ReturnsSubjectNotAvailable_WhenSubjectCannotBeTaken(
+        bool isOpen,
+        SubjectStatus status)
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO
+            {
+                Id = 5,
+                IsOpen = isOpen,
+                Status = status
+            }));
+
+        var (result, subject) = await _enrolledSubject.TakeAsync(5, 9);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("SubjectNotAvailable", result.ErrorCode);
+        Assert.Null(subject);
+        await _subjectRepository.DidNotReceive().TryTakeAsync(Arg.Any<long>(), Arg.Any<long>());
+    }
+
+    [Fact]
+    public async Task TakeAsync_ReturnsSubjectNotAvailable_WhenAnotherDoctorTakesItFirst()
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO
+            {
+                Id = 5,
+                IsOpen = true,
+                Status = SubjectStatus.Opened
+            }));
+        _subjectRepository.TryTakeAsync(5, 9).Returns(Task.FromResult(false));
+
+        var (result, subject) = await _enrolledSubject.TakeAsync(5, 9);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("SubjectNotAvailable", result.ErrorCode);
+        Assert.Null(subject);
+    }
+
+    [Fact]
+    public async Task SearchDoctorCandidatesAsync_ReturnsMatchesForSubjectManager()
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO { Id = 5 }));
+        _subjectRepository.CanManageSubjectMembersAsync(5, 9).Returns(Task.FromResult(true));
+        IReadOnlyList<SubjectDoctorCandidateDTO> candidates = new List<SubjectDoctorCandidateDTO>
+        {
+            new() { DoctorId = 12, Name = "Alex Smith", Email = "alex@example.com" }
+        };
+        _subjectRepository.SearchDoctorCandidatesAsync("Alex")
+            .Returns(Task.FromResult(candidates));
+
+        var (result, matches) = await _enrolledSubject.SearchDoctorCandidatesAsync(5, 9, "Alex");
+
+        Assert.True(result.Succeeded);
+        Assert.Same(candidates, matches);
+        await _subjectRepository.Received(1).SearchDoctorCandidatesAsync("Alex");
+    }
+
+    [Fact]
+    public async Task SearchCandidates_ReturnsForbidden_WhenDoctorIsNotSubjectManager()
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO { Id = 5 }));
+        _subjectRepository.CanManageSubjectMembersAsync(5, 9).Returns(Task.FromResult(false));
+
+        var (result, candidates) = await _enrolledSubject.SearchDoctorCandidatesAsync(5, 9, "Alex");
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("MemberManagementForbidden", result.ErrorCode);
+        Assert.Empty(candidates);
+        await _subjectRepository.DidNotReceive().SearchDoctorCandidatesAsync(Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task SearchLeaderCandidatesAsync_ForwardsSingleSearchTermForSubjectManager()
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO { Id = 5 }));
+        _subjectRepository.CanManageSubjectMembersAsync(5, 9).Returns(Task.FromResult(true));
+        IReadOnlyList<SubjectLeaderCandidateDTO> candidates = new List<SubjectLeaderCandidateDTO>
+        {
+            new() { Name = "Sam Lee", StudentCardId = "231600348" }
+        };
+        _subjectRepository.SearchLeaderCandidatesAsync("231600")
+            .Returns(Task.FromResult(candidates));
+
+        var (result, matches) = await _enrolledSubject.SearchLeaderCandidatesAsync(5, 9, "231600");
+
+        Assert.True(result.Succeeded);
+        Assert.Same(candidates, matches);
+        await _subjectRepository.Received(1).SearchLeaderCandidatesAsync("231600");
+    }
+
+    [Fact]
+    public async Task AddDoctorMemberAsync_ReturnsCreatedMembership()
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO { Id = 5 }));
+        _subjectRepository.CanManageSubjectMembersAsync(5, 9).Returns(Task.FromResult(true));
+        _subjectRepository.GetDoctorCandidateAsync(12)
+            .Returns(Task.FromResult<SubjectDoctorCandidateDTO?>(new SubjectDoctorCandidateDTO
+            {
+                DoctorId = 12,
+                Name = "Alex Smith",
+                Email = "alex@example.com"
+            }));
+        var created = new SubjectDoctorMemberResponseDTO
+        {
+            Id = 2,
+            SubjectId = 5,
+            DoctorId = 12,
+            Name = "Alex Smith",
+            Email = "alex@example.com",
+            Role = SubjectDoctorRole.TA
+        };
+        _subjectRepository.AddDoctorMemberAsync(5, 12, SubjectDoctorRole.TA)
+            .Returns(Task.FromResult<SubjectDoctorMemberResponseDTO?>(created));
+
+        var (result, member) = await _enrolledSubject.AddDoctorMemberAsync(5, 9, 12, SubjectDoctorRole.TA);
+
+        Assert.True(result.Succeeded);
+        Assert.Same(created, member);
+    }
+
+    [Fact]
+    public async Task AddDoctorMemberAsync_ReturnsMemberAlreadyAdded_WhenDuplicate()
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO { Id = 5 }));
+        _subjectRepository.CanManageSubjectMembersAsync(5, 9).Returns(Task.FromResult(true));
+        _subjectRepository.GetDoctorCandidateAsync(12)
+            .Returns(Task.FromResult<SubjectDoctorCandidateDTO?>(new SubjectDoctorCandidateDTO
+            {
+                DoctorId = 12,
+                Name = "Alex Smith",
+                Email = "alex@example.com"
+            }));
+        _subjectRepository.AddDoctorMemberAsync(5, 12, SubjectDoctorRole.Doctor)
+            .Returns(Task.FromResult<SubjectDoctorMemberResponseDTO?>(null));
+
+        var (result, member) = await _enrolledSubject.AddDoctorMemberAsync(5, 9, 12, SubjectDoctorRole.Doctor);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("MemberAlreadyAdded", result.ErrorCode);
+        Assert.Null(member);
+    }
+
+    [Fact]
+    public async Task AddLeaderAsync_ReturnsAcceptedLeaderMembership()
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO { Id = 5 }));
+        _subjectRepository.CanManageSubjectMembersAsync(5, 9).Returns(Task.FromResult(true));
+        _subjectRepository.GetLeaderCandidateByCardIdAsync("231600348")
+            .Returns(Task.FromResult<SubjectLeaderCandidateDTO?>(new SubjectLeaderCandidateDTO
+            {
+                StudentCardId = "231600348",
+                Name = "Sam Lee"
+            }));
+        var created = new SubjectLeaderResponseDTO
+        {
+            Id = 3,
+            SubjectId = 5,
+            StudentId = 17,
+            StudentCardId = "231600348",
+            Name = "Sam Lee",
+            EnrollmentId = 4,
+            IsAccepted = true,
+            DoctorAcceptedId = 9
+        };
+        _subjectRepository.AddLeaderAsync(5, "231600348", 9)
+            .Returns(Task.FromResult<SubjectLeaderResponseDTO?>(created));
+
+        var (result, leader) = await _enrolledSubject.AddLeaderAsync(5, 9, "231600348");
+
+        Assert.True(result.Succeeded);
+        Assert.Same(created, leader);
+        Assert.True(leader!.IsAccepted);
+        Assert.Equal(9, leader.DoctorAcceptedId);
+    }
+
+    [Fact]
+    public async Task AddLeaderAsync_ReturnsMemberAlreadyAdded_WhenDuplicate()
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO { Id = 5 }));
+        _subjectRepository.CanManageSubjectMembersAsync(5, 9).Returns(Task.FromResult(true));
+        _subjectRepository.GetLeaderCandidateByCardIdAsync("231600348")
+            .Returns(Task.FromResult<SubjectLeaderCandidateDTO?>(new SubjectLeaderCandidateDTO
+            {
+                StudentCardId = "231600348",
+                Name = "Sam Lee"
+            }));
+        _subjectRepository.AddLeaderAsync(5, "231600348", 9)
+            .Returns(Task.FromResult<SubjectLeaderResponseDTO?>(null));
+
+        var (result, leader) = await _enrolledSubject.AddLeaderAsync(5, 9, "231600348");
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("MemberAlreadyAdded", result.ErrorCode);
+        Assert.Null(leader);
+    }
+
+    [Fact]
+    public async Task GetMembersByOwnerIdAsync_ReturnsSeparateMemberLists()
+    {
+        var members = new SubjectMembersResponseDTO
+        {
+            Doctors = new List<SubjectMemberDoctorDTO>
+            {
+                new() { Name = "Owner Doctor", Email = "owner@example.com" },
+                new() { Name = "Added Doctor", Email = "added@example.com" }
+            },
+            Tas = new List<SubjectMemberDoctorDTO>
+            {
+                new() { Name = "Teaching Assistant", Email = "ta@example.com" }
+            },
+            Leaders = new List<SubjectLeaderCandidateDTO>
+            {
+                new() { Name = "Student Leader", StudentCardId = "231600348" }
+            }
+        };
+        _subjectRepository.GetMembersByOwnerIdAsync(21)
+            .Returns(Task.FromResult<SubjectMembersResponseDTO?>(members));
+
+        var result = await _enrolledSubject.GetMembersByOwnerIdAsync(21);
+
+        Assert.Same(members, result);
+        Assert.Equal(2, result!.Doctors.Count);
+        Assert.Single(result.Tas);
+        Assert.Single(result.Leaders);
+    }
+
+    [Fact]
+    public async Task GetMembersByOwnerIdAsync_ReturnsNull_WhenOwnerIdIsInvalid()
+    {
+        var result = await _enrolledSubject.GetMembersByOwnerIdAsync(0);
+
+        Assert.Null(result);
+        await _subjectRepository.DidNotReceive().GetMembersByOwnerIdAsync(Arg.Any<long>());
+    }
+
+    [Fact]
+    public async Task GetEnrolledSubjectsAsync_ReturnsSubjectsForDoctor()
+    {
+        IReadOnlyList<DoctorEnrolledSubjectResponseDTO> subjects = new List<DoctorEnrolledSubjectResponseDTO>
+        {
+            new()
+            {
+                SubjectId = 12,
+                SubjectOwnerId = 8,
+                Doctors = new List<SubjectMemberDoctorDTO>
+                {
+                    new() { Name = "Doctor Name", Email = "doctor@example.com" }
+                },
+                Tas = new List<SubjectMemberDoctorDTO>
+                {
+                    new() { Name = "TA Name", Email = "ta@example.com" }
+                },
+                Leaders = new List<SubjectLeaderCandidateDTO>
+                {
+                    new() { Name = "Student Name", StudentCardId = "231600348" }
+                }
+            }
+        };
+        _subjectRepository.GetEnrolledSubjectsAsync(9).Returns(Task.FromResult(subjects));
+
+        var result = await _enrolledSubject.GetEnrolledSubjectsAsync(9);
+
+        Assert.Same(subjects, result);
+        Assert.Equal(12, result[0].SubjectId);
+        Assert.Equal(8, result[0].SubjectOwnerId);
+        Assert.Single(result[0].Doctors);
+        Assert.Single(result[0].Tas);
+        Assert.Single(result[0].Leaders);
+        await _subjectRepository.Received(1).GetEnrolledSubjectsAsync(9);
+    }
+
+    [Fact]
+    public async Task GetEnrolledSubjectsAsync_ReturnsEmpty_WhenDoctorIdIsInvalid()
+    {
+        var result = await _enrolledSubject.GetEnrolledSubjectsAsync(0);
+
+        Assert.Empty(result);
+        await _subjectRepository.DidNotReceive().GetEnrolledSubjectsAsync(Arg.Any<long>());
+    }
+
+    [Fact]
+    public async Task RequestToJoinAsync_ReturnsInvalidRequest_WhenSubjectOwnerIdIsInvalid()
+    {
+        var (result, request) = await _enrolledSubject.RequestToJoinAsync(0, 17);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Null(request);
+        await _subjectRepository.DidNotReceive()
+            .RequestToJoinAsync(Arg.Any<long>(), Arg.Any<long>());
+    }
+
+    [Fact]
+    public async Task RequestToJoinAsync_ReturnsInvalidRequest_WhenStudentIdIsInvalid()
+    {
+        var (result, request) = await _enrolledSubject.RequestToJoinAsync(8, 0);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Null(request);
+        await _subjectRepository.DidNotReceive()
+            .RequestToJoinAsync(Arg.Any<long>(), Arg.Any<long>());
+    }
+
+    [Fact]
+    public async Task RequestToJoinAsync_ReturnsRequestNotCreated_WhenRepositoryReturnsNull()
+    {
+        _subjectRepository.RequestToJoinAsync(8, 17)
+            .Returns(Task.FromResult<StudentSubjectRequestDto?>(null));
+
+        var (result, request) = await _enrolledSubject.RequestToJoinAsync(8, 17);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("RequestNotCreated", result.ErrorCode);
+        Assert.Null(request);
+        await _subjectRepository.Received(1).RequestToJoinAsync(8, 17);
+    }
+
+    [Fact]
+    public async Task RequestToJoinAsync_ReturnsRequest_OnSuccess()
+    {
+        var created = new StudentSubjectRequestDto
+        {
+            EnrollmentId = 4,
+            SubjectOwnerId = 8,
+            SubjectId = 12,
+            StudentId = 17,
+            StudentCardId = "231600348",
+            Name = "Sam Lee"
+        };
+        _subjectRepository.RequestToJoinAsync(8, 17)
+            .Returns(Task.FromResult<StudentSubjectRequestDto?>(created));
+
+        var (result, request) = await _enrolledSubject.RequestToJoinAsync(8, 17);
+
+        Assert.True(result.Succeeded);
+        Assert.Same(created, request);
+        await _subjectRepository.Received(1).RequestToJoinAsync(8, 17);
+    }
+
+    [Fact]
+    public async Task GetPendingRequestsAsync_ReturnsInvalidRequest_WhenDoctorIdIsInvalid()
+    {
+        var (result, requests) = await _enrolledSubject.GetPendingRequestsAsync(0);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Empty(requests);
+        await _subjectRepository.DidNotReceive().GetPendingRequestsAsync(Arg.Any<long>());
+    }
+
+    [Fact]
+    public async Task GetPendingRequestsAsync_ReturnsRequests_ForValidDoctor()
+    {
+        IReadOnlyList<StudentSubjectRequestDto> requests = new List<StudentSubjectRequestDto>
+        {
+            new()
+            {
+                EnrollmentId = 4,
+                SubjectOwnerId = 8,
+                SubjectId = 12,
+                StudentId = 17,
+                StudentCardId = "231600348",
+                Name = "Sam Lee"
+            }
+        };
+        _subjectRepository.GetPendingRequestsAsync(9).Returns(Task.FromResult(requests));
+
+        var (result, returned) = await _enrolledSubject.GetPendingRequestsAsync(9);
+
+        Assert.True(result.Succeeded);
+        Assert.Same(requests, returned);
+        await _subjectRepository.Received(1).GetPendingRequestsAsync(9);
+    }
+
+    [Theory]
+    [InlineData(0, 9)]
+    [InlineData(4, 0)]
+    public async Task AcceptRequestAsync_ReturnsInvalidRequest_WhenIdsAreInvalid(long enrollmentId, long doctorId)
+    {
+        var (result, request) = await _enrolledSubject.AcceptRequestAsync(enrollmentId, doctorId);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Null(request);
+        await _subjectRepository.DidNotReceive()
+            .AcceptRequestAsync(Arg.Any<long>(), Arg.Any<long>());
+    }
+
+    [Fact]
+    public async Task AcceptRequestAsync_ReturnsRequestNotFound_WhenRepositoryReturnsNull()
+    {
+        _subjectRepository.AcceptRequestAsync(4, 9)
+            .Returns(Task.FromResult<StudentSubjectRequestDto?>(null));
+
+        var (result, request) = await _enrolledSubject.AcceptRequestAsync(4, 9);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("RequestNotFound", result.ErrorCode);
+        Assert.Null(request);
+    }
+
+    [Fact]
+    public async Task AcceptRequestAsync_ReturnsRequest_OnSuccess()
+    {
+        var accepted = new StudentSubjectRequestDto
+        {
+            EnrollmentId = 4,
+            SubjectOwnerId = 8,
+            SubjectId = 12,
+            StudentId = 17,
+            StudentCardId = "231600348",
+            Name = "Sam Lee"
+        };
+        _subjectRepository.AcceptRequestAsync(4, 9)
+            .Returns(Task.FromResult<StudentSubjectRequestDto?>(accepted));
+
+        var (result, request) = await _enrolledSubject.AcceptRequestAsync(4, 9);
+
+        Assert.True(result.Succeeded);
+        Assert.Same(accepted, request);
+    }
+
+    [Theory]
+    [InlineData(0, 9)]
+    [InlineData(4, 0)]
+    public async Task RejectRequestAsync_ReturnsInvalidRequest_WhenIdsAreInvalid(long enrollmentId, long doctorId)
+    {
+        var result = await _enrolledSubject.RejectRequestAsync(enrollmentId, doctorId);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        await _subjectRepository.DidNotReceive()
+            .RejectRequestAsync(Arg.Any<long>(), Arg.Any<long>());
+    }
+
+    [Fact]
+    public async Task RejectRequestAsync_ReturnsRequestNotFound_WhenRepositoryReturnsFalse()
+    {
+        _subjectRepository.RejectRequestAsync(4, 9).Returns(Task.FromResult(false));
+
+        var result = await _enrolledSubject.RejectRequestAsync(4, 9);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("RequestNotFound", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task RejectRequestAsync_Succeeds_WhenRepositoryReturnsTrue()
+    {
+        _subjectRepository.RejectRequestAsync(4, 9).Returns(Task.FromResult(true));
+
+        var result = await _enrolledSubject.RejectRequestAsync(4, 9);
+
+        Assert.True(result.Succeeded);
+        await _subjectRepository.Received(1).RejectRequestAsync(4, 9);
+    }
+
+    [Fact]
+    public async Task AcceptAllRequestsAsync_ReturnsInvalidRequest_WhenDoctorIdIsInvalid()
+    {
+        var (result, acceptedCount) = await _enrolledSubject.AcceptAllRequestsAsync(0);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Equal(0, acceptedCount);
+        await _subjectRepository.DidNotReceive().AcceptAllRequestsAsync(Arg.Any<long>());
+    }
+
+    [Fact]
+    public async Task AcceptAllRequestsAsync_ReturnsAcceptedCount_OnSuccess()
+    {
+        _subjectRepository.AcceptAllRequestsAsync(9).Returns(Task.FromResult(3));
+
+        var (result, acceptedCount) = await _enrolledSubject.AcceptAllRequestsAsync(9);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(3, acceptedCount);
+        await _subjectRepository.Received(1).AcceptAllRequestsAsync(9);
+    }
+
+    [Theory]
+    [InlineData(0, 9)]
+    [InlineData(8, 0)]
+    public async Task GetAcceptedStudentsAsync_ReturnsInvalidRequest_WhenIdsAreInvalid(
+        long subjectOwnerId,
+        long doctorId)
+    {
+        var (result, students) = await _enrolledSubject.GetAcceptedStudentsAsync(subjectOwnerId, doctorId);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Empty(students);
+        await _subjectRepository.DidNotReceive()
+            .GetAcceptedStudentsAsync(Arg.Any<long>(), Arg.Any<long>());
+    }
+
+    [Fact]
+    public async Task GetAcceptedStudentsAsync_ReturnsStudents_ForManagedSubject()
+    {
+        IReadOnlyList<AcceptedStudentResponseDTO> students = new List<AcceptedStudentResponseDTO>
+        {
+            new() { StudentId = 17, StudentCardId = "231600348", Name = "Sam Lee" }
+        };
+        _subjectRepository.GetAcceptedStudentsAsync(8, 9).Returns(Task.FromResult(students));
+
+        var (result, returned) = await _enrolledSubject.GetAcceptedStudentsAsync(8, 9);
+
+        Assert.True(result.Succeeded);
+        Assert.Same(students, returned);
+        await _subjectRepository.Received(1).GetAcceptedStudentsAsync(8, 9);
+    }
+
+    [Fact]
+    public async Task GetAllAcceptedStudentsAsync_ReturnsInvalidRequest_WhenDoctorIdIsInvalid()
+    {
+        var (result, students) = await _enrolledSubject.GetAllAcceptedStudentsAsync(0);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Empty(students);
+        await _subjectRepository.DidNotReceive().GetAllAcceptedStudentsAsync(Arg.Any<long>());
+    }
+
+    [Fact]
+    public async Task GetAllAcceptedStudentsAsync_ReturnsStudents_ForValidDoctor()
+    {
+        IReadOnlyList<AcceptedStudentResponseDTO> students = new List<AcceptedStudentResponseDTO>
+        {
+            new() { StudentId = 17, StudentCardId = "231600348", Name = "Sam Lee" },
+            new() { StudentId = 18, StudentCardId = "231600349", Name = "Nora Ali" }
+        };
+        _subjectRepository.GetAllAcceptedStudentsAsync(9).Returns(Task.FromResult(students));
+
+        var (result, returned) = await _enrolledSubject.GetAllAcceptedStudentsAsync(9);
+
+        Assert.True(result.Succeeded);
+        Assert.Same(students, returned);
+        Assert.Equal(2, returned.Count);
+        await _subjectRepository.Received(1).GetAllAcceptedStudentsAsync(9);
+    }
+}

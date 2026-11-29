@@ -27,6 +27,7 @@ public class clsStudentRepository : IStudentRepository
             {
                 Id = x.Id,
                 UserId = x.UserId,
+                StudentCardId = x.StudentCardId,
                 Name = x.User!.UserName!,
                 Email = x.User!.Email!
             })
@@ -39,6 +40,7 @@ public class clsStudentRepository : IStudentRepository
             {
                 Id = x.Id,
                 UserId = x.UserId,
+                StudentCardId = x.StudentCardId,
                 Name = x.User!.UserName!,
                 Email = x.User!.Email!
             })
@@ -51,10 +53,14 @@ public class clsStudentRepository : IStudentRepository
             {
                 Id = x.Id,
                 UserId = x.UserId,
+                StudentCardId = x.StudentCardId,
                 Name = x.User!.UserName!,
                 Email = x.User!.Email!
             })
             .FirstOrDefaultAsync();
+
+    public Task<bool> StudentCardIdExistsAsync(string studentCardId) =>
+        _context.Students.AnyAsync(x => x.StudentCardId == studentCardId);
 
     public async Task<(IdentityResult Result, long UserId, long StudentId)> AddAsync(StudentDto dto, string password)
     {
@@ -85,7 +91,7 @@ public class clsStudentRepository : IStudentRepository
             return (roleResult, 0, 0);
         }
 
-        var student = new Student { UserId = user.Id };
+        var student = new Student { UserId = user.Id, StudentCardId = dto.StudentCardId };
         _context.Students.Add(student);
 
         await _context.SaveChangesAsync();

@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -133,6 +134,7 @@ builder.Services.AddScoped<clsAdmin>();
 builder.Services.AddScoped<ITokenService, clsTokenService>();
 builder.Services.AddScoped<ISubjectRepository, clsSubjectRepository>();
 builder.Services.AddScoped<ISubject, clsSubject>();
+builder.Services.AddScoped<IEnrolledSubject, clsEnrolledSubject>();
 builder.Services.AddScoped<IDoctorManagementService, clsDoctorManagementService>();
 builder.Services.AddScoped<IAdminAccountService, clsAdminAccountService>();
 builder.Services.AddScoped<IBackgroundJobClient,BackgroundJobClient>();
@@ -163,7 +165,47 @@ builder.Services.AddAuthorization(options =>
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "Enter a valid JWT access token."
+        };
+
+        return Task.CompletedTask;
+    });
+
+    options.AddOperationTransformer((operation, context, _) =>
+    {
+        var endpointMetadata = context.Description.ActionDescriptor.EndpointMetadata;
+        var allowsAnonymous = endpointMetadata?.OfType<IAllowAnonymous>().Any() == true;
+        var requiresAuthorization = endpointMetadata?.OfType<IAuthorizeData>().Any() == true;
+
+        if (requiresAuthorization && !allowsAnonymous)
+        {
+            operation.Security ??= new List<OpenApiSecurityRequirement>();
+            operation.Security.Add(new OpenApiSecurityRequirement
+            {
+                [new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference
+                    {
+                        Type = ReferenceType.SecurityScheme,
+                        Id = "Bearer"
+                    }
+                }] = Array.Empty<string>()
+            });
+        }
+
+        return Task.CompletedTask;
+    });
+});
 
 
 builder.Services.AddHangfire(config => config
