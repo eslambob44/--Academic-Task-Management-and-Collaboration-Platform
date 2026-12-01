@@ -16,12 +16,14 @@ public interface ISubjectRepository
         long subjectId,
         long doctorId,
         SubjectDoctorRole role);
+    Task<bool> RemoveDoctorMemberAsync(long subjectId, long doctorId);
     Task<IReadOnlyList<SubjectLeaderCandidateDTO>> SearchLeaderCandidatesAsync(string search);
     Task<SubjectLeaderCandidateDTO?> GetLeaderCandidateByCardIdAsync(string studentCardId);
     Task<SubjectLeaderResponseDTO?> AddLeaderAsync(
         long subjectId,
         string studentCardId,
         long doctorAcceptedId);
+    Task<bool> RemoveLeaderAsync(long subjectId, string studentCardId);
     Task<SubjectMembersResponseDTO?> GetMembersByOwnerIdAsync(long subjectOwnerId);
     Task<IReadOnlyList<DoctorEnrolledSubjectResponseDTO>> GetEnrolledSubjectsAsync(long doctorId);
 

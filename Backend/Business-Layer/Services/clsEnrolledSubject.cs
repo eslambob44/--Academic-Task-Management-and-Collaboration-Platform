@@ -114,6 +114,33 @@ public class clsEnrolledSubject : IEnrolledSubject
             : (OperationResult.Success(), member);
     }
 
+    public async Task<OperationResult> RemoveDoctorMemberAsync(
+        long subjectId,
+        long actorDoctorId,
+        long memberDoctorId)
+    {
+        if (subjectId <= 0 || actorDoctorId <= 0 || memberDoctorId <= 0)
+        {
+            return OperationResult.Failed("InvalidRequest", "A valid subject and doctor are required.");
+        }
+
+        if (await _subjectRepository.GetByIdAsync(subjectId) is null)
+        {
+            return OperationResult.Failed("SubjectNotFound", "The subject could not be found.");
+        }
+
+        if (!await _subjectRepository.CanManageSubjectMembersAsync(subjectId, actorDoctorId))
+        {
+            return OperationResult.Failed(
+                "MemberManagementForbidden",
+                "Only the subject owner or an assigned doctor/TA can manage subject members.");
+        }
+
+        return await _subjectRepository.RemoveDoctorMemberAsync(subjectId, memberDoctorId)
+            ? OperationResult.Success()
+            : OperationResult.Failed("MemberNotFound", "The doctor membership could not be found.");
+    }
+
     public async Task<(OperationResult Result, IReadOnlyList<SubjectLeaderCandidateDTO> Candidates)>
         SearchLeaderCandidatesAsync(long subjectId, long doctorId, string search)
     {
@@ -176,6 +203,35 @@ public class clsEnrolledSubject : IEnrolledSubject
         return leader is null
             ? (OperationResult.Failed("MemberAlreadyAdded", "This member is already added to the subject."), null)
             : (OperationResult.Success(), leader);
+    }
+
+    public async Task<OperationResult> RemoveLeaderAsync(
+        long subjectId,
+        long actorDoctorId,
+        string studentCardId)
+    {
+        if (subjectId <= 0 || actorDoctorId <= 0 || string.IsNullOrWhiteSpace(studentCardId))
+        {
+            return OperationResult.Failed(
+                "InvalidRequest",
+                "A valid subject, doctor and student card ID are required.");
+        }
+
+        if (await _subjectRepository.GetByIdAsync(subjectId) is null)
+        {
+            return OperationResult.Failed("SubjectNotFound", "The subject could not be found.");
+        }
+
+        if (!await _subjectRepository.CanManageSubjectMembersAsync(subjectId, actorDoctorId))
+        {
+            return OperationResult.Failed(
+                "MemberManagementForbidden",
+                "Only the subject owner or an assigned doctor/TA can manage subject members.");
+        }
+
+        return await _subjectRepository.RemoveLeaderAsync(subjectId, studentCardId.Trim())
+            ? OperationResult.Success()
+            : OperationResult.Failed("MemberNotFound", "The leader assignment could not be found.");
     }
 
     public Task<SubjectMembersResponseDTO?> GetMembersByOwnerIdAsync(long subjectOwnerId) =>

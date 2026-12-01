@@ -21,12 +21,22 @@ public interface IEnrolledSubject
         long memberDoctorId,
         SubjectDoctorRole role);
 
+    Task<OperationResult> RemoveDoctorMemberAsync(
+        long subjectId,
+        long actorDoctorId,
+        long memberDoctorId);
+
     Task<(OperationResult Result, IReadOnlyList<SubjectLeaderCandidateDTO> Candidates)> SearchLeaderCandidatesAsync(
         long subjectId,
         long doctorId,
         string search);
 
     Task<(OperationResult Result, SubjectLeaderResponseDTO? Leader)> AddLeaderAsync(
+        long subjectId,
+        long actorDoctorId,
+        string studentCardId);
+
+    Task<OperationResult> RemoveLeaderAsync(
         long subjectId,
         long actorDoctorId,
         string studentCardId);
