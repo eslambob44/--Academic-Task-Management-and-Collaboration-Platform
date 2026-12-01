@@ -27,7 +27,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const profile = await getCurrent();
 
             if (profile) {
-                window.location.href = `${role}-overview.html`;
+                if (role === 'doctor') {
+                    window.location.href = 'doctor-dashboard.html';
+                } else {
+                    window.location.href = `${role}-overview.html`;
+                }
             }
         } catch {
             // Silent by design: a failed profile check keeps the login form.
@@ -90,6 +94,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (currentRole === 'admin') {
                     window.location.href = 'admin-overview.html';
+                } else if (currentRole === 'doctor') {
+                    window.location.href = 'doctor-dashboard.html';
                 }
             }
         } catch (err) {

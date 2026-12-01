@@ -85,6 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const email = document.getElementById('email').value.trim();
         const password = passwordInput.value;
         const confirmPassword = confirmPasswordInput.value;
+        const studentCardId = document.getElementById('studentCardId').value.trim();
 
         // 1. Validate Username (must contain at least one uppercase and one lowercase letter per backend clsUserNameValidator)
         const hasUpper = /[A-Z]/.test(userName);
@@ -129,9 +130,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        // 4. Validate Student Card ID (exactly 9 digits per backend)
+        if (!/^[0-9]{9}$/.test(studentCardId)) {
+            errorDiv.textContent = 'Student Card ID must be exactly 9 digits.';
+            errorDiv.style.display = 'block';
+            return;
+        }
+
         try {
             registeredEmail = email;
-            await studentApi.register({ userName, email, password });
+            await studentApi.register({ userName, email, password, studentCardId });
 
             // Switch to verification sent view
             formContainer.style.display = 'none';

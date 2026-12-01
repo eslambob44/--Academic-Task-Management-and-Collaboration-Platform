@@ -18,7 +18,15 @@ const studentApi = {
                 userName: registrationData.userName,
                 email: registrationData.email,
                 password: registrationData.password,
+                studentCardId: registrationData.studentCardId,
             },
+        });
+    },
+
+    requestToJoin(subjectOwnerId) {
+        return apiRequest("/api/student/subjects/request-to-join", {
+            method: "POST",
+            body: { subjectOwnerId },
         });
     },
 

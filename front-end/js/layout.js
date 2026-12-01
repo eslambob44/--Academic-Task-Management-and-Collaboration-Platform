@@ -17,6 +17,7 @@
 
     const COMPONENTS = {
         sidebar: "components/sidebar.html",
+        doctorSidebar: "components/doctor-sidebar.html",
         deleteModal: "components/delete-modal.html",
     };
 
@@ -171,6 +172,7 @@
 
     const INITIALIZERS = {
         sidebar: initSidebar,
+        doctorSidebar: initSidebar,
     };
 
     async function loadComponent(name, host) {
@@ -212,7 +214,7 @@
             }
 
             // Applied before the fetch so the shell column exists on first paint.
-            if (name === "sidebar") {
+            if (name === "sidebar" || name === "doctorSidebar") {
                 document.body.classList.add("has-sidebar");
                 createShellControls();
                 initDrawer();

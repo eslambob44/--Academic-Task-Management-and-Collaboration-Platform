@@ -1,4 +1,4 @@
-// /api/departements — department list (requires an admin access token).
+// /api/departements — department list (Admin or non-deleted Doctor token).
 // The backend route is spelled "departements".
 
 const departmentsApi = {

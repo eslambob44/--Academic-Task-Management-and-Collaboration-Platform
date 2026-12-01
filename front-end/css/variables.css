@@ -14,6 +14,7 @@
   --error-text: #b91c1c;
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  --shadow-overlay: 0 8px 8px -4px rgba(16, 24, 40, 0.05), 0 20px 24px -4px rgba(16, 24, 40, 0.12);
   --radius-4: 4px;
   --radius-8: 8px;
   --space-4: 4px;
@@ -59,6 +60,7 @@
 
   /* Icon tile surfaces — Figma light values */
   --tile-info: #e0f2fe;
+  --brand-accent-surface: #dbeafe;
   --tile-success: #dcfce7;
   --tile-warning: #fef3c7;
   --tile-purple: #ede9fe;
@@ -105,6 +107,7 @@
   --error-text: #fca5a5;
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+  --shadow-overlay: 0 8px 8px -4px rgba(16, 24, 40, 0.05), 0 20px 24px -4px rgba(16, 24, 40, 0.12);
   --radius-4: 4px;
   --radius-8: 8px;
   --space-4: 4px;
@@ -151,6 +154,7 @@
 
   /* Icon tile surfaces — Figma dark values */
   --tile-info: rgba(147, 197, 253, 0.22);
+  --brand-accent-surface: #1e3a8a;
   --tile-success: rgba(134, 239, 172, 0.22);
   --tile-warning: rgba(252, 211, 77, 0.22);
   --tile-purple: rgba(196, 181, 253, 0.22);
