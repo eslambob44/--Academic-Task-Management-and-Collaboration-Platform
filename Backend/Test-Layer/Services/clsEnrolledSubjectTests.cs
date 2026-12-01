@@ -176,7 +176,7 @@ public class clsEnrolledSubjectTests
         var created = new SubjectDoctorMemberResponseDTO
         {
             Id = 2,
-            SubjectId = 5,
+            EnrolledSubjectId = 5,
             DoctorId = 12,
             Name = "Alex Smith",
             Email = "alex@example.com",
@@ -257,7 +257,7 @@ public class clsEnrolledSubjectTests
         var created = new SubjectLeaderResponseDTO
         {
             Id = 3,
-            SubjectId = 5,
+            EnrolledSubjectId = 5,
             StudentId = 17,
             StudentCardId = "231600348",
             Name = "Sam Lee",
@@ -662,5 +662,70 @@ public class clsEnrolledSubjectTests
         Assert.Same(students, returned);
         Assert.Equal(2, returned.Count);
         await _subjectRepository.Received(1).GetAllAcceptedStudentsAsync(9);
+    }
+
+    [Fact]
+    public async Task GetSubjectsWithAssignmentCountByDoctorIdAsync_ReturnsSubjectsWithCountsForDoctor()
+    {
+        IReadOnlyList<SubjectWithAssignmentCount> subjects = new List<SubjectWithAssignmentCount>
+        {
+            new() { EnrolledSubjectId = 12, SubjectName = "Embedded Systems", AssignmentCount = 3 },
+            new() { EnrolledSubjectId = 13, SubjectName = "Digital Logic", AssignmentCount = 0 }
+        };
+        _subjectRepository.GetSubjectsWithAssignmentCountByDoctorIdAsync(9).Returns(Task.FromResult(subjects));
+
+        var result = await _enrolledSubject.GetSubjectsWithAssignmentCountByDoctorIdAsync(9);
+
+        Assert.Same(subjects, result);
+        Assert.Equal(2, result.Count);
+        Assert.Equal(12, result[0].EnrolledSubjectId);
+        Assert.Equal("Embedded Systems", result[0].SubjectName);
+        Assert.Equal(3, result[0].AssignmentCount);
+        Assert.Equal(13, result[1].EnrolledSubjectId);
+        Assert.Equal("Digital Logic", result[1].SubjectName);
+        Assert.Equal(0, result[1].AssignmentCount);
+        await _subjectRepository.Received(1).GetSubjectsWithAssignmentCountByDoctorIdAsync(9);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task GetSubjectsWithAssignmentCountByDoctorIdAsync_ReturnsEmpty_WhenDoctorIdIsInvalid(long doctorId)
+    {
+        var result = await _enrolledSubject.GetSubjectsWithAssignmentCountByDoctorIdAsync(doctorId);
+
+        Assert.Empty(result);
+        await _subjectRepository.DidNotReceive().GetSubjectsWithAssignmentCountByDoctorIdAsync(Arg.Any<long>());
+    }
+
+    [Fact]
+    public async Task GetSubjectsWithAssignmentCountByDoctorIdAsync_ReturnsEmpty_WhenRepositoryReturnsEmpty()
+    {
+        _subjectRepository.GetSubjectsWithAssignmentCountByDoctorIdAsync(9)
+            .Returns(Task.FromResult<IReadOnlyList<SubjectWithAssignmentCount>>(new List<SubjectWithAssignmentCount>()));
+
+        var result = await _enrolledSubject.GetSubjectsWithAssignmentCountByDoctorIdAsync(9);
+
+        Assert.NotNull(result);
+        Assert.Empty(result);
+        await _subjectRepository.Received(1).GetSubjectsWithAssignmentCountByDoctorIdAsync(9);
+    }
+
+    [Fact]
+    public async Task GetSubjectsWithAssignmentCountByDoctorIdAsync_PreservesSubjectWithZeroAssignments()
+    {
+        IReadOnlyList<SubjectWithAssignmentCount> subjects = new List<SubjectWithAssignmentCount>
+        {
+            new() { EnrolledSubjectId = 12, SubjectName = "Embedded Systems", AssignmentCount = 0 }
+        };
+        _subjectRepository.GetSubjectsWithAssignmentCountByDoctorIdAsync(9).Returns(Task.FromResult(subjects));
+
+        var result = await _enrolledSubject.GetSubjectsWithAssignmentCountByDoctorIdAsync(9);
+
+        var subject = Assert.Single(result);
+        Assert.Equal(12, subject.EnrolledSubjectId);
+        Assert.Equal("Embedded Systems", subject.SubjectName);
+        Assert.Equal(0, subject.AssignmentCount);
+        await _subjectRepository.Received(1).GetSubjectsWithAssignmentCountByDoctorIdAsync(9);
     }
 }

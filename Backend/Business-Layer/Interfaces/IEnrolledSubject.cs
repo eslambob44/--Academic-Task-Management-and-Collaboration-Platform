@@ -43,6 +43,7 @@ public interface IEnrolledSubject
 
     Task<SubjectMembersResponseDTO?> GetMembersByOwnerIdAsync(long subjectOwnerId);
     Task<IReadOnlyList<DoctorEnrolledSubjectResponseDTO>> GetEnrolledSubjectsAsync(long doctorId);
+    Task<IReadOnlyList<SubjectWithAssignmentCount>> GetSubjectsWithAssignmentCountByDoctorIdAsync(long doctorId);
 
     // Student request-to-join and doctor request management.
     Task<(OperationResult Result, StudentSubjectRequestDto? Request)> RequestToJoinAsync(

@@ -8,7 +8,7 @@ public class clsSubjectOwnerConfiguration : IEntityTypeConfiguration<SubjectOwne
 {
     public void Configure(EntityTypeBuilder<SubjectOwner> builder)
     {
-        builder.ToTable("SubjectOwners");
+        builder.ToTable("EnrolledSubjects");
 
         builder.HasKey(x => x.Id);
         builder.HasIndex(x => x.SubjectId).IsUnique();

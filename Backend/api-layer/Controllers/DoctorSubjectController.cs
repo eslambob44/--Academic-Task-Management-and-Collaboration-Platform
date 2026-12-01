@@ -41,6 +41,19 @@ public class DoctorSubjectController : ControllerBase
         return Ok(await _enrolledSubject.GetEnrolledSubjectsAsync(doctorId));
     }
 
+    [HttpGet("with-assignment-counts")]
+    [ProducesResponseType(typeof(IReadOnlyList<SubjectWithAssignmentCount>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetSubjectsWithAssignmentCounts()
+    {
+        if (!TryGetDoctorId(out var doctorId))
+        {
+            return InvalidProfile();
+        }
+
+        return Ok(await _enrolledSubject.GetSubjectsWithAssignmentCountByDoctorIdAsync(doctorId));
+    }
+
     [HttpPost("{subjectId:long}/take")]
     [ProducesResponseType(typeof(SubjectResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

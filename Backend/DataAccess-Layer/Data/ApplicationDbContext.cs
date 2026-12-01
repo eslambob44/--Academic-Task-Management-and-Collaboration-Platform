@@ -20,11 +20,14 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser<long>, Identi
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Subject> Subjects => Set<Subject>();
     public DbSet<SubjectDepartment> SubjectDepartments => Set<SubjectDepartment>();
-    public DbSet<SubjectOwner> SubjectOwners => Set<SubjectOwner>();
+    public DbSet<SubjectOwner> EnrolledSubjects => Set<SubjectOwner>();
     public DbSet<SubjectDoctorMember> SubjectDoctorMembers => Set<SubjectDoctorMember>();
     public DbSet<SubjectLeader> SubjectLeaders => Set<SubjectLeader>();
     public DbSet<StudentSubjectEnrollment> StudentSubjectEnrollments => Set<StudentSubjectEnrollment>();
     public DbSet<PasswordResetCode> PasswordResetCodes => Set<PasswordResetCode>();
+    public DbSet<FileRecord> FileRecords => Set<FileRecord>();
+    public DbSet<Assignment> Assignments => Set<Assignment>();
+    public DbSet<AssignmentSubmission> AssignmentSubmissions => Set<AssignmentSubmission>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -41,5 +44,8 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser<long>, Identi
         builder.ApplyConfiguration(new clsSubjectLeaderConfiguration());
         builder.ApplyConfiguration(new clsStudentSubjectEnrollmentConfiguration());
         builder.ApplyConfiguration(new clsPasswordResetCodeConfiguration());
+        builder.ApplyConfiguration(new clsFileRecordConfiguration());
+        builder.ApplyConfiguration(new clsAssignmentConfiguration());
+        builder.ApplyConfiguration(new clsAssignmentSubmissionConfiguration());
     }
 }
