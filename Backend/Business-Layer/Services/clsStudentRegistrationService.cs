@@ -13,30 +13,34 @@ namespace Business_Layer.Services
     public class clsStudentRegistrationService : IStudentRegistrationService
     {
         private readonly IStudent _student;
+        private readonly IDepartment _department;
         private readonly IEmailConfirmationService _confirmationService;
         private readonly IBackgroundJobClient _backgroundJobClient;
         private readonly clsEmailConfirmationSettings _settings;
 
         public clsStudentRegistrationService(
             IStudent student,
+            IDepartment department,
             IEmailConfirmationService confirmationService,
             IBackgroundJobClient backgroundJobClient,
             IOptions<clsEmailConfirmationSettings> settings)
         {
             _student = student;
+            _department = department;
             _confirmationService = confirmationService;
             _backgroundJobClient = backgroundJobClient;
             _settings = settings.Value;
         }
 
-        public async Task<RegistrationResult> RegisterAsync(string userName, string email, string password, string studentCardId)
+        public async Task<RegistrationResult> RegisterAsync(string userName, string email, string password, string studentCardId, long departmentId)
         {
             if (string.IsNullOrWhiteSpace(userName) ||
                 string.IsNullOrWhiteSpace(email) ||
                 string.IsNullOrWhiteSpace(password) ||
-                string.IsNullOrWhiteSpace(studentCardId))
+                string.IsNullOrWhiteSpace(studentCardId) ||
+                departmentId <= 0)
             {
-                return RegistrationResult.Failed("InvalidRequest", "User name, email, password and student card ID are required.");
+                return RegistrationResult.Failed("InvalidRequest", "User name, email, password, student card ID and department are required.");
             }
 
             var normalizedCardId = studentCardId.Trim();
@@ -51,11 +55,18 @@ namespace Business_Layer.Services
                 return RegistrationResult.Failed("StudentIdTaken", "This student card ID is already in use.");
             }
 
+            var department = await _department.findById(departmentId);
+            if (department is null)
+            {
+                return RegistrationResult.Failed("DepartmentNotFound", "The department could not be found.");
+            }
+
             var dto = new StudentDto
             {
                 Name = userName.Trim(),
                 Email = email.Trim(),
-                StudentCardId = normalizedCardId
+                StudentCardId = normalizedCardId,
+                DepartmentId = department.Id
             };
 
             _student.CopyFromDto(dto);

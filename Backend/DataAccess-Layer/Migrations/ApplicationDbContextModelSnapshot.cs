@@ -208,6 +208,9 @@ namespace DataAccess_Layer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long>("DepartmentId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("StudentCardId")
                         .IsRequired()
                         .HasMaxLength(9)
@@ -217,6 +220,8 @@ namespace DataAccess_Layer.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DepartmentId");
 
                     b.HasIndex("StudentCardId")
                         .IsUnique();
@@ -639,11 +644,19 @@ namespace DataAccess_Layer.Migrations
 
             modelBuilder.Entity("DataAccess_Layer.Entities.Student", b =>
                 {
+                    b.HasOne("DataAccess_Layer.Entities.Department", "Department")
+                        .WithMany("Students")
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<long>", "User")
                         .WithOne()
                         .HasForeignKey("DataAccess_Layer.Entities.Student", "UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Department");
 
                     b.Navigation("User");
                 });
@@ -820,6 +833,8 @@ namespace DataAccess_Layer.Migrations
             modelBuilder.Entity("DataAccess_Layer.Entities.Department", b =>
                 {
                     b.Navigation("Doctors");
+
+                    b.Navigation("Students");
                 });
 
             modelBuilder.Entity("DataAccess_Layer.Entities.Subject", b =>

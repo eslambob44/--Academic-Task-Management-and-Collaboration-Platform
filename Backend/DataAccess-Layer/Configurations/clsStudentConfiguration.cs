@@ -13,6 +13,7 @@ public class clsStudentConfiguration : IEntityTypeConfiguration<Student>
         builder.HasKey(x => x.Id);
 
         builder.HasIndex(x => x.UserId).IsUnique();
+        builder.HasIndex(x => x.DepartmentId);
 
         builder.Property(x => x.StudentCardId)
             .IsRequired()
@@ -23,6 +24,11 @@ public class clsStudentConfiguration : IEntityTypeConfiguration<Student>
         builder.HasOne(x => x.User)
             .WithOne()
             .HasForeignKey<Student>(x => x.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.Department)
+            .WithMany(d => d.Students)
+            .HasForeignKey(x => x.DepartmentId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

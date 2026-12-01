@@ -2,385 +2,166 @@
 
 ---
 
-## Student Card ID (Registration & Uniqueness)
+## Student Department (Registration)
+
+The student profile now carries a department. Registration requires it, and the profile response returns it.
+
+### Register a student with a department (edited)
 
 **API Endpoint:**
-POST /api/student/register
+`POST /api/student/register`
+
+- Anonymous. Rate limited by `AuthPolicy`: 5 requests per minute per IP.
 
 **Request Body Example:**
 ```json
 {
-  "firstName": "John",
-  "lastName": "Doe",
-  "email": "johndoe@example.com",
+  "userName": "samlee",
+  "email": "samlee@example.com",
   "password": "StrongPass!123",
-  "studentCardId": "231600348"
+  "studentCardId": "231600348",
+  "departmentId": 1
 }
 ```
 
-- `studentCardId`: string (exactly 9 digits, required, must be unique)
+- `userName`: string (required, max 256 characters, must contain a capital and a small letter).
+- `email`: string (required, valid address, max 256 characters, must be unique).
+- `password`: string (required, 10+ characters with upper, lower, digit and special).
+- `studentCardId`: string (required, exactly 9 digits, must be unique).
+- `departmentId`: number (required, `>= 1`, must be an existing department ID).
 
-**Response Body Example (Success):**
+`departmentId` is sent as a number, not a string. Load the selectable values from `GET /api/departements/departments` below.
+
+**Response Body Example (200 OK):**
 ```json
 {
-  "studentId": 42,
-  "firstName": "John",
-  "lastName": "Doe",
-  "email": "johndoe@example.com",
-  "studentCardId": "231600348"
+  "message": "If the details are valid, a confirmation link has been sent."
 }
 ```
 
-**Error Response Example (Duplicate):**
-- Returns HTTP 400 BadRequest:
+The response never returns the created student. The account starts unconfirmed and is activated through the emailed confirmation link.
+
+**Valid input:**
+- All five fields present and non-blank.
+- `studentCardId` is exactly 9 digits and not used by another student.
+- `departmentId` is an existing department.
+
+**Invalid input:**
+
+| Case | Status | `errorCode` | `description` |
+|---|---|---|---|
+| any field missing/blank, or `departmentId` `< 1` | 400 | `InvalidRequest` | `User name, email, password, student card ID and department are required.` |
+| `studentCardId` is not exactly 9 digits | 400 | `InvalidRequest` | `Student card ID must be exactly 9 digits.` |
+| `studentCardId` already used | 400 | `StudentIdTaken` | `This student card ID is already in use.` |
+| `departmentId` does not exist | 400 | `DepartmentNotFound` | `The department could not be found.` |
+| identity rejects the account (e.g. email/user name taken, weak password) | 400 | `RegistrationFailed` | joined identity error messages |
+| confirmation email could not be sent | 400 | `RegistrationFailed` | `The account could not be created.` |
+| too many requests from one IP | 429 | — | rate limiter message |
+
+Error body shape:
 ```json
 {
-  "errorCode": "StudentIdTaken",
-  "error": "This student card ID is already in use."
+  "errorCode": "DepartmentNotFound",
+  "description": "The department could not be found."
 }
 ```
+
+Data-annotation failures (blank `userName`, malformed `email`, wrong `studentCardId` format, `departmentId` missing) are also rejected by model binding before the action runs, and use the standard ASP.NET Core validation body instead of `errorCode`:
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": { "DepartmentId": ["Department is required."] }
+}
+```
+Handle both 400 shapes in the client: `errors` (field-keyed messages) or `errorCode`/`description`.
 
 **Explanation:**
-- The backend now requires a unique 9-digit studentCardId when registering a new student.
-- The field must be a string of exactly 9 digits (e.g., "231600348"); registration will fail otherwise.
-- If the card ID is already taken, API returns 400 with error `StudentIdTaken`.
-- This field is not optional and must be provided by the frontend during registration.
+- Registration now needs a department, so the register form must show a department selector and send `departmentId`.
+- The department list is available anonymously (see below), so it can be loaded before the student has a token.
+- Sending a request without `departmentId` fails with 400.
 
 ---
 
-## Doctor Subject Browsing and Taking
-
-### List and filter subjects
+### Read the current student profile (edited)
 
 **API Endpoint:**
-`GET /api/doctor/subjects`
+`GET /api/student/current`
 
-**Query Parameters (optional):**
-- `name`: partial subject-name search; the subject name must contain this value.
-- `departmentId`: department ID.
-- When both are provided, the subject must match both filters.
+- Requires a valid Student token (`Authorization: Bearer <accessToken>`).
 
 **Request Body:** None.
 
 **Response Body Example (200 OK):**
 ```json
-[
-  {
-    "id": 12,
-    "name": "Embedded Systems",
-    "departmentIds": [3],
-    "adminId": 2,
-    "isOpen": true,
-    "isDeleted": false,
-    "departmentNames": ["Computer Engineering"],
-    "status": "Opened"
-  }
-]
-```
-
-`status` is a string enum:
-- `Opened`: subject is open and no doctor owns it.
-- `Closed`: subject is closed.
-- `Chosen`: subject is open and has an owner.
-
-The endpoint requires a valid Doctor access token; deleted doctors are not authorized.
-
-### Take an available subject
-
-**API Endpoint:**
-`POST /api/doctor/subjects/{subjectId}/take`
-
-**Request Body:** None. Replace `{subjectId}` with the subject's numeric ID.
-
-**Response Body Example (200 OK):**
-```json
 {
-  "id": 12,
-  "name": "Embedded Systems",
-  "departmentIds": [3],
-  "adminId": 2,
-  "isOpen": true,
-  "isDeleted": false,
-  "departmentNames": ["Computer Engineering"],
-  "status": "Chosen"
-}
-```
-
-**Error Response Example (400 Bad Request):**
-```json
-{
-  "errorCode": "SubjectNotAvailable",
-  "description": "The subject is closed or has already been taken."
-}
-```
-
-The doctor can take only an open subject that has no owner. The database enforces one owner per subject, including concurrent take attempts. A nonexistent subject returns HTTP 404 with `errorCode` `SubjectNotFound`.
-
-**Frontend integration notes:**
-- Display subjects under the category indicated by `status`.
-- Send the selected subject ID to the take endpoint; no request body is needed.
-- Adding a subject member is supported through the APIs below.
-
-### Search and add doctors / TAs
-
-**Search API:**
-`GET /api/doctor/subjects/{subjectId}/doctor-candidates?name=Alex`
-
-- `name` is a partial-name search.
-- Returns matching doctors with their profile ID, name, and email:
-```json
-[
-  {
-    "doctorId": 18,
-    "name": "Alex Smith",
-    "email": "alex@example.com"
-  }
-]
-```
-
-**Add API:**
-`POST /api/doctor/subjects/{subjectId}/doctors`
-
-**Request Body:**
-```json
-{
-  "doctorId": 18,
-  "role": "TA"
-}
-```
-
-`role` must be `Doctor` or `TA`. A successful add returns HTTP 201 and the created membership, including its ID, subject ID, doctor ID, name, email, and role.
-
-### Search and add student leaders
-
-**Search API:**
-`GET /api/doctor/subjects/{subjectId}/leader-candidates?search=231600`
-
-- The single `search` parameter matches partial student names or partial student card IDs.
-- Returns matches with name and student card ID:
-```json
-[
-  {
-    "studentCardId": "231600348",
-    "name": "Sam Lee"
-  }
-]
-```
-
-**Add API:**
-`POST /api/doctor/subjects/{subjectId}/leaders`
-
-**Request Body:**
-```json
-{
-  "studentCardId": "231600348"
-}
-```
-
-Adding a leader also enrolls them as accepted automatically. The 201 response includes the created leader membership and its accepted enrollment details.
-
-### List members by subject-owner ID
-
-**API Endpoint:**
-`GET /api/subject-owners/{subjectOwnerId}/members`
-
-- Requires any authenticated account; it is not restricted to the Doctor role.
-- Returns separate `doctors`, `tas`, and `leaders` arrays.
-- Doctor and TA entries contain name and email; leader entries contain name and `studentCardId`.
-- The subject owner is included in the `doctors` array and is not duplicated if also added as a doctor member.
-- An unknown owner ID returns HTTP 404.
-
-### List a doctor's enrolled subjects
-
-**API Endpoint:**
-`GET /api/doctor/subjects/enrolled`
-
-- Returns subjects the authenticated doctor owns or is added to as a Doctor/TA.
-- Requires a valid Doctor token and the non-deleted doctor policy.
-- Each subject includes `subjectId`, `subjectOwnerId`, and separate member arrays:
-```json
-[
-  {
-    "subjectId": 12,
-    "subjectOwnerId": 8,
-    "doctors": [
-      { "name": "Doctor Name", "email": "doctor@example.com" }
-    ],
-    "tas": [
-      { "name": "TA Name", "email": "ta@example.com" }
-    ],
-    "leaders": [
-      { "name": "Student Name", "studentCardId": "231600348" }
-    ],
-    "acceptedStudentsCount": 5
-  }
-]
-```
-
-`acceptedStudentsCount` is the number of students whose enrollment in that subject has been accepted.
-
-### Duplicate and authorization errors
-
-- Adding the same doctor or leader to the same subject returns HTTP 400 with `errorCode` `MemberAlreadyAdded`.
-- Searching or adding members requires the subject owner or an assigned doctor/TA. Otherwise, the API returns HTTP 403 with `errorCode` `MemberManagementForbidden`.
-
-## Student Request-to-Join
-
-**API Endpoint:**
-`POST /api/student/subjects/request-to-join`
-
-- Requires a valid Student token.
-- The student picks a subject group by its `subjectOwnerId` (the same id returned as `subjectOwnerId` in the enrolled-subjects and members APIs).
-
-**Request Body:**
-```json
-{
-  "subjectOwnerId": 8
-}
-```
-
-**Response Body Example (200 OK):**
-```json
-{
-  "enrollmentId": 4,
-  "subjectOwnerId": 8,
-  "subjectId": 12,
-  "studentId": 17,
+  "id": 17,
+  "userId": 42,
   "studentCardId": "231600348",
-  "name": "Sam Lee"
+  "name": "samlee",
+  "email": "samlee@example.com",
+  "isDeleted": false,
+  "departmentId": 1
 }
 ```
 
-**Error Responses:**
-- 400 `InvalidRequest` — missing/invalid `subjectOwnerId`.
-- 400 `RequestNotCreated` — the subject owner does not exist, or the student already has a pending/accepted enrollment for it.
-- 401 — not logged in / not a student.
+**Valid input:** none beyond a valid token.
+
+**Invalid input:**
+- 401 `InvalidProfile` — the token has no valid student profile linked to it: `{ "errorCode": "InvalidProfile", "description": "No valid student profile is linked to this token." }`
+- 404 `ProfileNotFound` — the student row no longer exists: `{ "errorCode": "ProfileNotFound", "description": "The student profile could not be found." }`
+
+**Explanation:**
+- `departmentId` is the only new field; the rest of the profile shape is unchanged.
+- The response does not include a department name — resolve it client-side from the department list if a label is needed.
+- Existing token payloads are unaffected; no re-login is required for this field.
 
 ---
 
-## Doctor — Subject Requests (`/api/doctor/subjects`)
-
-All endpoints require a valid Doctor token and the non-deleted doctor policy. "Pending" means an enrollment that has not been accepted yet.
-
-### List pending requests
+### List departments (edited — now anonymous)
 
 **API Endpoint:**
-`GET /api/doctor/subjects/requests/pending`
+`GET /api/departements/departments`
 
-- Returns pending requests for every subject the doctor owns or is added to as Doctor/TA.
+- Previously restricted to the `AdminOrNotDeletedDoctor` policy; it is now open to **anonymous** callers so the registration page can populate the department selector.
+
+**Request Body:** None. No query parameters.
 
 **Response Body Example (200 OK):**
 ```json
 [
-  {
-    "enrollmentId": 4,
-    "subjectOwnerId": 8,
-    "subjectId": 12,
-    "studentId": 17,
-    "studentCardId": "231600348",
-    "name": "Sam Lee"
-  }
+  { "id": 1, "name": "Computer Engineering" },
+  { "id": 3, "name": "Electrical Engineering" }
 ]
 ```
 
-### Accept one request
+- The list is ordered by `name` and contains every department, each with `id` and `name` only.
 
-**API Endpoint:**
-`POST /api/doctor/subjects/requests/{enrollmentId}/accept`
+**Valid input:** none.
 
-- 200 → the accepted request object (same shape as above).
-- 400 `InvalidRequest`.
-- 404 `RequestNotFound` — missing, already accepted, or you do not manage that subject.
+**Invalid input:** none for anonymous callers. A malformed or missing token is ignored because the endpoint is anonymous.
 
-### Reject one request
-
-**API Endpoint:**
-`POST /api/doctor/subjects/requests/{enrollmentId}/reject`
-
-- 204 → success (the request row is deleted).
-- 400 `InvalidRequest`.
-- 404 `RequestNotFound`.
-
-### Accept all requests
-
-**API Endpoint:**
-`POST /api/doctor/subjects/requests/accept-all`
-
-- 200 → `{ "acceptedCount": 3 }` (number of requests accepted).
+**Explanation:**
+- Use this endpoint to fill the department dropdown on the register form.
+- `id` is what `POST /api/student/register` expects as `departmentId`.
+- Do not request it with an expired token expecting a 401 — the endpoint no longer enforces authentication.
 
 ---
 
-## Doctor — Accepted Students (`/api/doctor/subjects`)
+### Removed endpoints
 
-Both endpoints require a valid Doctor token and the non-deleted doctor policy.
-
-### Accepted students for one subject (Option A)
-
-**API Endpoint:**
-`GET /api/doctor/subjects/{subjectOwnerId}/students/accepted`
-
-### Accepted students across all your subjects (Option B)
-
-**API Endpoint:**
-`GET /api/doctor/subjects/students/accepted`
-
-- Each row is tagged with the subject it belongs to, so a student accepted in two subjects appears twice.
-
-**Response Body Example (200 OK, both endpoints):**
-```json
-[
-  {
-    "studentId": 17,
-    "studentCardId": "231600348",
-    "name": "Sam Lee",
-    "subjectOwnerId": 8,
-    "subjectId": 12,
-    "subjectName": "Embedded Systems"
-  }
-]
-```
+None.
 
 ---
 
-## Doctor — Settings (`/api/doctor`)
+## Notes for the frontend
 
-Both endpoints require a valid Doctor token and the non-deleted doctor policy.
-
-### Change name
-
-**API Endpoint:**
-`PUT /api/doctor/settings/name`
-
-**Request Body:**
-```json
-{
-  "userName": "New Name"
-}
-```
-
-- 204 → success.
-- 400 `InvalidRequest` or an Identity error (e.g. the user name is taken).
-- 404 `DoctorNotFound`.
-
-### Change password
-
-**API Endpoint:**
-`PUT /api/doctor/settings/password`
-
-- The current password is required and verified before the new one is set.
-
-**Request Body:**
-```json
-{
-  "currentPassword": "OldPass1!",
-  "newPassword": "NewPass1!"
-}
-```
-
-- 204 → success.
-- 400 `InvalidRequest` or an Identity error (wrong current password, weak new password, etc.).
-- 404 `DoctorNotFound`.
+- **Breaking:** `POST /api/student/register` now requires `departmentId`. Existing clients that omit it will receive HTTP 400.
+- **Breaking (if you already consume it):** the student profile response gained `departmentId`; no fields were removed.
+- **Changed auth:** `GET /api/departements/departments` no longer needs an admin/doctor token.
+- Department `1`, `2`, ... are ordinary IDs from the departments table; the client must never hardcode them, always read them from the list endpoint.
 
 ---
 
-(Last updated: 2026-11-28)
+(Last updated: 2026-12-01)
