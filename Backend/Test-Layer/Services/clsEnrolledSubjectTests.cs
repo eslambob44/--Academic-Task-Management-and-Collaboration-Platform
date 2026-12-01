@@ -215,6 +215,34 @@ public class clsEnrolledSubjectTests
     }
 
     [Fact]
+    public async Task RemoveDoctorMemberAsync_RemovesMembership_WhenActorManagesSubject()
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO { Id = 5 }));
+        _subjectRepository.CanManageSubjectMembersAsync(5, 9).Returns(Task.FromResult(true));
+        _subjectRepository.RemoveDoctorMemberAsync(5, 12).Returns(Task.FromResult(true));
+
+        var result = await _enrolledSubject.RemoveDoctorMemberAsync(5, 9, 12);
+
+        Assert.True(result.Succeeded);
+        await _subjectRepository.Received(1).RemoveDoctorMemberAsync(5, 12);
+    }
+
+    [Fact]
+    public async Task RemoveDoctorMemberAsync_ReturnsForbidden_WhenActorDoesNotManageSubject()
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO { Id = 5 }));
+        _subjectRepository.CanManageSubjectMembersAsync(5, 9).Returns(Task.FromResult(false));
+
+        var result = await _enrolledSubject.RemoveDoctorMemberAsync(5, 9, 12);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("MemberManagementForbidden", result.ErrorCode);
+        await _subjectRepository.DidNotReceive().RemoveDoctorMemberAsync(Arg.Any<long>(), Arg.Any<long>());
+    }
+
+    [Fact]
     public async Task AddLeaderAsync_ReturnsAcceptedLeaderMembership()
     {
         _subjectRepository.GetByIdAsync(5)
@@ -271,18 +299,32 @@ public class clsEnrolledSubjectTests
     }
 
     [Fact]
+    public async Task RemoveLeaderAsync_TrimsCardIdAndRemovesAssignment_WhenActorManagesSubject()
+    {
+        _subjectRepository.GetByIdAsync(5)
+            .Returns(Task.FromResult<SubjectResponseDTO?>(new SubjectResponseDTO { Id = 5 }));
+        _subjectRepository.CanManageSubjectMembersAsync(5, 9).Returns(Task.FromResult(true));
+        _subjectRepository.RemoveLeaderAsync(5, "231600348").Returns(Task.FromResult(true));
+
+        var result = await _enrolledSubject.RemoveLeaderAsync(5, 9, " 231600348 ");
+
+        Assert.True(result.Succeeded);
+        await _subjectRepository.Received(1).RemoveLeaderAsync(5, "231600348");
+    }
+
+    [Fact]
     public async Task GetMembersByOwnerIdAsync_ReturnsSeparateMemberLists()
     {
         var members = new SubjectMembersResponseDTO
         {
             Doctors = new List<SubjectMemberDoctorDTO>
             {
-                new() { Name = "Owner Doctor", Email = "owner@example.com" },
-                new() { Name = "Added Doctor", Email = "added@example.com" }
+                new() { DoctorId = 4, IsOwner = true, Name = "Owner Doctor", Email = "owner@example.com" },
+                new() { DoctorId = 5, Name = "Added Doctor", Email = "added@example.com" }
             },
             Tas = new List<SubjectMemberDoctorDTO>
             {
-                new() { Name = "Teaching Assistant", Email = "ta@example.com" }
+                new() { DoctorId = 6, Name = "Teaching Assistant", Email = "ta@example.com" }
             },
             Leaders = new List<SubjectLeaderCandidateDTO>
             {
@@ -296,6 +338,8 @@ public class clsEnrolledSubjectTests
 
         Assert.Same(members, result);
         Assert.Equal(2, result!.Doctors.Count);
+        Assert.Equal(4, result.Doctors[0].DoctorId);
+        Assert.True(result.Doctors[0].IsOwner);
         Assert.Single(result.Tas);
         Assert.Single(result.Leaders);
     }
@@ -317,6 +361,8 @@ public class clsEnrolledSubjectTests
             new()
             {
                 SubjectId = 12,
+                Name = "Embedded Systems",
+                DepartmentNames = new List<string> { "Computer Engineering" },
                 SubjectOwnerId = 8,
                 Doctors = new List<SubjectMemberDoctorDTO>
                 {
@@ -338,6 +384,8 @@ public class clsEnrolledSubjectTests
 
         Assert.Same(subjects, result);
         Assert.Equal(12, result[0].SubjectId);
+        Assert.Equal("Embedded Systems", result[0].Name);
+        Assert.Equal(new[] { "Computer Engineering" }, result[0].DepartmentNames);
         Assert.Equal(8, result[0].SubjectOwnerId);
         Assert.Single(result[0].Doctors);
         Assert.Single(result[0].Tas);

@@ -9,6 +9,8 @@ public class SubjectMembersResponseDTO
 
 public class SubjectMemberDoctorDTO
 {
+    public long DoctorId { get; set; }
+    public bool IsOwner { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
 }
