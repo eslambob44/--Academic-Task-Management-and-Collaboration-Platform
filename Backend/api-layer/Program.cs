@@ -161,6 +161,17 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("NotDeleted", policy =>
         policy.Requirements.Add(new clsNotDeletedRequirement()));
+    options.AddPolicy("AdminOrNotDeletedDoctor", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireAssertion(context =>
+            context.User.IsInRole(clsSystemRoles.Admin) ||
+            (context.User.IsInRole(clsSystemRoles.Doctor) &&
+             bool.TryParse(
+                 context.User.FindFirst(clsTokenClaims.IsDeleted)?.Value,
+                 out var isDeleted) &&
+             !isDeleted));
+    });
 });
 
 builder.Services.AddControllers();
