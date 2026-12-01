@@ -115,6 +115,23 @@ public class DoctorSubjectController : ControllerBase
             : MemberFailure(result);
     }
 
+    [HttpDelete("{subjectId:long}/doctors/{doctorId:long}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemoveDoctorMember(long subjectId, long doctorId)
+    {
+        if (!TryGetDoctorId(out var actorDoctorId))
+        {
+            return InvalidProfile();
+        }
+
+        var result = await _enrolledSubject.RemoveDoctorMemberAsync(subjectId, actorDoctorId, doctorId);
+        return result.Succeeded ? NoContent() : MemberFailure(result);
+    }
+
     [HttpGet("{subjectId:long}/leader-candidates")]
     [ProducesResponseType(typeof(IReadOnlyList<SubjectLeaderCandidateDTO>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -161,6 +178,23 @@ public class DoctorSubjectController : ControllerBase
         return result.Succeeded
             ? StatusCode(StatusCodes.Status201Created, leader)
             : MemberFailure(result);
+    }
+
+    [HttpDelete("{subjectId:long}/leaders/{studentCardId}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemoveLeader(long subjectId, string studentCardId)
+    {
+        if (!TryGetDoctorId(out var doctorId))
+        {
+            return InvalidProfile();
+        }
+
+        var result = await _enrolledSubject.RemoveLeaderAsync(subjectId, doctorId, studentCardId);
+        return result.Succeeded ? NoContent() : MemberFailure(result);
     }
 
     [HttpGet("requests/pending")]
@@ -279,7 +313,7 @@ public class DoctorSubjectController : ControllerBase
 
     private IActionResult MemberFailure(OperationResult result) => result.ErrorCode switch
     {
-        "SubjectNotFound" or "DoctorNotFound" or "StudentNotFound" =>
+        "SubjectNotFound" or "DoctorNotFound" or "StudentNotFound" or "MemberNotFound" =>
             NotFound(new { result.ErrorCode, result.Description }),
         "MemberManagementForbidden" =>
             StatusCode(StatusCodes.Status403Forbidden, new { result.ErrorCode, result.Description }),

@@ -1,9 +1,11 @@
 using api_layer.Authorization;
 using Business_Layer;
+using Business_Layer.Constants;
 using Business_Layer.Interfaces;
 using Business_Layer.Options;
 using Business_Layer.Services;
 using DataAccess_Layer;
+using DataAccess_Layer.Constants;
 using DataAccess_Layer.Data;
 using DataAccess_Layer.Interfaces;
 using Hangfire;
@@ -161,6 +163,17 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("NotDeleted", policy =>
         policy.Requirements.Add(new clsNotDeletedRequirement()));
+    options.AddPolicy("AdminOrNotDeletedDoctor", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireAssertion(context =>
+            context.User.IsInRole(clsSystemRoles.Admin) ||
+            (context.User.IsInRole(clsSystemRoles.Doctor) &&
+             bool.TryParse(
+                 context.User.FindFirst(clsTokenClaims.IsDeleted)?.Value,
+                 out var isDeleted) &&
+             !isDeleted));
+    });
 });
 
 builder.Services.AddControllers();

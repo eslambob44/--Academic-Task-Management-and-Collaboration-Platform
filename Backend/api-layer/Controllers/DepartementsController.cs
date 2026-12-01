@@ -1,5 +1,4 @@
 using Business_Layer.Interfaces;
-using DataAccess_Layer.Constants;
 using DataAccess_Layer.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,7 +17,7 @@ public class DepartementsController : ControllerBase
     }
 
     [HttpGet("departments")]
-    [Authorize(Roles = clsSystemRoles.Admin)]
+    [Authorize(Policy = "AdminOrNotDeletedDoctor")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IReadOnlyList<DepartmentDto>>> GetDepartments()
