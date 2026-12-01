@@ -1,0 +1,12 @@
+using Business_Layer.Models;
+
+namespace Business_Layer.Interfaces;
+
+public interface IDriveService
+{
+    Task<DriveUploadResult> UploadAsync(IEnumerable<DriveUploadFile> files, string folderName, CancellationToken cancellationToken = default);
+    Task<DriveUploadResult> UploadToFolderAsync(IEnumerable<DriveUploadFile> files, string folderId, CancellationToken cancellationToken = default);
+    Task<DriveDownloadResult?> DownloadAsync(string driveFileId, CancellationToken cancellationToken = default);
+    Task<bool> DeleteAsync(string driveFileId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<DriveFileMetadata>> ListFilesInFolderAsync(string folderId, CancellationToken cancellationToken = default);
+}
