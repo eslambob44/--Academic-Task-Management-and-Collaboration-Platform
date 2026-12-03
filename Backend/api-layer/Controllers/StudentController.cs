@@ -87,13 +87,12 @@ public class StudentController : ControllerBase
     }
 
     [HttpPost("register")]
-    [EnableRateLimiting("AuthPolicy")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Register([FromBody] RegisterStudentRequest request)
     {
-        var result = await _registrationService.RegisterAsync(request.UserName, request.Email, request.Password, request.StudentCardId);
+        var result = await _registrationService.RegisterAsync(request.UserName, request.Email, request.Password, request.StudentCardId, request.DepartmentId);
 
         if (!result.Succeeded)
         {

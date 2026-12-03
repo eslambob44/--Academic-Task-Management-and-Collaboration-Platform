@@ -1,6 +1,6 @@
 namespace DataAccess_Layer.Entities;
 
-public class SubjectOwner
+public class EnrolledSubject
 {
     public long Id { get; set; }
     public long SubjectId { get; set; }

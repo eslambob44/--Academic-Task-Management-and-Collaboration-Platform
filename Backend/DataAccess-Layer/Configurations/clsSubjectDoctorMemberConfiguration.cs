@@ -11,16 +11,16 @@ public class clsSubjectDoctorMemberConfiguration : IEntityTypeConfiguration<Subj
         builder.ToTable("SubjectDoctorMembers");
 
         builder.HasKey(x => x.Id);
-        builder.HasIndex(x => new { x.SubjectId, x.DoctorId })
+        builder.HasIndex(x => new { x.EnrolledSubjectId, x.DoctorId })
             .IsUnique();
         builder.HasIndex(x => x.DoctorId);
 
         builder.Property(x => x.Role)
             .IsRequired();
 
-        builder.HasOne(x => x.Subject)
+        builder.HasOne(x => x.EnrolledSubject)
             .WithMany()
-            .HasForeignKey(x => x.SubjectId)
+            .HasForeignKey(x => x.EnrolledSubjectId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(x => x.Doctor)

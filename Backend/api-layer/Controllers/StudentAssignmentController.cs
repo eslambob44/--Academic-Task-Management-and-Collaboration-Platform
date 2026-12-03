@@ -1,0 +1,281 @@
+using System.Security.Claims;
+using Business_Layer.Constants;
+using Business_Layer.Interfaces;
+using Business_Layer.Models;
+using DataAccess_Layer.Constants;
+using DataAccess_Layer.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace api_layer.Controllers;
+
+[ApiController]
+[Route("api/student")]
+[Authorize(Roles = clsSystemRoles.Student)]
+public class StudentAssignmentController : ControllerBase
+{
+    private readonly IFileService _fileService;
+    private readonly IAssignmentService _assignmentService;
+
+    public StudentAssignmentController(
+        IFileService fileService,
+        IAssignmentService assignmentService)
+    {
+        _fileService = fileService;
+        _assignmentService = assignmentService;
+    }
+
+    [HttpPost("files")]
+    [ProducesResponseType(typeof(FileUploadResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UploadFile(
+        [FromForm] string uploadId,
+        [FromForm] long enrolledSubjectId,
+        IFormFile file)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        if (file is null || file.Length <= 0)
+        {
+            return BadRequest(new
+            {
+                ErrorCode = "InvalidRequest",
+                Description = "A file is required."
+            });
+        }
+
+        if (file.Length > clsFileLimits.MaxFileSizeBytes)
+        {
+            return BadRequest(new
+            {
+                ErrorCode = "FileTooLarge",
+                Description = "The file exceeds the 25 MB limit."
+            });
+        }
+
+        using var stream = file.OpenReadStream();
+        var (result, uploadedFile) = await _fileService.UploadAsync(
+            enrolledSubjectId,
+            profileId,
+            isDoctor: false,
+            uploadId,
+            new DriveUploadFile
+            {
+                FileName = file.FileName,
+                MimeType = file.ContentType,
+                Content = stream
+            });
+
+        return result.Succeeded ? Ok(uploadedFile) : Failure(result);
+    }
+
+    [HttpPost("assignments")]
+    [ProducesResponseType(typeof(AssignmentResponseDTO), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CreateAssignment([FromBody] CreateAssignmentRequest request)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, assignment) = await _assignmentService.CreateAsync(
+            request.EnrolledSubjectId,
+            profileId,
+            isDoctor: false,
+            request);
+
+        return result.Succeeded
+            ? StatusCode(StatusCodes.Status201Created, assignment)
+            : Failure(result);
+    }
+
+    [HttpPut("assignments/{assignmentId:long}")]
+    [ProducesResponseType(typeof(AssignmentResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateAssignment(long assignmentId, [FromBody] UpdateAssignmentRequest request)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, assignment) = await _assignmentService.UpdateAsync(
+            assignmentId,
+            profileId,
+            isDoctor: false,
+            request);
+
+        return result.Succeeded ? Ok(assignment) : Failure(result);
+    }
+
+    [HttpGet("assignments/{assignmentId:long}")]
+    [ProducesResponseType(typeof(AssignmentInfoResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAssignmentInfo(long assignmentId)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, assignment) = await _assignmentService.GetInfoAsync(
+            assignmentId,
+            profileId,
+            isDoctor: false);
+
+        return result.Succeeded ? Ok(assignment) : Failure(result);
+    }
+
+    [HttpPost("assignments/{assignmentId:long}/files")]
+    [ProducesResponseType(typeof(AssignmentFileResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AddAssignmentFile(long assignmentId, IFormFile file)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        if (file is null || file.Length <= 0)
+        {
+            return BadRequest(new
+            {
+                ErrorCode = "InvalidRequest",
+                Description = "A file is required."
+            });
+        }
+
+        if (file.Length > clsFileLimits.MaxFileSizeBytes)
+        {
+            return BadRequest(new
+            {
+                ErrorCode = "FileTooLarge",
+                Description = "The file exceeds the 25 MB limit."
+            });
+        }
+
+        using var stream = file.OpenReadStream();
+        var (result, assignmentFile) = await _fileService.AddToAssignmentAsync(
+            assignmentId,
+            profileId,
+            isDoctor: false,
+            new DriveUploadFile
+            {
+                FileName = file.FileName,
+                MimeType = file.ContentType,
+                Content = stream
+            });
+
+        return result.Succeeded ? Ok(assignmentFile) : Failure(result);
+    }
+
+    [HttpDelete("assignments/{assignmentId:long}/files/{fileId:long}")]
+    [ProducesResponseType(typeof(AssignmentResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemoveAssignmentFile(long assignmentId, long fileId)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, assignment) = await _fileService.RemoveFromAssignmentAsync(
+            assignmentId,
+            profileId,
+            isDoctor: false,
+            fileId);
+
+        return result.Succeeded ? Ok(assignment) : Failure(result);
+    }
+
+    [HttpGet("subjects/{enrolledSubjectId:long}/files/{fileId:long}/download")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadAssignmentAttachment(long enrolledSubjectId, long fileId)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, file) = await _fileService.DownloadAssignmentAttachmentAsync(
+            enrolledSubjectId,
+            fileId,
+            profileId,
+            isDoctor: false);
+
+        return result.Succeeded ? Download(file!) : Failure(result);
+    }
+
+    [HttpGet("submissions/{submissionId:long}/files/{fileId:long}/download")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadSubmissionFile(long submissionId, long fileId)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, file) = await _fileService.DownloadSubmissionFileAsync(
+            submissionId,
+            fileId,
+            profileId,
+            isDoctor: false);
+
+        return result.Succeeded ? Download(file!) : Failure(result);
+    }
+
+    private FileContentResult Download(DriveDownloadResult file) =>
+        File(
+            file.Content,
+            string.IsNullOrWhiteSpace(file.MimeType) ? "application/octet-stream" : file.MimeType,
+            file.FileName);
+
+    private bool TryGetProfileId(out long profileId) =>
+        long.TryParse(User.FindFirstValue("profileId"), out profileId);
+
+    private UnauthorizedObjectResult InvalidProfile() => Unauthorized(new
+    {
+        ErrorCode = "InvalidProfile",
+        Description = "No valid student profile is linked to this token."
+    });
+
+    private IActionResult Failure(OperationResult result) => result.ErrorCode switch
+    {
+        "NotAllowed" =>
+            StatusCode(StatusCodes.Status403Forbidden, new { result.ErrorCode, result.Description }),
+        "SubjectNotFound" or "UploadNotFound" or "AssignmentNotFound" or "FileNotFound" or
+            "SubmissionNotFound" =>
+            NotFound(new { result.ErrorCode, result.Description }),
+        _ => BadRequest(new { result.ErrorCode, result.Description })
+    };
+}

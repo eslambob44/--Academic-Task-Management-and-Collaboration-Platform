@@ -26,6 +26,7 @@ public interface ISubjectRepository
     Task<bool> RemoveLeaderAsync(long subjectId, string studentCardId);
     Task<SubjectMembersResponseDTO?> GetMembersByOwnerIdAsync(long subjectOwnerId);
     Task<IReadOnlyList<DoctorEnrolledSubjectResponseDTO>> GetEnrolledSubjectsAsync(long doctorId);
+    Task<IReadOnlyList<SubjectWithAssignmentCount>> GetSubjectsWithAssignmentCountByDoctorIdAsync(long doctorId);
 
     // Student request-to-join and doctor request management.
     Task<StudentSubjectRequestDto?> RequestToJoinAsync(long subjectOwnerId, long studentId);

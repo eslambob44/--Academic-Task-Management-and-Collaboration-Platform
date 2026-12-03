@@ -4,18 +4,18 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace DataAccess_Layer.Configurations;
 
-public class clsSubjectOwnerConfiguration : IEntityTypeConfiguration<SubjectOwner>
+public class clsEnrolledSubjectConfiguration : IEntityTypeConfiguration<EnrolledSubject>
 {
-    public void Configure(EntityTypeBuilder<SubjectOwner> builder)
+    public void Configure(EntityTypeBuilder<EnrolledSubject> builder)
     {
-        builder.ToTable("SubjectOwners");
+        builder.ToTable("EnrolledSubjects");
 
         builder.HasKey(x => x.Id);
         builder.HasIndex(x => x.SubjectId).IsUnique();
         builder.HasIndex(x => x.DoctorId);
 
         builder.HasOne(x => x.Subject)
-            .WithMany(x => x.SubjectOwners)
+            .WithMany(x => x.EnrolledSubjects)
             .HasForeignKey(x => x.SubjectId)
             .OnDelete(DeleteBehavior.Restrict);
 

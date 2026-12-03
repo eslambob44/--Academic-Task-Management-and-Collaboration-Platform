@@ -8,7 +8,7 @@ public class StudentSubjectEnrollment
     public bool IsAccepted { get; set; }
     public long? DoctorAcceptedId { get; set; }
 
-    public SubjectOwner? SubjectOwner { get; set; }
+    public EnrolledSubject? EnrolledSubject { get; set; }
     public Student? Student { get; set; }
     public Doctor? DoctorAccepted { get; set; }
 }

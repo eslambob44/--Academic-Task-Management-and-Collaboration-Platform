@@ -17,9 +17,8 @@ public class DepartementsController : ControllerBase
     }
 
     [HttpGet("departments")]
-    [Authorize(Policy = "AdminOrNotDeletedDoctor")]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IReadOnlyList<DepartmentDto>>> GetDepartments()
     {
         return Ok(await _department.getAll());

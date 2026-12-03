@@ -1,0 +1,71 @@
+using Business_Layer.Models;
+using DataAccess_Layer.Models;
+
+namespace Business_Layer.Interfaces;
+
+public interface IAssignmentService
+{
+    Task<(OperationResult Result, AssignmentResponseDTO? Assignment)> CreateAsync(
+        long enrolledSubjectId,
+        long actorProfileId,
+        bool isDoctor,
+        CreateAssignmentRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, AssignmentResponseDTO? Assignment)> UpdateAsync(
+        long assignmentId,
+        long actorProfileId,
+        bool isDoctor,
+        UpdateAssignmentRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, AssignmentInfoResponseDTO? Assignment)> GetInfoAsync(
+        long assignmentId,
+        long actorProfileId,
+        bool isDoctor,
+        CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, IReadOnlyList<DoctorAssignmentListItemDTO>? Assignments)> GetListAsync(
+        long enrolledSubjectId,
+        long actorProfileId,
+        bool isDoctor,
+        CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, AssignmentSubmissionsPageDTO? Page)> GetSubmissionsPageAsync(
+        long assignmentId,
+        long actorProfileId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, AssignmentSubmissionsKeysetPageDTO? Page)> GetSubmissionsKeysetPageAsync(
+        long assignmentId,
+        long actorProfileId,
+        int pageSize,
+        string? cursor,
+        CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, AssignmentSubmissionDetailDTO? Submission)> GetSubmissionDetailAsync(
+        long assignmentId,
+        long submissionId,
+        long actorProfileId,
+        CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, AssignmentSubmissionDetailDTO? Submission)> GetStudentSubmissionDetailAsync(
+        long assignmentId,
+        long studentId,
+        long actorProfileId,
+        CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, AssignmentSubmissionDetailDTO? Submission)> GradeSubmissionAsync(
+        long assignmentId,
+        long submissionId,
+        long actorProfileId,
+        GradeSubmissionRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<OperationResult> DeleteAsync(
+        long assignmentId,
+        long actorProfileId,
+        CancellationToken cancellationToken = default);
+}

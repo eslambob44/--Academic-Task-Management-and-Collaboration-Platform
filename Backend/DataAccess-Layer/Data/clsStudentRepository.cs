@@ -28,6 +28,7 @@ public class clsStudentRepository : IStudentRepository
                 Id = x.Id,
                 UserId = x.UserId,
                 StudentCardId = x.StudentCardId,
+                DepartmentId = x.DepartmentId,
                 Name = x.User!.UserName!,
                 Email = x.User!.Email!
             })
@@ -41,6 +42,7 @@ public class clsStudentRepository : IStudentRepository
                 Id = x.Id,
                 UserId = x.UserId,
                 StudentCardId = x.StudentCardId,
+                DepartmentId = x.DepartmentId,
                 Name = x.User!.UserName!,
                 Email = x.User!.Email!
             })
@@ -54,6 +56,7 @@ public class clsStudentRepository : IStudentRepository
                 Id = x.Id,
                 UserId = x.UserId,
                 StudentCardId = x.StudentCardId,
+                DepartmentId = x.DepartmentId,
                 Name = x.User!.UserName!,
                 Email = x.User!.Email!
             })
@@ -91,7 +94,7 @@ public class clsStudentRepository : IStudentRepository
             return (roleResult, 0, 0);
         }
 
-        var student = new Student { UserId = user.Id, StudentCardId = dto.StudentCardId };
+        var student = new Student { UserId = user.Id, StudentCardId = dto.StudentCardId, DepartmentId = dto.DepartmentId };
         _context.Students.Add(student);
 
         await _context.SaveChangesAsync();

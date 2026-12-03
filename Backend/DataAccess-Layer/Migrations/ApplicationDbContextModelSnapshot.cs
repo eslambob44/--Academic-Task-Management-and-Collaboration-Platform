@@ -46,6 +46,130 @@ namespace DataAccess_Layer.Migrations
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
+            modelBuilder.Entity("DataAccess_Layer.Entities.Assignment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("AddedDoctorId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("AddedLeaderId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<DateTime>("DeadlineUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<long?>("DriveFolderId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<decimal>("MaxGrade")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<long>("SubjectOwnerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SubmissionType")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AddedDoctorId");
+
+                    b.HasIndex("AddedLeaderId");
+
+                    b.HasIndex("DriveFolderId");
+
+                    b.HasIndex("SubjectOwnerId");
+
+                    b.HasIndex("SubjectOwnerId", "Name")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("Assignments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Assignments_AddedBy", "([AddedDoctorId] IS NOT NULL AND [AddedLeaderId] IS NULL) OR ([AddedDoctorId] IS NULL AND [AddedLeaderId] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.AssignmentSubmission", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AssignmentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("DoctorId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Feedback")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("FolderId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<decimal?>("Grade")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<long>("StudentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignmentId");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("FolderId")
+                        .IsUnique();
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("AssignmentId", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("AssignmentSubmissions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AssignmentSubmissions_GradedBy", "[Grade] IS NULL OR [DoctorId] IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("DataAccess_Layer.Entities.Department", b =>
                 {
                     b.Property<long>("Id")
@@ -136,6 +260,137 @@ namespace DataAccess_Layer.Migrations
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
+            modelBuilder.Entity("DataAccess_Layer.Entities.DriveFolder", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("DriveFolderId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<long>("EnrolledSubjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsUsed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UploadId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DriveFolderId")
+                        .IsUnique();
+
+                    b.HasIndex("EnrolledSubjectId");
+
+                    b.HasIndex("UploadId")
+                        .IsUnique();
+
+                    b.HasIndex("IsUsed", "CreatedAtUtc");
+
+                    b.ToTable("DriveFolders", (string)null);
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.EnrolledSubject", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("DoctorId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SubjectId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("SubjectId")
+                        .IsUnique();
+
+                    b.ToTable("EnrolledSubjects", (string)null);
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.FileRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("DriveFileId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<long>("DriveFolderId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("MimeType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<long>("SizeInBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<bool>("Used")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("WebViewLink")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DriveFileId")
+                        .IsUnique();
+
+                    b.HasIndex("DriveFolderId");
+
+                    b.ToTable("Files", (string)null);
+                });
+
             modelBuilder.Entity("DataAccess_Layer.Entities.PasswordResetCode", b =>
                 {
                     b.Property<long>("Id")
@@ -208,6 +463,9 @@ namespace DataAccess_Layer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long>("DepartmentId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("StudentCardId")
                         .IsRequired()
                         .HasMaxLength(9)
@@ -217,6 +475,8 @@ namespace DataAccess_Layer.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DepartmentId");
 
                     b.HasIndex("StudentCardId")
                         .IsUnique();
@@ -323,17 +583,17 @@ namespace DataAccess_Layer.Migrations
                     b.Property<long>("DoctorId")
                         .HasColumnType("bigint");
 
+                    b.Property<long>("EnrolledSubjectId")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("Role")
                         .HasColumnType("int");
-
-                    b.Property<long>("SubjectId")
-                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
                     b.HasIndex("DoctorId");
 
-                    b.HasIndex("SubjectId", "DoctorId")
+                    b.HasIndex("EnrolledSubjectId", "DoctorId")
                         .IsUnique();
 
                     b.ToTable("SubjectDoctorMembers", (string)null);
@@ -347,44 +607,20 @@ namespace DataAccess_Layer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<long>("StudentId")
+                    b.Property<long>("EnrolledSubjectId")
                         .HasColumnType("bigint");
 
-                    b.Property<long>("SubjectId")
+                    b.Property<long>("StudentId")
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
                     b.HasIndex("StudentId");
 
-                    b.HasIndex("SubjectId", "StudentId")
+                    b.HasIndex("EnrolledSubjectId", "StudentId")
                         .IsUnique();
 
                     b.ToTable("SubjectLeaders", (string)null);
-                });
-
-            modelBuilder.Entity("DataAccess_Layer.Entities.SubjectOwner", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("DoctorId")
-                        .HasColumnType("bigint");
-
-                    b.Property<long>("SubjectId")
-                        .HasColumnType("bigint");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DoctorId");
-
-                    b.HasIndex("SubjectId")
-                        .IsUnique();
-
-                    b.ToTable("SubjectOwners", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<long>", b =>
@@ -599,6 +835,73 @@ namespace DataAccess_Layer.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("DataAccess_Layer.Entities.Assignment", b =>
+                {
+                    b.HasOne("DataAccess_Layer.Entities.Doctor", "AddedDoctor")
+                        .WithMany()
+                        .HasForeignKey("AddedDoctorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DataAccess_Layer.Entities.Student", "AddedLeader")
+                        .WithMany()
+                        .HasForeignKey("AddedLeaderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DataAccess_Layer.Entities.DriveFolder", "DriveFolder")
+                        .WithMany()
+                        .HasForeignKey("DriveFolderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DataAccess_Layer.Entities.EnrolledSubject", "EnrolledSubject")
+                        .WithMany()
+                        .HasForeignKey("SubjectOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AddedDoctor");
+
+                    b.Navigation("AddedLeader");
+
+                    b.Navigation("DriveFolder");
+
+                    b.Navigation("EnrolledSubject");
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.AssignmentSubmission", b =>
+                {
+                    b.HasOne("DataAccess_Layer.Entities.Assignment", "Assignment")
+                        .WithMany("Submissions")
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DataAccess_Layer.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DataAccess_Layer.Entities.DriveFolder", "DriveFolder")
+                        .WithOne()
+                        .HasForeignKey("DataAccess_Layer.Entities.AssignmentSubmission", "FolderId")
+                        .HasPrincipalKey("DataAccess_Layer.Entities.DriveFolder", "DriveFolderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DataAccess_Layer.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Assignment");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("DriveFolder");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("DataAccess_Layer.Entities.Doctor", b =>
                 {
                     b.HasOne("DataAccess_Layer.Entities.Admin", "Admin")
@@ -626,6 +929,47 @@ namespace DataAccess_Layer.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("DataAccess_Layer.Entities.DriveFolder", b =>
+                {
+                    b.HasOne("DataAccess_Layer.Entities.EnrolledSubject", "EnrolledSubject")
+                        .WithMany()
+                        .HasForeignKey("EnrolledSubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("EnrolledSubject");
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.EnrolledSubject", b =>
+                {
+                    b.HasOne("DataAccess_Layer.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DataAccess_Layer.Entities.Subject", "Subject")
+                        .WithMany("EnrolledSubjects")
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.FileRecord", b =>
+                {
+                    b.HasOne("DataAccess_Layer.Entities.DriveFolder", "DriveFolder")
+                        .WithMany("Files")
+                        .HasForeignKey("DriveFolderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DriveFolder");
+                });
+
             modelBuilder.Entity("DataAccess_Layer.Entities.RefreshToken", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<long>", "User")
@@ -639,11 +983,19 @@ namespace DataAccess_Layer.Migrations
 
             modelBuilder.Entity("DataAccess_Layer.Entities.Student", b =>
                 {
+                    b.HasOne("DataAccess_Layer.Entities.Department", "Department")
+                        .WithMany("Students")
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<long>", "User")
                         .WithOne()
                         .HasForeignKey("DataAccess_Layer.Entities.Student", "UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Department");
 
                     b.Navigation("User");
                 });
@@ -661,7 +1013,7 @@ namespace DataAccess_Layer.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DataAccess_Layer.Entities.SubjectOwner", "SubjectOwner")
+                    b.HasOne("DataAccess_Layer.Entities.EnrolledSubject", "EnrolledSubject")
                         .WithMany()
                         .HasForeignKey("SubjectOwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -669,9 +1021,9 @@ namespace DataAccess_Layer.Migrations
 
                     b.Navigation("DoctorAccepted");
 
-                    b.Navigation("Student");
+                    b.Navigation("EnrolledSubject");
 
-                    b.Navigation("SubjectOwner");
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("DataAccess_Layer.Entities.Subject", b =>
@@ -712,53 +1064,34 @@ namespace DataAccess_Layer.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DataAccess_Layer.Entities.Subject", "Subject")
+                    b.HasOne("DataAccess_Layer.Entities.EnrolledSubject", "EnrolledSubject")
                         .WithMany()
-                        .HasForeignKey("SubjectId")
+                        .HasForeignKey("EnrolledSubjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Doctor");
 
-                    b.Navigation("Subject");
+                    b.Navigation("EnrolledSubject");
                 });
 
             modelBuilder.Entity("DataAccess_Layer.Entities.SubjectLeader", b =>
                 {
+                    b.HasOne("DataAccess_Layer.Entities.EnrolledSubject", "EnrolledSubject")
+                        .WithMany()
+                        .HasForeignKey("EnrolledSubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("DataAccess_Layer.Entities.Student", "Student")
                         .WithMany()
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DataAccess_Layer.Entities.Subject", "Subject")
-                        .WithMany()
-                        .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                    b.Navigation("EnrolledSubject");
 
                     b.Navigation("Student");
-
-                    b.Navigation("Subject");
-                });
-
-            modelBuilder.Entity("DataAccess_Layer.Entities.SubjectOwner", b =>
-                {
-                    b.HasOne("DataAccess_Layer.Entities.Doctor", "Doctor")
-                        .WithMany()
-                        .HasForeignKey("DoctorId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("DataAccess_Layer.Entities.Subject", "Subject")
-                        .WithMany("SubjectOwners")
-                        .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Doctor");
-
-                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<long>", b =>
@@ -817,16 +1150,28 @@ namespace DataAccess_Layer.Migrations
                     b.Navigation("Doctors");
                 });
 
+            modelBuilder.Entity("DataAccess_Layer.Entities.Assignment", b =>
+                {
+                    b.Navigation("Submissions");
+                });
+
             modelBuilder.Entity("DataAccess_Layer.Entities.Department", b =>
                 {
                     b.Navigation("Doctors");
+
+                    b.Navigation("Students");
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.DriveFolder", b =>
+                {
+                    b.Navigation("Files");
                 });
 
             modelBuilder.Entity("DataAccess_Layer.Entities.Subject", b =>
                 {
-                    b.Navigation("SubjectDepartments");
+                    b.Navigation("EnrolledSubjects");
 
-                    b.Navigation("SubjectOwners");
+                    b.Navigation("SubjectDepartments");
                 });
 #pragma warning restore 612, 618
         }

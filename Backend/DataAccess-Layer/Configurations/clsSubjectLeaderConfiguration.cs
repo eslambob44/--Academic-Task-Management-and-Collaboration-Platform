@@ -11,13 +11,13 @@ public class clsSubjectLeaderConfiguration : IEntityTypeConfiguration<SubjectLea
         builder.ToTable("SubjectLeaders");
 
         builder.HasKey(x => x.Id);
-        builder.HasIndex(x => new { x.SubjectId, x.StudentId })
+        builder.HasIndex(x => new { x.EnrolledSubjectId, x.StudentId })
             .IsUnique();
         builder.HasIndex(x => x.StudentId);
 
-        builder.HasOne(x => x.Subject)
+        builder.HasOne(x => x.EnrolledSubject)
             .WithMany()
-            .HasForeignKey(x => x.SubjectId)
+            .HasForeignKey(x => x.EnrolledSubjectId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(x => x.Student)

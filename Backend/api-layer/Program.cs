@@ -109,6 +109,10 @@ builder.Services.Configure<clsEmailSettings>(builder.Configuration.GetSection("E
 builder.Services.Configure<clsPasswordResetSettings>(builder.Configuration.GetSection("PasswordReset"));
 builder.Services.Configure<clsEmailConfirmationSettings>(builder.Configuration.GetSection("EmailConfirmation"));
 builder.Services.Configure<clsAdminSeedSettings>(builder.Configuration.GetSection("Admin"));
+builder.Services.Configure<clsGoogleDriveSettings>(builder.Configuration.GetSection("GoogleDrive"));
+builder.Services.Configure<clsFileSettings>(builder.Configuration.GetSection("FileSettings"));
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(
+    o => o.MultipartBodyLengthLimit = 26_214_400 + 1_048_576);
 
 builder.Services.AddScoped<IEmailSender, clsMailKitEmailSender>();
 
@@ -121,6 +125,7 @@ builder.Services.AddScoped<IPasswordResetRepository, clsPasswordResetRepository>
 builder.Services.AddScoped<IPasswordResetService, clsPasswordResetService>();
 builder.Services.AddScoped<IEmailConfirmationLinkFactory, clsEmailConfirmationLinkFactory>();
 builder.Services.AddScoped<IEmailConfirmationService, clsEmailConfirmationService>();
+builder.Services.AddScoped<IDriveService, clsGoogleDriveService>();
 builder.Services.AddScoped<IStudentRegistrationService, clsStudentRegistrationService>();
 builder.Services.AddScoped<IDoctorRegistrationService, clsDoctorRegistrationService>();
 
@@ -137,6 +142,12 @@ builder.Services.AddScoped<ITokenService, clsTokenService>();
 builder.Services.AddScoped<ISubjectRepository, clsSubjectRepository>();
 builder.Services.AddScoped<ISubject, clsSubject>();
 builder.Services.AddScoped<IEnrolledSubject, clsEnrolledSubject>();
+builder.Services.AddScoped<IDriveFolderRepository, clsDriveFolderRepository>();
+builder.Services.AddScoped<IFileRecordRepository, clsFileRecordRepository>();
+builder.Services.AddScoped<IAssignmentRepository, clsAssignmentRepository>();
+builder.Services.AddScoped<IAssignmentService, clsAssignmentService>();
+builder.Services.AddScoped<IAssignmentNotificationService, clsAssignmentNotificationService>();
+builder.Services.AddScoped<IFileService, clsFileService>();
 builder.Services.AddScoped<IDoctorManagementService, clsDoctorManagementService>();
 builder.Services.AddScoped<IAdminAccountService, clsAdminAccountService>();
 builder.Services.AddScoped<IBackgroundJobClient,BackgroundJobClient>();
@@ -231,6 +242,11 @@ builder.Services.AddHangfire(config => config
 builder.Services.AddHangfireServer();
 
 var app = builder.Build();
+
+RecurringJob.AddOrUpdate<IFileService>(
+    "cleanup-unused-files",
+    service => service.DeleteUnusedFilesAsync(CancellationToken.None),
+    Cron.Minutely);
 
 using (var scope = app.Services.CreateScope())
 {

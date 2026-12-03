@@ -11,8 +11,8 @@ public class Subject
     public ICollection<SubjectDepartment> SubjectDepartments { get; set; } =
         new List<SubjectDepartment>();
 
-    public ICollection<SubjectOwner> SubjectOwners { get; set; } =
-        new List<SubjectOwner>();
+    public ICollection<EnrolledSubject> EnrolledSubjects { get; set; } =
+        new List<EnrolledSubject>();
 
     public Admin? Admin { get; set; }
 }
