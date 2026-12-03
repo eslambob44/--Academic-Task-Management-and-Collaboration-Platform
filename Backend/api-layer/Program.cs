@@ -243,11 +243,6 @@ builder.Services.AddHangfireServer();
 
 var app = builder.Build();
 
-RecurringJob.AddOrUpdate<IFileService>(
-    "cleanup-unused-files",
-    service => service.DeleteUnusedFilesAsync(CancellationToken.None),
-    Cron.Minutely);
-
 using (var scope = app.Services.CreateScope())
 {
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<long>>>();
@@ -256,6 +251,12 @@ using (var scope = app.Services.CreateScope())
     var admin = scope.ServiceProvider.GetRequiredService<clsAdmin>();
     var adminSeedSettings = scope.ServiceProvider.GetRequiredService<IOptions<clsAdminSeedSettings>>();
     await clsAdminSeeder.SeedAsync(admin, adminSeedSettings);
+
+    var recurringJobManager = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
+    recurringJobManager.AddOrUpdate<IFileService>(
+        "cleanup-unused-files",
+        service => service.DeleteUnusedFilesAsync(CancellationToken.None),
+        Cron.Minutely);
 }
 
 // Configure the HTTP request pipeline.
