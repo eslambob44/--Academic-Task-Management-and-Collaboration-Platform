@@ -1,0 +1,651 @@
+using Business_Layer.Interfaces;
+using Business_Layer.Models;
+using Business_Layer.Utilities;
+using DataAccess_Layer.Entities;
+using DataAccess_Layer.Interfaces;
+using DataAccess_Layer.Models;
+using Hangfire;
+
+namespace Business_Layer.Services;
+
+public class clsAssignmentService : IAssignmentService
+{
+    private const int MaxPageSize = 100;
+
+    private readonly IAssignmentRepository _assignmentRepository;
+    private readonly IDriveFolderRepository _driveFolderRepository;
+    private readonly IDriveService _driveService;
+    private readonly IBackgroundJobClient _backgroundJobClient;
+    private readonly IAssignmentNotificationService _notificationService;
+
+    public clsAssignmentService(
+        IAssignmentRepository assignmentRepository,
+        IDriveFolderRepository driveFolderRepository,
+        IDriveService driveService,
+        IBackgroundJobClient backgroundJobClient,
+        IAssignmentNotificationService notificationService)
+    {
+        _assignmentRepository = assignmentRepository;
+        _driveFolderRepository = driveFolderRepository;
+        _driveService = driveService;
+        _backgroundJobClient = backgroundJobClient;
+        _notificationService = notificationService;
+    }
+
+    public async Task<(OperationResult Result, AssignmentResponseDTO? Assignment)> CreateAsync(
+        long enrolledSubjectId,
+        long actorProfileId,
+        bool isDoctor,
+        CreateAssignmentRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (enrolledSubjectId <= 0 || actorProfileId <= 0 || request is null)
+        {
+            return Failure("InvalidRequest", "A valid subject and user profile are required.");
+        }
+
+        var name = request.Name?.Trim();
+        if (string.IsNullOrEmpty(name) || name.Length > 200)
+        {
+            return Failure("InvalidRequest", "The assignment name is required and must be at most 200 characters.");
+        }
+
+        var description = string.IsNullOrWhiteSpace(request.Description)
+            ? null
+            : request.Description.Trim();
+
+        if (description is not null && description.Length > 2000)
+        {
+            return Failure("InvalidRequest", "The description must be at most 2000 characters.");
+        }
+
+        if (request.SubmissionType != SubmissionType.File &&
+            request.SubmissionType != SubmissionType.Image)
+        {
+            return Failure("InvalidRequest", "The submission type must be File or Image.");
+        }
+
+        if (request.MaxGrade <= 0 || request.MaxGrade > 999.99m)
+        {
+            return Failure("InvalidMaxGrade", "The maximum grade must be greater than 0 and at most 999.99.");
+        }
+
+        if (request.DeadlineUtc.Kind == DateTimeKind.Local)
+        {
+            return Failure("InvalidRequest", "The deadline must be expressed in UTC.");
+        }
+
+        var deadlineUtc = request.DeadlineUtc.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(request.DeadlineUtc, DateTimeKind.Utc)
+            : request.DeadlineUtc;
+
+        if (deadlineUtc <= DateTime.UtcNow)
+        {
+            return Failure("DeadlineInPast", "The deadline must be in the future.");
+        }
+
+        var allowed = isDoctor
+            ? await _assignmentRepository.CanDoctorCreateAsync(enrolledSubjectId, actorProfileId)
+            : await _assignmentRepository.IsLeaderAsync(enrolledSubjectId, actorProfileId);
+
+        if (!allowed)
+        {
+            return Failure("NotAllowed", "You are not allowed to create assignments for this subject.");
+        }
+
+        if (!await _assignmentRepository.IsEnrolledSubjectActiveAsync(enrolledSubjectId))
+        {
+            return Failure("SubjectNotFound", "The subject could not be found.");
+        }
+
+        if (await _assignmentRepository.NameExistsAsync(enrolledSubjectId, name))
+        {
+            return Failure(
+                "DuplicateAssignmentName",
+                "An assignment with this name already exists in this subject.");
+        }
+
+        DriveFolder? folder = null;
+        if (!string.IsNullOrWhiteSpace(request.UploadId))
+        {
+            var uploadId = request.UploadId.Trim();
+            if (!Guid.TryParse(uploadId, out _))
+            {
+                return Failure("InvalidRequest", "A valid upload ID is required.");
+            }
+
+            folder = await _driveFolderRepository.GetByUploadIdAsync(uploadId);
+            if (folder is null)
+            {
+                return Failure("UploadNotFound", "The upload could not be found.");
+            }
+
+            if (folder.EnrolledSubjectId != enrolledSubjectId)
+            {
+                return Failure("UploadSubjectMismatch", "This upload belongs to another subject.");
+            }
+
+            if (folder.Purpose != FolderPurpose.AssignmentAttachment)
+            {
+                return Failure("InvalidRequest", "This upload is not for assignment attachments.");
+            }
+
+            if (folder.IsUsed)
+            {
+                return Failure("UploadAlreadyUsed", "This upload has already been used.");
+            }
+
+            if (!await _driveService.RenameAsync(folder.DriveFolderId, name, cancellationToken))
+            {
+                return Failure("UploadNotFound", "The upload folder could not be found.");
+            }
+        }
+
+        var assignment = new Assignment
+        {
+            SubjectOwnerId = folder?.EnrolledSubjectId ?? enrolledSubjectId,
+            Name = name,
+            Description = description,
+            SubmissionType = request.SubmissionType,
+            MaxGrade = request.MaxGrade,
+            DeadlineUtc = deadlineUtc,
+            DriveFolderId = folder?.Id,
+            AddedDoctorId = isDoctor ? actorProfileId : null,
+            AddedLeaderId = isDoctor ? null : actorProfileId,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        var created = await _assignmentRepository.CreateAsync(assignment, folder?.Id);
+        if (created.DuplicateName)
+        {
+            return Failure(
+                "DuplicateAssignmentName",
+                "An assignment with this name already exists in this subject.");
+        }
+
+        if (created.Assignment is null)
+        {
+            return Failure("UploadAlreadyUsed", "This upload has already been used.");
+        }
+
+        EnqueueNewAssignmentEmails(created.Assignment.Id);
+        return (OperationResult.Success(), created.Assignment);
+    }
+
+    public async Task<(OperationResult Result, AssignmentResponseDTO? Assignment)> UpdateAsync(
+        long assignmentId,
+        long actorProfileId,
+        bool isDoctor,
+        UpdateAssignmentRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || actorProfileId <= 0 || request is null)
+        {
+            return Failure("InvalidRequest", "A valid assignment and user profile are required.");
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(assignmentId);
+        if (assignment is null)
+        {
+            return Failure("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        var allowed = isDoctor
+            ? await _assignmentRepository.CanDoctorCreateAsync(assignment.SubjectOwnerId, actorProfileId)
+            : await _assignmentRepository.IsLeaderAsync(assignment.SubjectOwnerId, actorProfileId);
+
+        if (!allowed)
+        {
+            return Failure("NotAllowed", "You are not allowed to edit this assignment.");
+        }
+
+        if (!await _assignmentRepository.IsEnrolledSubjectActiveAsync(assignment.SubjectOwnerId))
+        {
+            return Failure("SubjectNotFound", "The subject could not be found.");
+        }
+
+        var description = string.IsNullOrWhiteSpace(request.Description)
+            ? null
+            : request.Description.Trim();
+
+        if (description is not null && description.Length > 2000)
+        {
+            return Failure("InvalidRequest", "The description must be at most 2000 characters.");
+        }
+
+        if (request.SubmissionType != SubmissionType.File &&
+            request.SubmissionType != SubmissionType.Image)
+        {
+            return Failure("InvalidRequest", "The submission type must be File or Image.");
+        }
+
+        if (request.MaxGrade <= 0 || request.MaxGrade > 999.99m)
+        {
+            return Failure("InvalidMaxGrade", "The maximum grade must be greater than 0 and at most 999.99.");
+        }
+
+        if (request.DeadlineUtc.Kind == DateTimeKind.Local)
+        {
+            return Failure("InvalidRequest", "The deadline must be expressed in UTC.");
+        }
+
+        var deadlineUtc = request.DeadlineUtc.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(request.DeadlineUtc, DateTimeKind.Utc)
+            : request.DeadlineUtc;
+
+        if (deadlineUtc <= DateTime.UtcNow)
+        {
+            return Failure("DeadlineInPast", "The deadline must be in the future.");
+        }
+
+        if (deadlineUtc < assignment.DeadlineUtc)
+        {
+            return Failure("DeadlineBeforePrevious", "The deadline cannot be earlier than the current deadline.");
+        }
+
+        var clampTo = request.MaxGrade < assignment.MaxGrade ? request.MaxGrade : (decimal?)null;
+
+        assignment.Description = description;
+        assignment.SubmissionType = request.SubmissionType;
+        assignment.MaxGrade = request.MaxGrade;
+        assignment.DeadlineUtc = deadlineUtc;
+
+        var updated = await _assignmentRepository.UpdateAsync(assignment, clampTo);
+        return updated is null
+            ? Failure("AssignmentNotFound", "The assignment could not be found.")
+            : (OperationResult.Success(), updated);
+    }
+
+    public async Task<OperationResult> DeleteAsync(
+        long assignmentId,
+        long actorProfileId,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || actorProfileId <= 0)
+        {
+            return OperationResult.Failed(
+                "InvalidRequest", "A valid assignment and user profile are required.");
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(assignmentId);
+        if (assignment is null)
+        {
+            return OperationResult.Failed("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (!await _assignmentRepository.CanDoctorCreateAsync(assignment.SubjectOwnerId, actorProfileId))
+        {
+            return OperationResult.Failed("NotAllowed", "You are not allowed to delete this assignment.");
+        }
+
+        return await _assignmentRepository.SoftDeleteAsync(assignmentId)
+            ? OperationResult.Success()
+            : OperationResult.Failed("AssignmentNotFound", "The assignment could not be found.");
+    }
+
+    private void EnqueueNewAssignmentEmails(long assignmentId)
+    {
+        try
+        {
+            _backgroundJobClient.Enqueue(() =>
+                _notificationService.SendNewAssignmentEmailsAsync(assignmentId, CancellationToken.None));
+        }
+        catch
+        {
+            // The assignment is already committed; a queueing failure must not change the create result.
+        }
+    }
+
+    private void EnqueueSubmissionGradedEmail(long submissionId)
+    {
+        try
+        {
+            _backgroundJobClient.Enqueue(() =>
+                _notificationService.SendSubmissionGradedEmailAsync(submissionId, CancellationToken.None));
+        }
+        catch
+        {
+            // The grade is already committed; a queueing failure must not change the grading result.
+        }
+    }
+
+    public async Task<(OperationResult Result, AssignmentInfoResponseDTO? Assignment)> GetInfoAsync(
+        long assignmentId,
+        long actorProfileId,
+        bool isDoctor,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || actorProfileId <= 0)
+        {
+            return FailureInfo("InvalidRequest", "A valid assignment and user profile are required.");
+        }
+
+        var assignment = await _assignmentRepository.GetInfoByIdAsync(assignmentId);
+        if (assignment is null)
+        {
+            return FailureInfo("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        var allowed = isDoctor
+            ? await _assignmentRepository.CanDoctorCreateAsync(assignment.EnrolledSubjectId, actorProfileId)
+            : await _assignmentRepository.IsLeaderAsync(assignment.EnrolledSubjectId, actorProfileId);
+
+        return allowed
+            ? (OperationResult.Success(), assignment)
+            : FailureInfo("NotAllowed", "You are not allowed to view this assignment.");
+    }
+
+    public async Task<(OperationResult Result, IReadOnlyList<DoctorAssignmentListItemDTO>? Assignments)> GetListAsync(
+        long enrolledSubjectId,
+        long actorProfileId,
+        bool isDoctor,
+        CancellationToken cancellationToken = default)
+    {
+        if (enrolledSubjectId <= 0 || actorProfileId <= 0)
+        {
+            return FailureList("InvalidRequest", "A valid subject and user profile are required.");
+        }
+
+        var assignments = await _assignmentRepository.GetListByEnrolledSubjectAsync(enrolledSubjectId);
+        if (assignments is null)
+        {
+            return FailureList("SubjectNotFound", "The subject could not be found.");
+        }
+
+        var allowed = isDoctor
+            ? await _assignmentRepository.CanDoctorCreateAsync(enrolledSubjectId, actorProfileId)
+            : await _assignmentRepository.IsLeaderAsync(enrolledSubjectId, actorProfileId);
+
+        return allowed
+            ? (OperationResult.Success(), assignments)
+            : FailureList("NotAllowed", "You are not allowed to list assignments for this subject.");
+    }
+
+    public async Task<(OperationResult Result, AssignmentSubmissionsPageDTO? Page)> GetSubmissionsPageAsync(
+        long assignmentId,
+        long actorProfileId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || actorProfileId <= 0)
+        {
+            return FailureSubmissionsPage(
+                "InvalidRequest", "A valid assignment and user profile are required.");
+        }
+
+        if (page < 1)
+        {
+            return FailureSubmissionsPage("InvalidRequest", "The page number must be at least 1.");
+        }
+
+        if (pageSize < 1 || pageSize > MaxPageSize)
+        {
+            return FailureSubmissionsPage(
+                "InvalidRequest", "The page size must be between 1 and 100.");
+        }
+
+        var (summaryResult, summary) = await LoadSubmissionSummaryAsync(assignmentId, actorProfileId);
+        if (summary is null)
+        {
+            return FailureSubmissionsPage(
+                summaryResult.ErrorCode ?? "InvalidRequest",
+                summaryResult.Description ?? string.Empty);
+        }
+
+        var skip = (long)(page - 1) * pageSize;
+        var items = skip > int.MaxValue
+            ? Array.Empty<AssignmentSubmissionItemDTO>()
+            : await _assignmentRepository.GetSubmissionsPageAsync(
+                assignmentId,
+                summary.EnrolledSubjectId,
+                (int)skip,
+                pageSize);
+
+        return (OperationResult.Success(), new AssignmentSubmissionsPageDTO
+        {
+            Summary = summary,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = summary.TotalStudents,
+            Items = items.ToList()
+        });
+    }
+
+    public async Task<(OperationResult Result, AssignmentSubmissionsKeysetPageDTO? Page)> GetSubmissionsKeysetPageAsync(
+        long assignmentId,
+        long actorProfileId,
+        int pageSize,
+        string? cursor,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || actorProfileId <= 0)
+        {
+            return FailureSubmissionsKeysetPage(
+                "InvalidRequest", "A valid assignment and user profile are required.");
+        }
+
+        if (pageSize < 1 || pageSize > MaxPageSize)
+        {
+            return FailureSubmissionsKeysetPage(
+                "InvalidRequest", "The page size must be between 1 and 100.");
+        }
+
+        AssignmentSubmissionCursorPosition? position = null;
+        if (!string.IsNullOrWhiteSpace(cursor))
+        {
+            if (!clsSubmissionCursorCodec.TryDecode(cursor, assignmentId, out var decoded))
+            {
+                return FailureSubmissionsKeysetPage("InvalidRequest", "A valid cursor is required.");
+            }
+
+            position = decoded;
+        }
+
+        var (summaryResult, summary) = await LoadSubmissionSummaryAsync(assignmentId, actorProfileId);
+        if (summary is null)
+        {
+            return FailureSubmissionsKeysetPage(
+                summaryResult.ErrorCode ?? "InvalidRequest",
+                summaryResult.Description ?? string.Empty);
+        }
+
+        var rows = await _assignmentRepository.GetSubmissionsPageAfterAsync(
+            assignmentId,
+            summary.EnrolledSubjectId,
+            position,
+            pageSize + 1);
+
+        var hasMore = rows.Count > pageSize;
+        var items = hasMore ? rows.Take(pageSize).ToList() : rows.ToList();
+        var nextCursor = hasMore && items.Count > 0
+            ? clsSubmissionCursorCodec.Encode(assignmentId, ToCursorPosition(items[^1]))
+            : null;
+
+        return (OperationResult.Success(), new AssignmentSubmissionsKeysetPageDTO
+        {
+            Summary = summary,
+            PageSize = pageSize,
+            HasMore = hasMore,
+            NextCursor = nextCursor,
+            Items = items
+        });
+    }
+
+    public async Task<(OperationResult Result, AssignmentSubmissionDetailDTO? Submission)> GetSubmissionDetailAsync(
+        long assignmentId,
+        long submissionId,
+        long actorProfileId,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || submissionId <= 0 || actorProfileId <= 0)
+        {
+            return FailureSubmission(
+                "InvalidRequest",
+                "A valid assignment, submission and user profile are required.");
+        }
+
+        var (accessResult, summary) = await LoadSubmissionSummaryAsync(assignmentId, actorProfileId);
+        if (summary is null)
+        {
+            return FailureSubmission(
+                accessResult.ErrorCode ?? "InvalidRequest",
+                accessResult.Description ?? string.Empty);
+        }
+
+        var detail = await _assignmentRepository.GetSubmissionDetailByIdAsync(assignmentId, submissionId);
+
+        return detail is null
+            ? FailureSubmission("SubmissionNotFound", "The submission could not be found.")
+            : (OperationResult.Success(), detail);
+    }
+
+    public async Task<(OperationResult Result, AssignmentSubmissionDetailDTO? Submission)> GetStudentSubmissionDetailAsync(
+        long assignmentId,
+        long studentId,
+        long actorProfileId,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || studentId <= 0 || actorProfileId <= 0)
+        {
+            return FailureSubmission(
+                "InvalidRequest",
+                "A valid assignment, student and user profile are required.");
+        }
+
+        var (accessResult, summary) = await LoadSubmissionSummaryAsync(assignmentId, actorProfileId);
+        if (summary is null)
+        {
+            return FailureSubmission(
+                accessResult.ErrorCode ?? "InvalidRequest",
+                accessResult.Description ?? string.Empty);
+        }
+
+        var detail = await _assignmentRepository.GetStudentSubmissionDetailAsync(assignmentId, studentId);
+
+        return detail is null
+            ? FailureSubmission("StudentNotFound", "The student could not be found.")
+            : (OperationResult.Success(), detail);
+    }
+
+    public async Task<(OperationResult Result, AssignmentSubmissionDetailDTO? Submission)> GradeSubmissionAsync(
+        long assignmentId,
+        long submissionId,
+        long actorProfileId,
+        GradeSubmissionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || submissionId <= 0 || actorProfileId <= 0 || request is null)
+        {
+            return FailureSubmission(
+                "InvalidRequest",
+                "A valid assignment, submission and user profile are required.");
+        }
+
+        var (accessResult, summary) = await LoadSubmissionSummaryAsync(assignmentId, actorProfileId);
+        if (summary is null)
+        {
+            return FailureSubmission(
+                accessResult.ErrorCode ?? "InvalidRequest",
+                accessResult.Description ?? string.Empty);
+        }
+
+        var detail = await _assignmentRepository.GetSubmissionDetailByIdAsync(assignmentId, submissionId);
+        if (detail is null)
+        {
+            return FailureSubmission("SubmissionNotFound", "The submission could not be found.");
+        }
+
+        if (request.Grade <= 0 || request.Grade > detail.MaxGrade ||
+            decimal.Round(request.Grade, 2) != request.Grade)
+        {
+            return FailureSubmission(
+                "InvalidGrade",
+                "The grade must be greater than 0, at most the maximum grade, and have at most two decimals.");
+        }
+
+        var feedback = string.IsNullOrWhiteSpace(request.Feedback)
+            ? null
+            : request.Feedback.Trim();
+
+        if (feedback is not null && feedback.Length > 2000)
+        {
+            return FailureSubmission("InvalidRequest", "The feedback must be at most 2000 characters.");
+        }
+
+        if (!await _assignmentRepository.UpdateGradeAsync(
+                submissionId, request.Grade, feedback, actorProfileId))
+        {
+            return FailureSubmission("SubmissionNotFound", "The submission could not be found.");
+        }
+
+        detail.Grade = request.Grade;
+        detail.Feedback = feedback;
+        detail.GradingState = AssignmentSubmissionGradingState.Graded;
+
+        EnqueueSubmissionGradedEmail(submissionId);
+
+        return (OperationResult.Success(), detail);
+    }
+
+    private async Task<(OperationResult Result, AssignmentSubmissionsSummaryDTO? Summary)> LoadSubmissionSummaryAsync(
+        long assignmentId,
+        long actorProfileId)
+    {
+        var summary = await _assignmentRepository.GetSubmissionSummaryAsync(assignmentId);
+        if (summary is null)
+        {
+            return (OperationResult.Failed("AssignmentNotFound", "The assignment could not be found."), null);
+        }
+
+        return await _assignmentRepository.CanDoctorCreateAsync(summary.EnrolledSubjectId, actorProfileId)
+            ? (OperationResult.Success(), summary)
+            : (OperationResult.Failed(
+                "NotAllowed", "You are not allowed to view the submissions of this assignment."), null);
+    }
+
+    private static AssignmentSubmissionCursorPosition ToCursorPosition(AssignmentSubmissionItemDTO item) =>
+        item.SubmissionId.HasValue && item.SubmittedAtUtc.HasValue
+            ? new AssignmentSubmissionCursorPosition
+            {
+                Bucket = AssignmentSubmissionCursorPosition.SubmittedBucket,
+                SubmittedAtUtc = item.SubmittedAtUtc.Value,
+                SubmissionId = item.SubmissionId.Value
+            }
+            : new AssignmentSubmissionCursorPosition
+            {
+                Bucket = AssignmentSubmissionCursorPosition.NotSubmittedBucket,
+                UserName = item.StudentName,
+                StudentId = item.StudentId
+            };
+
+    private static (OperationResult Result, AssignmentResponseDTO? Assignment) Failure(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+
+    private static (OperationResult Result, AssignmentInfoResponseDTO? Assignment) FailureInfo(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+
+    private static (OperationResult Result, IReadOnlyList<DoctorAssignmentListItemDTO>? Assignments) FailureList(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+
+    private static (OperationResult Result, AssignmentSubmissionsPageDTO? Page) FailureSubmissionsPage(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+
+    private static (OperationResult Result, AssignmentSubmissionsKeysetPageDTO? Page) FailureSubmissionsKeysetPage(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+
+    private static (OperationResult Result, AssignmentSubmissionDetailDTO? Submission) FailureSubmission(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+}

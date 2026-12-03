@@ -18,6 +18,7 @@ public class clsStudentRegistrationServiceTests
     private const long UserId = 7;
 
     private readonly IStudent _student;
+    private readonly IDepartment _department;
     private readonly IEmailConfirmationService _confirmationService;
     private readonly IBackgroundJobClient _backgroundJobClient;
     private readonly clsStudentRegistrationService _service;
@@ -28,6 +29,10 @@ public class clsStudentRegistrationServiceTests
         _student.UserId.Returns(UserId);
         _student.AddAsync(Arg.Any<string>())
             .Returns(Task.FromResult(IdentityResult.Success));
+
+        _department = Substitute.For<IDepartment>();
+        _department.findById(Arg.Any<long>())
+            .Returns(Task.FromResult<DepartmentDto?>(new DepartmentDto { Id = 1, Name = "General" }));
 
         _confirmationService = Substitute.For<IEmailConfirmationService>();
         _confirmationService.SendConfirmationAsync(Arg.Any<long>(), Arg.Any<string>(), Arg.Any<bool>())
@@ -49,6 +54,7 @@ public class clsStudentRegistrationServiceTests
 
         _service = new clsStudentRegistrationService(
             _student,
+            _department,
             _confirmationService,
             _backgroundJobClient,
             options);
@@ -72,7 +78,7 @@ public class clsStudentRegistrationServiceTests
         string? password,
         string? studentCardId)
     {
-        var result = await _service.RegisterAsync(userName!, email!, password!, studentCardId!);
+        var result = await _service.RegisterAsync(userName!, email!, password!, studentCardId!, 1);
 
         Assert.False(result.Succeeded);
         Assert.Equal("InvalidRequest", result.ErrorCode);
@@ -91,7 +97,7 @@ public class clsStudentRegistrationServiceTests
                     Description = "Email 'student@example.com' is already taken."
                 })));
 
-        var result = await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", "231600348");
+        var result = await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", "231600348", 1);
 
         Assert.False(result.Succeeded);
         Assert.Equal("RegistrationFailed", result.ErrorCode);
@@ -104,12 +110,12 @@ public class clsStudentRegistrationServiceTests
     [Fact]
     public async Task RegisterAsync_CopiesTrimmedDtoAndAddsStudent_OnSuccess()
     {
-        var result = await _service.RegisterAsync(" StudentOne ", " student@example.com ", "P@ssw0rd123", "231600348");
+        var result = await _service.RegisterAsync(" StudentOne ", " student@example.com ", "P@ssw0rd123", "231600348", 1);
 
         Assert.True(result.Succeeded);
 
         _student.Received(1).CopyFromDto(Arg.Is<StudentDto>(
-            dto => dto.Name == "StudentOne" && dto.Email == "student@example.com" && dto.StudentCardId == "231600348"));
+            dto => dto.Name == "StudentOne" && dto.Email == "student@example.com" && dto.StudentCardId == "231600348" && dto.DepartmentId == 1));
         await _student.Received(1).AddAsync("P@ssw0rd123");
         await _confirmationService.Received(1).SendConfirmationAsync(UserId, "/api/student/confirm-email", true);
     }
@@ -122,7 +128,7 @@ public class clsStudentRegistrationServiceTests
                 "RegistrationFailed",
                 "The account could not be created.")));
 
-        var result = await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", "231600348");
+        var result = await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", "231600348", 1);
 
         Assert.False(result.Succeeded);
         Assert.Equal("RegistrationFailed", result.ErrorCode);
@@ -134,7 +140,7 @@ public class clsStudentRegistrationServiceTests
     public async Task RegisterAsync_SchedulesDeletionJob_WithConfiguredLifetime()
     {
         var before = DateTime.UtcNow;
-        await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", "231600348");
+        await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", "231600348", 1);
         var after = DateTime.UtcNow;
 
         var deletionJob = Assert.Single(CapturedJobs(), job => job.Type == typeof(IStudentRegistrationService));
@@ -206,7 +212,7 @@ public class clsStudentRegistrationServiceTests
     public async Task RegisterAsync_ReturnsInvalidRequest_ForStudentCardIdNotExactlyNineDigits(
         string studentCardId)
     {
-        var result = await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", studentCardId);
+        var result = await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", studentCardId, 1);
 
         Assert.False(result.Succeeded);
         Assert.Equal("InvalidRequest", result.ErrorCode);
@@ -220,7 +226,7 @@ public class clsStudentRegistrationServiceTests
         _student.StudentCardIdExistsAsync("231600348")
             .Returns(Task.FromResult(true));
 
-        var result = await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", "231600348");
+        var result = await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", "231600348", 1);
 
         Assert.False(result.Succeeded);
         Assert.Equal("StudentIdTaken", result.ErrorCode);
@@ -237,11 +243,35 @@ public class clsStudentRegistrationServiceTests
         _student.StudentCardIdExistsAsync("231600348")
             .Returns(Task.FromResult(false));
 
-        var result = await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", "231600348");
+        var result = await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", "231600348", 1);
 
         Assert.True(result.Succeeded);
         await _student.Received(1).StudentCardIdExistsAsync("231600348");
         await _student.Received(1).AddAsync("P@ssw0rd123");
+    }
+
+    [Fact]
+    public async Task RegisterAsync_ReturnsInvalidRequest_WhenDepartmentIdIsZero()
+    {
+        var result = await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", "231600348", 0);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        _student.DidNotReceive().CopyFromDto(Arg.Any<StudentDto>());
+        await _student.DidNotReceive().AddAsync(Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task RegisterAsync_ReturnsDepartmentNotFound_WhenDepartmentDoesNotExist()
+    {
+        _department.findById(99).Returns(Task.FromResult<DepartmentDto?>(null));
+
+        var result = await _service.RegisterAsync("StudentOne", "student@example.com", "P@ssw0rd123", "231600348", 99);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("DepartmentNotFound", result.ErrorCode);
+        _student.DidNotReceive().CopyFromDto(Arg.Any<StudentDto>());
+        await _student.DidNotReceive().AddAsync(Arg.Any<string>());
     }
 
     private List<Job> CapturedJobs() =>

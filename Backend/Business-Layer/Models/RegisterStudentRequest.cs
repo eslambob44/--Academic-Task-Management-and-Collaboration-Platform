@@ -19,5 +19,9 @@ namespace Business_Layer.Models
         [Required(ErrorMessage = "Student card ID is required.")]
         [RegularExpression(@"^\d{9}$", ErrorMessage = "Student card ID must be exactly 9 digits.")]
         public string StudentCardId { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Department is required.")]
+        [Range(1, long.MaxValue, ErrorMessage = "Department is required.")]
+        public long DepartmentId { get; set; }
     }
 }

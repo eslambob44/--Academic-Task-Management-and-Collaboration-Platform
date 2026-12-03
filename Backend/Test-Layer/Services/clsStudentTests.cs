@@ -53,7 +53,8 @@ public class clsStudentTests
         Id = 7,
         UserId = 70,
         Name = "StudentOne",
-        Email = "student@example.com"
+        Email = "student@example.com",
+        DepartmentId = 3
     };
 
     private static IdentityUser<long> CreateUser() => new()
@@ -344,6 +345,16 @@ public class clsStudentTests
         _student.CopyFromDto(CreateDto());
 
         Assert.Equal(70, _student.UserId);
+    }
+
+    [Fact]
+    public void CopyFromDto_And_GetDTO_PreservesDepartmentId()
+    {
+        _student.CopyFromDto(CreateDto());
+
+        var dto = _student.GetDTO();
+
+        Assert.Equal(3, dto.DepartmentId);
     }
 
     [Fact]

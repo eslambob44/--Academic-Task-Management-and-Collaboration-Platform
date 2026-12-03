@@ -23,6 +23,7 @@ namespace Business_Layer.Services
         public string Name { get; set; }
         public string Email { get; set; }
         public string StudentCardId { get; set; } = string.Empty;
+        public long DepartmentId { get; set; }
 
 
         public clsStudent(
@@ -43,6 +44,7 @@ namespace Business_Layer.Services
             this.Name = dto.Name;
             this.Email = dto.Email;
             this.StudentCardId = dto.StudentCardId;
+            this.DepartmentId = dto.DepartmentId;
         }
 
         public StudentDto GetDTO()
@@ -53,7 +55,8 @@ namespace Business_Layer.Services
                 UserId = this.UserId,
                 Name = this.Name,
                 Email = this.Email,
-                StudentCardId = this.StudentCardId
+                StudentCardId = this.StudentCardId,
+                DepartmentId = this.DepartmentId
             };
         }
 

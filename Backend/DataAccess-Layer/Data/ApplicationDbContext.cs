@@ -20,11 +20,15 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser<long>, Identi
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Subject> Subjects => Set<Subject>();
     public DbSet<SubjectDepartment> SubjectDepartments => Set<SubjectDepartment>();
-    public DbSet<SubjectOwner> SubjectOwners => Set<SubjectOwner>();
+    public DbSet<EnrolledSubject> EnrolledSubjects => Set<EnrolledSubject>();
     public DbSet<SubjectDoctorMember> SubjectDoctorMembers => Set<SubjectDoctorMember>();
     public DbSet<SubjectLeader> SubjectLeaders => Set<SubjectLeader>();
     public DbSet<StudentSubjectEnrollment> StudentSubjectEnrollments => Set<StudentSubjectEnrollment>();
     public DbSet<PasswordResetCode> PasswordResetCodes => Set<PasswordResetCode>();
+    public DbSet<FileRecord> FileRecords => Set<FileRecord>();
+    public DbSet<DriveFolder> DriveFolders => Set<DriveFolder>();
+    public DbSet<Assignment> Assignments => Set<Assignment>();
+    public DbSet<AssignmentSubmission> AssignmentSubmissions => Set<AssignmentSubmission>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -36,10 +40,14 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser<long>, Identi
         builder.ApplyConfiguration(new clsDepartmentConfiguration());
         builder.ApplyConfiguration(new clsSubjectConfiguration());
         builder.ApplyConfiguration(new clsSubjectDepartmentConfiguration());
-        builder.ApplyConfiguration(new clsSubjectOwnerConfiguration());
+        builder.ApplyConfiguration(new clsEnrolledSubjectConfiguration());
         builder.ApplyConfiguration(new clsSubjectDoctorMemberConfiguration());
         builder.ApplyConfiguration(new clsSubjectLeaderConfiguration());
         builder.ApplyConfiguration(new clsStudentSubjectEnrollmentConfiguration());
         builder.ApplyConfiguration(new clsPasswordResetCodeConfiguration());
+        builder.ApplyConfiguration(new clsFileRecordConfiguration());
+        builder.ApplyConfiguration(new clsDriveFolderConfiguration());
+        builder.ApplyConfiguration(new clsAssignmentConfiguration());
+        builder.ApplyConfiguration(new clsAssignmentSubmissionConfiguration());
     }
 }

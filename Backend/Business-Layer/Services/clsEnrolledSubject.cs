@@ -245,6 +245,12 @@ public class clsEnrolledSubject : IEnrolledSubject
                 Array.Empty<DoctorEnrolledSubjectResponseDTO>())
             : _subjectRepository.GetEnrolledSubjectsAsync(doctorId);
 
+    public Task<IReadOnlyList<SubjectWithAssignmentCount>> GetSubjectsWithAssignmentCountByDoctorIdAsync(long doctorId) =>
+        doctorId <= 0
+            ? Task.FromResult<IReadOnlyList<SubjectWithAssignmentCount>>(
+                Array.Empty<SubjectWithAssignmentCount>())
+            : _subjectRepository.GetSubjectsWithAssignmentCountByDoctorIdAsync(doctorId);
+
     public async Task<(OperationResult Result, StudentSubjectRequestDto? Request)> RequestToJoinAsync(
         long subjectOwnerId,
         long studentId)

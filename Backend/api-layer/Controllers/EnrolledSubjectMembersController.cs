@@ -8,11 +8,11 @@ namespace api_layer.Controllers;
 [ApiController]
 [Route("api/subject-owners")]
 [Authorize]
-public class SubjectOwnerMembersController : ControllerBase
+public class EnrolledSubjectMembersController : ControllerBase
 {
     private readonly IEnrolledSubject _enrolledSubject;
 
-    public SubjectOwnerMembersController(IEnrolledSubject enrolledSubject)
+    public EnrolledSubjectMembersController(IEnrolledSubject enrolledSubject)
     {
         _enrolledSubject = enrolledSubject;
     }
@@ -28,7 +28,7 @@ public class SubjectOwnerMembersController : ControllerBase
         {
             return NotFound(new
             {
-                ErrorCode = "SubjectOwnerNotFound",
+                ErrorCode = "EnrolledSubjectNotFound",
                 Description = "The subject owner could not be found."
             });
         }
