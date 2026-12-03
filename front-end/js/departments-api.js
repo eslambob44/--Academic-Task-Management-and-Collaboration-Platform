@@ -3,6 +3,6 @@
 
 const departmentsApi = {
     getAll() {
-        return apiRequestWithAuth("/api/departements/departments");
+        return apiRequest("/api/departements/departments");
     },
 };

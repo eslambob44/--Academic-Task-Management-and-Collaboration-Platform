@@ -66,6 +66,27 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Load departments for the dropdown
+    const departmentSelect = document.getElementById('departmentId');
+    loadDepartments();
+
+    async function loadDepartments() {
+        try {
+            const departments = await departmentsApi.getAll();
+            if (Array.isArray(departments)) {
+                departments.forEach(dept => {
+                    const option = document.createElement('option');
+                    option.value = dept.id;
+                    option.textContent = dept.name;
+                    departmentSelect.appendChild(option);
+                });
+            }
+        } catch (err) {
+            console.error('Failed to load departments:', err);
+            // Keep the default "Select your department" option if loading fails
+        }
+    }
+
     // Registration Form Handling
     const registerForm = document.getElementById('registerForm');
     const errorDiv = document.getElementById('errorMessage');
@@ -86,6 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const password = passwordInput.value;
         const confirmPassword = confirmPasswordInput.value;
         const studentCardId = document.getElementById('studentCardId').value.trim();
+        const departmentId = departmentSelect.value;
 
         // 1. Validate Username (must contain at least one uppercase and one lowercase letter per backend clsUserNameValidator)
         const hasUpper = /[A-Z]/.test(userName);
@@ -137,9 +159,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        // 5. Validate Department selection
+        if (!departmentId) {
+            errorDiv.textContent = 'Please select a department.';
+            errorDiv.style.display = 'block';
+            return;
+        }
+
         try {
             registeredEmail = email;
-            await studentApi.register({ userName, email, password, studentCardId });
+            await studentApi.register({ userName, email, password, studentCardId, departmentId: parseInt(departmentId, 10) });
 
             // Switch to verification sent view
             formContainer.style.display = 'none';

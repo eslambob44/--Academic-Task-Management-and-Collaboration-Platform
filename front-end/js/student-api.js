@@ -19,6 +19,7 @@ const studentApi = {
                 email: registrationData.email,
                 password: registrationData.password,
                 studentCardId: registrationData.studentCardId,
+                departmentId: registrationData.departmentId,
             },
         });
     },
