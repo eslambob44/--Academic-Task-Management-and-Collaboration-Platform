@@ -66,11 +66,11 @@ function buildApiError(response, data, rawText) {
 // Performs one request and normalizes every failure into
 // { status, errorCode, description }.
 async function apiRequest(path, options = {}) {
-    const { method = "GET", body, accessToken } = options;
+    const { method = "GET", body, accessToken, isFormData = false } = options;
 
     const headers = { Accept: "application/json" };
 
-    if (body !== undefined) {
+    if (body !== undefined && !isFormData) {
         headers["Content-Type"] = "application/json";
     }
 
@@ -81,10 +81,11 @@ async function apiRequest(path, options = {}) {
     let response;
 
     try {
+        const requestBody = isFormData ? body : (body === undefined ? undefined : JSON.stringify(body));
         response = await fetch(`${API_BASE_URL}${path}`, {
             method,
             headers,
-            body: body === undefined ? undefined : JSON.stringify(body),
+            body: requestBody,
         });
     } catch {
         throw { ...NETWORK_ERROR };
@@ -262,4 +263,91 @@ async function apiLogout(role) {
     }
 
     return logout();
+}
+
+// Performs a multipart/form-data upload and returns parsed JSON.
+async function apiUpload(path, formData, accessToken) {
+    const headers = { Accept: "application/json" };
+
+    if (accessToken) {
+        headers["Authorization"] = `Bearer ${accessToken}`;
+    }
+
+    let response;
+    try {
+        response = await fetch(`${API_BASE_URL}${path}`, {
+            method: "POST",
+            headers,
+            body: formData,
+        });
+    } catch {
+        throw { ...NETWORK_ERROR };
+    }
+
+    let rawText = "";
+    try {
+        rawText = await response.text();
+    } catch {
+        rawText = "";
+    }
+
+    let data = null;
+    if (rawText.trim() !== "") {
+        try {
+            data = JSON.parse(rawText);
+        } catch {
+            data = null;
+        }
+    }
+
+    if (!response.ok) {
+        throw buildApiError(response, data, rawText);
+    }
+
+    return data;
+}
+
+// Downloads a file (binary response). Returns a blob and the suggested filename.
+async function apiDownload(path, accessToken) {
+    const headers = {};
+
+    if (accessToken) {
+        headers["Authorization"] = `Bearer ${accessToken}`;
+    }
+
+    let response;
+    try {
+        response = await fetch(`${API_BASE_URL}${path}`, {
+            method: "GET",
+            headers,
+        });
+    } catch {
+        throw { ...NETWORK_ERROR };
+    }
+
+    if (!response.ok) {
+        let rawText = "";
+        let data = null;
+        try {
+            rawText = await response.text();
+            if (rawText.trim() !== "") {
+                data = JSON.parse(rawText);
+            }
+        } catch {
+            data = null;
+        }
+        throw buildApiError(response, data, rawText);
+    }
+
+    const blob = await response.blob();
+    const contentDisposition = response.headers.get("Content-Disposition");
+    let filename = "download";
+    if (contentDisposition) {
+        const match = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (match && match[1]) {
+            filename = match[1].replace(/['"]/g, "");
+        }
+    }
+
+    return { blob, filename };
 }

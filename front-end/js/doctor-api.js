@@ -1,5 +1,5 @@
 // /api/doctor — login, logout, profile, subject browsing/taking, member
-// management, subject requests, accepted students and settings.
+// management, subject requests, accepted students, settings, and assignments.
 
 // Builds a query string from a plain object, skipping null/undefined/"" values.
 function buildQuery(params = {}) {
@@ -157,6 +157,138 @@ const doctorApi = {
         return apiRequestWithAuth("/api/doctor/settings/password", {
             method: "PUT",
             body: { currentPassword, newPassword },
+        });
+    },
+
+    // --- Assignments ---
+
+    // Upload one attachment file (multipart/form-data)
+    // uploadId: GUID string (same for all files of one assignment)
+    // enrolledSubjectId: number
+    // file: File object
+    uploadFile(uploadId, enrolledSubjectId, file) {
+        const formData = new FormData();
+        formData.append("uploadId", uploadId);
+        formData.append("enrolledSubjectId", enrolledSubjectId.toString());
+        formData.append("file", file);
+
+        return apiUpload("/api/doctor/files", formData, tokenStore.getAccessToken());
+    },
+
+    // Create an assignment
+    // data: { enrolledSubjectId, uploadId?, name, description?, submissionType, maxGrade, deadlineUtc }
+    createAssignment(data) {
+        return apiRequestWithAuth("/api/doctor/assignments", {
+            method: "POST",
+            body: data,
+        });
+    },
+
+    // Edit an assignment
+    // assignmentId: number
+    // data: { description?, submissionType?, maxGrade?, deadlineUtc? }
+    editAssignment(assignmentId, data) {
+        return apiRequestWithAuth(`/api/doctor/assignments/${assignmentId}`, {
+            method: "PUT",
+            body: data,
+        });
+    },
+
+    // Add a file to an existing assignment (multipart/form-data)
+    // assignmentId: number
+    // file: File object
+    addFileToAssignment(assignmentId, file) {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        return apiUpload(`/api/doctor/assignments/${assignmentId}/files`, formData, tokenStore.getAccessToken());
+    },
+
+    // Remove a file from an assignment
+    removeFileFromAssignment(assignmentId, fileId) {
+        return apiRequestWithAuth(
+            `/api/doctor/assignments/${assignmentId}/files/${fileId}`,
+            { method: "DELETE" },
+        );
+    },
+
+    // Read one assignment
+    getAssignment(assignmentId) {
+        return apiRequestWithAuth(`/api/doctor/assignments/${assignmentId}`);
+    },
+
+    // List a subject's assignments
+    // enrolledSubjectId: enrolled-subject id (not subject id)
+    listAssignments(enrolledSubjectId) {
+        return apiRequestWithAuth(`/api/doctor/subjects/${enrolledSubjectId}/assignments`);
+    },
+
+    // List submissions with offset pagination
+    // assignmentId: number
+    // page: number (>=1, default 1)
+    // pageSize: number (1..100, default 20)
+    listSubmissions(assignmentId, page = 1, pageSize = 20) {
+        const query = buildQuery({ page, pageSize });
+        return apiRequestWithAuth(`/api/doctor/assignments/${assignmentId}/submissions${query}`);
+    },
+
+    // List submissions with keyset pagination
+    // assignmentId: number
+    // pageSize: number (1..100, default 20)
+    // cursor: string (opaque token from previous response)
+    listSubmissionsKeyset(assignmentId, pageSize = 20, cursor = null) {
+        const query = buildQuery({ pageSize, cursor });
+        return apiRequestWithAuth(`/api/doctor/assignments/${assignmentId}/submissions/keyset${query}`);
+    },
+
+    // Read one submission by submission id
+    getSubmission(assignmentId, submissionId) {
+        return apiRequestWithAuth(`/api/doctor/assignments/${assignmentId}/submissions/${submissionId}`);
+    },
+
+    // Read one student's submission detail (works for "not submitted" too)
+    getStudentSubmission(assignmentId, studentId) {
+        return apiRequestWithAuth(`/api/doctor/assignments/${assignmentId}/students/${studentId}`);
+    },
+
+    // Grade a submission
+    // assignmentId: number
+    // submissionId: number
+    // data: { grade: number, feedback?: string }
+    gradeSubmission(assignmentId, submissionId, data) {
+        return apiRequestWithAuth(
+            `/api/doctor/assignments/${assignmentId}/submissions/${submissionId}/grade`,
+            {
+                method: "PUT",
+                body: data,
+            },
+        );
+    },
+
+    // Download an assignment attachment
+    // enrolledSubjectId: enrolled-subject id
+    // fileId: number
+    downloadAssignmentFile(enrolledSubjectId, fileId) {
+        return apiDownload(
+            `/api/doctor/subjects/${enrolledSubjectId}/files/${fileId}/download`,
+            tokenStore.getAccessToken(),
+        );
+    },
+
+    // Download a submission file
+    // submissionId: number
+    // fileId: number
+    downloadSubmissionFile(submissionId, fileId) {
+        return apiDownload(
+            `/api/doctor/submissions/${submissionId}/files/${fileId}/download`,
+            tokenStore.getAccessToken(),
+        );
+    },
+
+    // Delete an assignment (soft delete)
+    deleteAssignment(assignmentId) {
+        return apiRequestWithAuth(`/api/doctor/assignments/${assignmentId}`, {
+            method: "DELETE",
         });
     },
 };
