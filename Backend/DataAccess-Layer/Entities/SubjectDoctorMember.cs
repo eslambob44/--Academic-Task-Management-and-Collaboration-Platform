@@ -7,6 +7,6 @@ public class SubjectDoctorMember
     public long DoctorId { get; set; }
     public SubjectDoctorRole Role { get; set; }
 
-    public SubjectOwner? SubjectOwner { get; set; }
+    public EnrolledSubject? EnrolledSubject { get; set; }
     public Doctor? Doctor { get; set; }
 }

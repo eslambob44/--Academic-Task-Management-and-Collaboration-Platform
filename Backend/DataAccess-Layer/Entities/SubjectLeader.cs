@@ -6,6 +6,6 @@ public class SubjectLeader
     public long EnrolledSubjectId { get; set; }
     public long StudentId { get; set; }
 
-    public SubjectOwner? SubjectOwner { get; set; }
+    public EnrolledSubject? EnrolledSubject { get; set; }
     public Student? Student { get; set; }
 }

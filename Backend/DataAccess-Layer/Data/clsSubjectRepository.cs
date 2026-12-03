@@ -647,13 +647,13 @@ public class clsSubjectRepository : ISubjectRepository
 
         return await _context.StudentSubjectEnrollments
             .Where(x => !x.IsAccepted &&
-                        managedSubjectIds.Contains(x.SubjectOwner!.SubjectId))
+                        managedSubjectIds.Contains(x.EnrolledSubject!.SubjectId))
             .OrderBy(x => x.Id)
             .Select(x => new StudentSubjectRequestDto
             {
                 EnrollmentId = x.Id,
                 SubjectOwnerId = x.SubjectOwnerId,
-                SubjectId = x.SubjectOwner!.SubjectId,
+                SubjectId = x.EnrolledSubject!.SubjectId,
                 StudentId = x.StudentId,
                 StudentCardId = x.Student!.StudentCardId,
                 Name = x.Student.User!.UserName!
@@ -669,7 +669,7 @@ public class clsSubjectRepository : ISubjectRepository
         }
 
         var enrollment = await _context.StudentSubjectEnrollments
-            .Include(x => x.SubjectOwner)
+            .Include(x => x.EnrolledSubject)
             .Include(x => x.Student)
             .FirstOrDefaultAsync(x => x.Id == enrollmentId);
 
@@ -678,7 +678,7 @@ public class clsSubjectRepository : ISubjectRepository
             return null;
         }
 
-        if (!await CanManageAsync(enrollment.SubjectOwner!.SubjectId, doctorId))
+        if (!await CanManageAsync(enrollment.EnrolledSubject!.SubjectId, doctorId))
         {
             return null;
         }
@@ -699,7 +699,7 @@ public class clsSubjectRepository : ISubjectRepository
         {
             EnrollmentId = enrollment.Id,
             SubjectOwnerId = enrollment.SubjectOwnerId,
-            SubjectId = enrollment.SubjectOwner.SubjectId,
+            SubjectId = enrollment.EnrolledSubject.SubjectId,
             StudentId = enrollment.StudentId,
             StudentCardId = enrollment.Student!.StudentCardId,
             Name = enrollment.Student.User!.UserName!
@@ -714,7 +714,7 @@ public class clsSubjectRepository : ISubjectRepository
         }
 
         var enrollment = await _context.StudentSubjectEnrollments
-            .Include(x => x.SubjectOwner)
+            .Include(x => x.EnrolledSubject)
             .FirstOrDefaultAsync(x => x.Id == enrollmentId);
 
         if (enrollment is null || enrollment.IsAccepted)
@@ -722,7 +722,7 @@ public class clsSubjectRepository : ISubjectRepository
             return false;
         }
 
-        if (!await CanManageAsync(enrollment.SubjectOwner!.SubjectId, doctorId))
+        if (!await CanManageAsync(enrollment.EnrolledSubject!.SubjectId, doctorId))
         {
             return false;
         }
@@ -746,7 +746,7 @@ public class clsSubjectRepository : ISubjectRepository
         }
 
         var pending = await _context.StudentSubjectEnrollments
-            .Where(x => !x.IsAccepted && managedSubjectIds.Contains(x.SubjectOwner!.SubjectId))
+            .Where(x => !x.IsAccepted && managedSubjectIds.Contains(x.EnrolledSubject!.SubjectId))
             .ToListAsync();
 
         foreach (var enrollment in pending)
@@ -787,8 +787,8 @@ public class clsSubjectRepository : ISubjectRepository
                 StudentCardId = x.Student!.StudentCardId,
                 Name = x.Student.User!.UserName!,
                 SubjectOwnerId = x.SubjectOwnerId,
-                SubjectId = x.SubjectOwner!.SubjectId,
-                SubjectName = x.SubjectOwner.Subject!.Name
+                SubjectId = x.EnrolledSubject!.SubjectId,
+                SubjectName = x.EnrolledSubject.Subject!.Name
             })
             .ToListAsync();
     }
@@ -807,8 +807,8 @@ public class clsSubjectRepository : ISubjectRepository
         }
 
         return await _context.StudentSubjectEnrollments
-            .Where(x => x.IsAccepted && managedSubjectIds.Contains(x.SubjectOwner!.SubjectId))
-            .OrderBy(x => x.SubjectOwner!.Subject!.Name)
+            .Where(x => x.IsAccepted && managedSubjectIds.Contains(x.EnrolledSubject!.SubjectId))
+            .OrderBy(x => x.EnrolledSubject!.Subject!.Name)
             .ThenBy(x => x.Student!.User!.UserName)
             .Select(x => new AcceptedStudentResponseDTO
             {
@@ -816,8 +816,8 @@ public class clsSubjectRepository : ISubjectRepository
                 StudentCardId = x.Student!.StudentCardId,
                 Name = x.Student.User!.UserName!,
                 SubjectOwnerId = x.SubjectOwnerId,
-                SubjectId = x.SubjectOwner!.SubjectId,
-                SubjectName = x.SubjectOwner.Subject!.Name
+                SubjectId = x.EnrolledSubject!.SubjectId,
+                SubjectName = x.EnrolledSubject.Subject!.Name
             })
             .ToListAsync();
     }
@@ -969,7 +969,7 @@ public class clsSubjectRepository : ISubjectRepository
             IsDeleted = x.IsDeleted,
             Status = !x.IsOpen
                 ? SubjectStatus.Closed
-                : x.SubjectOwners.Any()
+                : x.EnrolledSubjects.Any()
                     ? SubjectStatus.Chosen
                     : SubjectStatus.Opened,
             DepartmentNames = x.SubjectDepartments

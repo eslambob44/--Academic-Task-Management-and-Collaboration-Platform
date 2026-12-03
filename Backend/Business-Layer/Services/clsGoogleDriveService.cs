@@ -251,6 +251,82 @@ public class clsGoogleDriveService : IDriveService
         return result;
     }
 
+    public async Task<string> EnsureFolderPathAsync(
+        IReadOnlyList<string> folderPath,
+        CancellationToken cancellationToken = default)
+    {
+        if (folderPath is null)
+            throw new ArgumentNullException(nameof(folderPath));
+
+        if (string.IsNullOrWhiteSpace(_settings.RootFolderId))
+            throw new InvalidOperationException("Missing required Google Drive setting: GoogleDrive:RootFolderId.");
+
+        if (folderPath.Count == 0)
+            return _settings.RootFolderId;
+
+        var drive = _driveService.Value;
+        var parentId = _settings.RootFolderId;
+
+        foreach (var segment in folderPath)
+        {
+            if (string.IsNullOrWhiteSpace(segment))
+                throw new ArgumentException("Folder path segments must not be empty.", nameof(folderPath));
+
+            var listRequest = drive.Files.List();
+            listRequest.Q = $"'{parentId}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false and name = '{EscapeQueryValue(segment)}'";
+            listRequest.Fields = "files(id, name)";
+
+            var response = await listRequest.ExecuteAsync(cancellationToken);
+            var existingId = response.Files?.FirstOrDefault()?.Id;
+
+            if (!string.IsNullOrWhiteSpace(existingId))
+            {
+                parentId = existingId;
+                continue;
+            }
+
+            var folderMetadata = new DriveFile
+            {
+                Name = segment,
+                MimeType = "application/vnd.google-apps.folder",
+                Parents = new[] { parentId }
+            };
+
+            var createRequest = drive.Files.Create(folderMetadata);
+            createRequest.Fields = "id";
+            var created = await createRequest.ExecuteAsync(cancellationToken);
+            parentId = created.Id!;
+        }
+
+        return parentId;
+    }
+
+    public async Task<bool> RenameAsync(
+        string driveFileId,
+        string newName,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(driveFileId))
+            throw new ArgumentException("Drive file id must not be empty.", nameof(driveFileId));
+
+        if (string.IsNullOrWhiteSpace(newName))
+            throw new ArgumentException("New name must not be empty.", nameof(newName));
+
+        var drive = _driveService.Value;
+
+        try
+        {
+            var updateRequest = drive.Files.Update(new DriveFile { Name = newName }, driveFileId);
+            updateRequest.Fields = "id";
+            await updateRequest.ExecuteAsync(cancellationToken);
+            return true;
+        }
+        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+    }
+
     private DriveService CreateDriveService()
     {
         var flow = new GoogleAuthorizationCodeFlow(new GoogleAuthorizationCodeFlow.Initializer
@@ -282,6 +358,9 @@ public class clsGoogleDriveService : IDriveService
         if (string.IsNullOrWhiteSpace(value))
             throw new InvalidOperationException($"Missing required Google Drive setting: {name}.");
     }
+
+    private static string EscapeQueryValue(string value) =>
+        value.Replace("\\", "\\\\").Replace("'", "\\'");
 
     private static long ResolveSize(long? reportedSize, Stream content)
     {

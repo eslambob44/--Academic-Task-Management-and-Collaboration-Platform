@@ -15,7 +15,7 @@ public class clsSubjectLeaderConfiguration : IEntityTypeConfiguration<SubjectLea
             .IsUnique();
         builder.HasIndex(x => x.StudentId);
 
-        builder.HasOne(x => x.SubjectOwner)
+        builder.HasOne(x => x.EnrolledSubject)
             .WithMany()
             .HasForeignKey(x => x.EnrolledSubjectId)
             .OnDelete(DeleteBehavior.Restrict);

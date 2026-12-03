@@ -18,7 +18,7 @@ public class clsSubjectDoctorMemberConfiguration : IEntityTypeConfiguration<Subj
         builder.Property(x => x.Role)
             .IsRequired();
 
-        builder.HasOne(x => x.SubjectOwner)
+        builder.HasOne(x => x.EnrolledSubject)
             .WithMany()
             .HasForeignKey(x => x.EnrolledSubjectId)
             .OnDelete(DeleteBehavior.Restrict);
