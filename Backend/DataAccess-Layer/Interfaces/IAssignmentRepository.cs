@@ -50,4 +50,15 @@ public interface IAssignmentRepository
         StudentAssignmentStatus? status);
 
     Task<StudentAssignmentInfoDTO?> GetStudentAssignmentInfoAsync(long assignmentId, long studentId);
+
+    Task<AssignmentSubmission?> GetStudentSubmissionAsync(long assignmentId, long studentId);
+    Task<DriveFolder?> GetSubmissionFolderAsync(long assignmentId, long studentId);
+    Task<DriveFolder> CreateSubmissionFolderAsync(long assignmentId, long studentId, string uploadId, string driveFolderId);
+    Task<AssignmentSubmission> CreateSubmissionAsync(AssignmentSubmission submission);
+    Task<bool> UpdateSubmissionFolderAsync(long submissionId, string newFolderId);
+    Task<bool> DeleteSubmissionFilesAsync(long submissionId, List<long> fileIds);
+    Task<IReadOnlyList<FileRecord>> GetSubmissionFilesAsync(long submissionId);
+    Task<bool> UpdateSubmissionTimestampAsync(long submissionId);
+
+    Task<string?> GetStudentCardIdAsync(long studentId);
 }

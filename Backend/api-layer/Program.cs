@@ -145,6 +145,7 @@ builder.Services.AddScoped<IEnrolledSubject, clsEnrolledSubject>();
 builder.Services.AddScoped<IDriveFolderRepository, clsDriveFolderRepository>();
 builder.Services.AddScoped<IFileRecordRepository, clsFileRecordRepository>();
 builder.Services.AddScoped<IAssignmentRepository, clsAssignmentRepository>();
+builder.Services.AddScoped<IFileRecordRepository, clsFileRecordRepository>();
 builder.Services.AddScoped<IAssignmentService, clsAssignmentService>();
 builder.Services.AddScoped<IAssignmentNotificationService, clsAssignmentNotificationService>();
 builder.Services.AddScoped<IFileService, clsFileService>();

@@ -167,6 +167,79 @@ public class StudentAssignmentController : ControllerBase
         return Ok(assignments);
     }
 
+    [HttpPost("assignments/{assignmentId:long}/submit")]
+    [ProducesResponseType(typeof(StudentSubmitAssignmentResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SubmitAssignment(long assignmentId, [FromBody] StudentSubmitAssignmentRequest request)
+    {
+        if (!TryGetProfileId(out var studentId))
+        {
+            return InvalidProfile();
+        }
+
+        if (request is null || string.IsNullOrWhiteSpace(request.UploadId))
+        {
+            return BadRequest(new
+            {
+                ErrorCode = "InvalidRequest",
+                Description = "A valid upload ID is required."
+            });
+        }
+
+        var (result, submission) = await _assignmentService.SubmitAssignmentAsync(
+            assignmentId,
+            studentId,
+            request,
+            CancellationToken.None);
+
+        return result.Succeeded ? Ok(submission) : Failure(result);
+    }
+
+    [HttpPatch("assignments/{assignmentId:long}/submission")]
+    [ProducesResponseType(typeof(StudentSubmitAssignmentResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> EditSubmission(long assignmentId, [FromBody] StudentEditSubmissionRequest request)
+    {
+        if (!TryGetProfileId(out var studentId))
+        {
+            return InvalidProfile();
+        }
+
+        if (request is null)
+        {
+            return BadRequest(new
+            {
+                ErrorCode = "InvalidRequest",
+                Description = "Request body is required."
+            });
+        }
+
+        if (string.IsNullOrWhiteSpace(request.UploadId) && (request.FileIdsToRemove is null || request.FileIdsToRemove.Count == 0))
+        {
+            return BadRequest(new
+            {
+                ErrorCode = "InvalidRequest",
+                Description = "Either uploadId or fileIdsToRemove must be provided."
+            });
+        }
+
+        var (result, submission) = await _assignmentService.EditSubmissionAsync(
+            assignmentId,
+            studentId,
+            request,
+            CancellationToken.None);
+
+        return result.Succeeded ? Ok(submission) : Failure(result);
+    }
+
     [HttpPost("assignments/{assignmentId:long}/files")]
     [ProducesResponseType(typeof(AssignmentFileResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -301,6 +374,8 @@ public class StudentAssignmentController : ControllerBase
         "SubjectNotFound" or "UploadNotFound" or "AssignmentNotFound" or "FileNotFound" or
             "SubmissionNotFound" =>
             NotFound(new { result.ErrorCode, result.Description }),
+        "DeadlinePassed" or "AlreadySubmitted" or "UploadNotUsed" =>
+            StatusCode(StatusCodes.Status409Conflict, new { result.ErrorCode, result.Description }),
         _ => BadRequest(new { result.ErrorCode, result.Description })
     };
 }

@@ -730,6 +730,171 @@ public class clsAssignmentRepository : IAssignmentRepository
         return dto;
     }
 
+    public async Task<AssignmentSubmission?> GetStudentSubmissionAsync(long assignmentId, long studentId)
+    {
+        return await _context.AssignmentSubmissions
+            .Where(x => x.AssignmentId == assignmentId && x.StudentId == studentId)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<DriveFolder?> GetSubmissionFolderAsync(long assignmentId, long studentId)
+    {
+        var submission = await GetStudentSubmissionAsync(assignmentId, studentId);
+        if (submission is null)
+        {
+            return null;
+        }
+
+        return await _context.DriveFolders
+            .Where(x => x.DriveFolderId == submission.FolderId)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<DriveFolder> CreateSubmissionFolderAsync(long assignmentId, long studentId, string uploadId, string driveFolderId)
+    {
+        var assignment = await _context.Assignments
+            .Where(x => x.Id == assignmentId)
+            .Select(x => new { x.SubjectOwnerId, x.Name, x.EnrolledSubject })
+            .FirstOrDefaultAsync();
+
+        if (assignment is null)
+        {
+            throw new InvalidOperationException("Assignment not found");
+        }
+
+        var student = await _context.Students
+            .Where(x => x.Id == studentId)
+            .Select(x => new { x.StudentCardId, x.UserId })
+            .FirstOrDefaultAsync();
+
+        if (student is null)
+        {
+            throw new InvalidOperationException("Student not found");
+        }
+
+        var driveFolder = new DriveFolder
+        {
+            UploadId = uploadId,
+            DriveFolderId = driveFolderId,
+            EnrolledSubjectId = assignment.SubjectOwnerId,
+            Purpose = FolderPurpose.AssignmentSubmission,
+            Name = student.StudentCardId,
+            IsUsed = true,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        _context.DriveFolders.Add(driveFolder);
+        await _context.SaveChangesAsync();
+
+        return driveFolder;
+    }
+
+    public async Task<AssignmentSubmission> CreateSubmissionAsync(AssignmentSubmission submission)
+    {
+        _context.AssignmentSubmissions.Add(submission);
+        await _context.SaveChangesAsync();
+        return submission;
+    }
+
+    public async Task<bool> UpdateSubmissionFolderAsync(long submissionId, string newFolderId)
+    {
+        var submission = await _context.AssignmentSubmissions
+            .Where(x => x.Id == submissionId)
+            .FirstOrDefaultAsync();
+
+        if (submission is null)
+        {
+            return false;
+        }
+
+        submission.FolderId = newFolderId;
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteSubmissionFilesAsync(long submissionId, List<long> fileIds)
+    {
+        var submission = await _context.AssignmentSubmissions
+            .Where(x => x.Id == submissionId)
+            .FirstOrDefaultAsync();
+
+        if (submission is null)
+        {
+            return false;
+        }
+
+        var folder = await _context.DriveFolders
+            .Where(x => x.DriveFolderId == submission.FolderId)
+            .FirstOrDefaultAsync();
+
+        if (folder is null)
+        {
+            return false;
+        }
+
+        var files = await _context.FileRecords
+            .Where(x => x.DriveFolderId == folder.Id && fileIds.Contains(x.Id))
+            .ToListAsync();
+
+        foreach (var file in files)
+        {
+            _context.FileRecords.Remove(file);
+        }
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<IReadOnlyList<FileRecord>> GetSubmissionFilesAsync(long submissionId)
+    {
+        var submission = await _context.AssignmentSubmissions
+            .Where(x => x.Id == submissionId)
+            .FirstOrDefaultAsync();
+
+        if (submission is null)
+        {
+            return Array.Empty<FileRecord>();
+        }
+
+        var folder = await _context.DriveFolders
+            .Where(x => x.DriveFolderId == submission.FolderId)
+            .FirstOrDefaultAsync();
+
+        if (folder is null)
+        {
+            return Array.Empty<FileRecord>();
+        }
+
+        return await _context.FileRecords
+            .Where(x => x.DriveFolderId == folder.Id)
+            .OrderBy(x => x.Id)
+            .ToListAsync();
+    }
+
+    public async Task<bool> UpdateSubmissionTimestampAsync(long submissionId)
+    {
+        var submission = await _context.AssignmentSubmissions
+            .Where(x => x.Id == submissionId)
+            .FirstOrDefaultAsync();
+
+        if (submission is null)
+        {
+            return false;
+        }
+
+        submission.SubmittedAtUtc = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<string?> GetStudentCardIdAsync(long studentId)
+    {
+        return await _context.Students
+            .Where(x => x.Id == studentId)
+            .Select(x => x.StudentCardId)
+            .FirstOrDefaultAsync();
+    }
+
     private async Task<AssignmentResponseDTO> BuildResponseAsync(Assignment assignment)
     {
         string? driveFolderId = null;

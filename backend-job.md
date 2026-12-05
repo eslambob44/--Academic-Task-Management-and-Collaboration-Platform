@@ -233,4 +233,173 @@ Students can now list assignments from their accepted enrolled subjects with fil
 
 ---
 
+## Student Assignment Submission & Edit
+
+Students can now submit assignments and edit their submissions (add/remove files) before the deadline.
+
+### Submit assignment (added)
+
+**API Endpoint:**
+`POST /api/student/assignments/{assignmentId}/submit`
+
+- Requires a Student token (`Authorization: Bearer <accessToken>`).
+- Path parameter: `assignmentId` (long).
+- The student must have an **accepted** enrollment (`IsAccepted = true`) in the subject this assignment belongs to.
+- Student must upload files first using `POST /api/student/files` with an `uploadId`, then reference that `uploadId` when submitting.
+
+**Request Body:**
+```json
+{
+  "uploadId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+}
+```
+
+**Response Body Example (200 OK):**
+```json
+{
+  "submissionId": 100,
+  "assignmentId": 10,
+  "submittedAtUtc": "2026-12-05T14:30:00Z",
+  "status": "Submitted",
+  "files": [
+    {
+      "fileId": 200,
+      "fileName": "homework_solution.pdf",
+      "sizeInBytes": 204800,
+      "mimeType": "application/pdf",
+      "uploadedAtUtc": "2026-12-05T14:25:00Z",
+      "webViewLink": "https://drive.google.com/file/200"
+    },
+    {
+      "fileId": 201,
+      "fileName": "diagram.png",
+      "sizeInBytes": 512000,
+      "mimeType": "image/png",
+      "uploadedAtUtc": "2026-12-05T14:28:00Z",
+      "webViewLink": "https://drive.google.com/file/201"
+    }
+  ]
+}
+```
+
+- `status` is always `Submitted` on successful submission.
+- `files` contains all files from the upload session.
+- Files are stored in Google Drive at: `rootFolder/subjectName/assignment/assignmentName/submissions/studentCardId/uploadId/`
+
+**Valid input:**
+- Valid Student token with `profileId` claim.
+- `assignmentId`: positive integer (path parameter).
+- `uploadId`: valid GUID string from a previous file upload session.
+- Student must be enrolled (`IsAccepted = true`) in the assignment's enrolled subject.
+- Assignment must exist and not be deleted.
+- Deadline must not have passed (`DateTime.UtcNow < DeadlineUtc`).
+- Student must not have already submitted this assignment.
+- Upload session must belong to the same enrolled subject and be of purpose `AssignmentAttachment`.
+- Upload session must have been used (files uploaded).
+
+**Invalid input:**
+- 401 `InvalidProfile` — `No valid student profile is linked to this token.` (missing/invalid `profileId` claim).
+- 400 `InvalidRequest` — `A valid assignment and student ID are required.` / `A valid upload ID is required.` / `No files found in the upload session.`
+- 403 `NotAllowed` — `You are not enrolled in this subject.`
+- 404 `AssignmentNotFound` — `The assignment could not be found.` / `The subject could not be found.`
+- 404 `UploadNotFound` — `The upload session could not be found or does not belong to this subject.`
+- 409 `DeadlinePassed` — `The submission deadline has passed.`
+- 409 `AlreadySubmitted` — `You have already submitted this assignment. Use edit submission to modify your files.`
+- 409 `UploadNotUsed` — `The upload session has not been used for an assignment attachment.`
+
+**Explanation:**
+- Creates a new submission for the student on the given assignment.
+- Moves files from the temporary upload folder to the permanent submission folder in Google Drive.
+- The submission folder path follows: `rootFolder/subjectName/assignment/assignmentName/submissions/studentCardId/uploadId/`
+- One submission per student per assignment (enforced by unique DB index).
+- After submission, the upload session is marked as used.
+
+---
+
+### Edit submission (added)
+
+**API Endpoint:**
+`PATCH /api/student/assignments/{assignmentId}/submission`
+
+- Requires a Student token (`Authorization: Bearer <accessToken>`).
+- Path parameter: `assignmentId` (long).
+- The student must have an **accepted** enrollment (`IsAccepted = true`) in the subject this assignment belongs to.
+- Allows adding new files (via a new `uploadId`) and/or removing existing files (by `fileId`).
+- **Grade and feedback are preserved** — this is an edit, not a resubmission.
+
+**Request Body:**
+```json
+{
+  "uploadId": "b2c3d4e5-f6a7-8901-bcde-f23456789012",
+  "fileIdsToRemove": [200]
+}
+```
+
+- Both `uploadId` and `fileIdsToRemove` are optional, but at least one must be provided.
+- `uploadId` — new upload session ID to add more files.
+- `fileIdsToRemove` — list of file IDs to remove from the existing submission.
+
+**Response Body Example (200 OK):**
+```json
+{
+  "submissionId": 100,
+  "assignmentId": 10,
+  "submittedAtUtc": "2026-12-05T15:45:00Z",
+  "status": "Submitted",
+  "files": [
+    {
+      "fileId": 201,
+      "fileName": "diagram.png",
+      "sizeInBytes": 512000,
+      "mimeType": "image/png",
+      "uploadedAtUtc": "2026-12-05T14:28:00Z",
+      "webViewLink": "https://drive.google.com/file/201"
+    },
+    {
+      "fileId": 202,
+      "fileName": "updated_solution.pdf",
+      "sizeInBytes": 307200,
+      "mimeType": "application/pdf",
+      "uploadedAtUtc": "2026-12-05T15:40:00Z",
+      "webViewLink": "https://drive.google.com/file/202"
+    }
+  ]
+}
+```
+
+- `submittedAtUtc` is updated to the edit time.
+- `status` remains `Submitted` (grade/feedback unchanged).
+- `files` shows the final set of files after additions/removals.
+
+**Valid input:**
+- Valid Student token with `profileId` claim.
+- `assignmentId`: positive integer (path parameter).
+- Student must be enrolled (`IsAccepted = true`) in the assignment's enrolled subject.
+- Assignment must exist and not be deleted.
+- Deadline must not have passed (`DateTime.UtcNow < DeadlineUtc`).
+- Student must have an existing submission for this assignment.
+- If `uploadId` provided: must be a valid upload session for the same enrolled subject, purpose `AssignmentAttachment`, and used.
+- If `fileIdsToRemove` provided: file IDs must belong to the student's current submission.
+
+**Invalid input:**
+- 401 `InvalidProfile` — `No valid student profile is linked to this token.` (missing/invalid `profileId` claim).
+- 400 `InvalidRequest` — `A valid assignment and student ID are required.` / `Either uploadId or fileIdsToRemove must be provided.`
+- 403 `NotAllowed` — `You are not enrolled in this subject.`
+- 404 `AssignmentNotFound` — `The assignment could not be found.` / `The subject could not be found.`
+- 404 `SubmissionNotFound` — `No submission found for this assignment. Please submit first.`
+- 404 `UploadNotFound` — `The upload session could not be found or does not belong to this subject.`
+- 404 `FileNotFound` — One or more file IDs not found in the submission.
+- 409 `DeadlinePassed` — `The submission deadline has passed.`
+- 409 `UploadNotUsed` — `The upload session has not been used for an assignment attachment.`
+
+**Explanation:**
+- Allows students to modify their submission before the deadline.
+- Adding files: upload new files via `POST /api/student/files`, then call edit with the new `uploadId`.
+- Removing files: provide `fileIdsToRemove` — files are deleted from Google Drive and the database.
+- **Important**: Grade and feedback from the doctor are **preserved** — this is an edit, not a resubmission.
+- The submission timestamp (`submittedAtUtc`) is updated to reflect the last edit time.
+- Files are stored in the same submission folder structure: `rootFolder/subjectName/assignment/assignmentName/submissions/studentCardId/{originalUploadId}/`
+
+---
+
 (Last updated: 2026-12-05)
