@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Subjects | UniTask Doctor</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/doctor.css" />
+    <link rel="stylesheet" href="./css/doctor-subjects.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/doctor-api.js"></script>
+    <script src="./js/departments-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="doctor">
+    <div id="doctorSidebar" data-active="subjects"></div>
+
+    <main class="doctor-subjects-page">
+      <p class="doctor-subjects-breadcrumb">Doctor / Subjects</p>
+
+      <div class="doctor-subjects-inner">
+        <header class="doctor-subjects-heading">
+          <h1>Subjects</h1>
+          <p>Browse subjects by department and see which ones you teach.</p>
+        </header>
+
+        <section class="doctor-subjects-toolbar" aria-label="Subject filters">
+          <div
+            class="doctor-subjects-filters"
+            id="departmentFilters"
+            aria-label="Filter by department"
+            hidden
+          ></div>
+
+          <label class="doctor-subjects-search">
+            <span class="visually-hidden">Search subjects</span>
+            <img
+              class="doctor-subjects-search-icon doctor-subjects-search-icon--light"
+              src="./Images/doctor/subjects-search-light.svg"
+              alt=""
+              width="20"
+              height="20"
+            />
+            <img
+              class="doctor-subjects-search-icon doctor-subjects-search-icon--dark"
+              src="./Images/doctor/subjects-search-dark.svg"
+              alt=""
+              width="20"
+              height="20"
+            />
+            <input id="subjectSearch" type="search" placeholder="Search subjects..." />
+          </label>
+        </section>
+
+        <p class="doctor-subjects-notice" id="subjectsNotice" role="alert" hidden></p>
+
+        <section
+          class="doctor-subjects-results"
+          id="subjectResults"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <p class="doctor-subjects-loading">Loading subjects…</p>
+        </section>
+
+        <footer class="doctor-subjects-footer" id="subjectsFooter" hidden>
+          <p class="doctor-subjects-range" id="subjectRange"></p>
+          <nav class="doctor-subjects-pagination" id="subjectPagination" aria-label="Subject pages"></nav>
+        </footer>
+      </div>
+    </main>
+
+    <script src="./js/doctor-subjects.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>

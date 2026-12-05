@@ -9,7 +9,8 @@ body.has-sidebar {
 }
 
 /* Placeholder host in the page: <div id="sidebar"></div> */
-#sidebar {
+#sidebar,
+#doctorSidebar {
   position: fixed;
   top: 0;
   bottom: 0;
@@ -294,13 +295,15 @@ body.has-sidebar {
     display: flex;
   }
 
-  #sidebar {
+  #sidebar,
+  #doctorSidebar {
     z-index: 60;
     transform: translateX(-100%);
     transition: transform 0.25s ease;
   }
 
-  body.sidebar-open #sidebar {
+  body.sidebar-open #sidebar,
+  body.sidebar-open #doctorSidebar {
     transform: translateX(0);
   }
 

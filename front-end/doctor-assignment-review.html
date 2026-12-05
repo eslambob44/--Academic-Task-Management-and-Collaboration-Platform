@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Review submission | UniTask Doctor</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/doctor.css" />
+    <link rel="stylesheet" href="./css/assignment-success.css" />
+    <link rel="stylesheet" href="./css/confirm-modal.css" />
+    <link rel="stylesheet" href="./css/file-viewer-modal.css" />
+    <link rel="stylesheet" href="./css/doctor-assignment-review.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/doctor-api.js"></script>
+    <script src="./js/confirm-modal.js"></script>
+    <script src="./js/file-viewer-modal.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="doctor">
+    <div id="doctorSidebar" data-active="assignments"></div>
+
+    <div id="assignmentSuccessRoot" hidden></div>
+
+    <main class="doctor-assignment-review-page">
+      <p class="doctor-assignment-review-breadcrumb" id="breadcrumb">Doctor / Assignments / <span id="bcSubject"></span> / <span id="bcAssignment"></span> / Review submission</p>
+
+      <p class="doctor-assignment-review-notice" id="topNotice" role="alert" hidden></p>
+
+      <a class="doctor-assignment-review-back" id="backLink" href="#">‹ Back</a>
+
+      <header class="doctor-assignment-review-header">
+        <div class="doctor-assignment-review-header-left">
+          <p class="doctor-assignment-review-eyebrow" id="eyebrow" hidden></p>
+          <h1 class="doctor-assignment-review-student-name" id="studentName"></h1>
+          <div class="doctor-assignment-review-meta" id="metaRow" role="status" aria-live="polite">
+            <span class="doctor-assignment-review-badge" id="statusBadge"></span>
+            <span class="doctor-assignment-review-meta-text" id="metaText"></span>
+          </div>
+        </div>
+        <nav class="doctor-assignment-review-nav" aria-label="Student navigation">
+          <button type="button" class="doctor-assignment-review-nav-btn" id="prevBtn" aria-disabled="true" aria-label="Previous student">‹ Previous</button>
+          <span class="doctor-assignment-review-nav-counter" id="navCounter"></span>
+          <button type="button" class="doctor-assignment-review-nav-btn" id="nextBtn" aria-disabled="true" aria-label="Next student">Next ›</button>
+        </nav>
+      </header>
+
+      <div class="doctor-assignment-review-cards">
+        <div class="doctor-assignment-review-left-col">
+          <section class="doctor-assignment-review-card doctor-assignment-review-submitted-file-card" aria-labelledby="submittedFileLabel">
+            <p class="doctor-assignment-review-card-label" id="submittedFileLabel">SUBMITTED FILE</p>
+            <div class="doctor-assignment-review-file-list" id="fileList"></div>
+          </section>
+
+          <section class="doctor-assignment-review-card doctor-assignment-review-feedback-card" aria-labelledby="feedbackLabel">
+            <p class="doctor-assignment-review-card-label" id="feedbackLabel">FEEDBACK (OPTIONAL)</p>
+            <textarea class="doctor-assignment-review-textarea" id="feedbackTextarea" placeholder="Write feedback for the student..." maxlength="2000" aria-describedby="feedbackLabel"></textarea>
+          </section>
+        </div>
+
+        <div class="doctor-assignment-review-right-col">
+          <section class="doctor-assignment-review-card doctor-assignment-review-grade-card" aria-labelledby="gradeLabel">
+            <p class="doctor-assignment-review-card-label" id="gradeLabel">GRADE</p>
+            <div class="doctor-assignment-review-grade-row">
+              <label for="gradeInput" class="visually-hidden">Grade</label>
+              <input type="text" class="doctor-assignment-review-grade-input" id="gradeInput" inputmode="decimal" placeholder="" aria-describedby="gradeHelper gradeError" />
+              <span class="doctor-assignment-review-grade-suffix" id="gradeSuffix">/ 20</span>
+            </div>
+            <p class="doctor-assignment-review-helper" id="gradeHelper">Enter a number from 0 to <span id="maxGradeHelper">20</span> (assignment max grade).</p>
+            <p class="doctor-assignment-review-error" id="gradeError" role="alert" hidden></p>
+          </section>
+
+          <section class="doctor-assignment-review-card doctor-assignment-review-assignment-card" aria-labelledby="assignmentCardLabel">
+            <p class="doctor-assignment-review-card-label" id="assignmentCardLabel">ASSIGNMENT</p>
+            <div class="doctor-assignment-review-assignment-rows">
+              <div class="doctor-assignment-review-row">
+                <span class="doctor-assignment-review-row-label">Subject</span>
+                <span class="doctor-assignment-review-row-value" id="assignmentSubject"></span>
+              </div>
+              <div class="doctor-assignment-review-row">
+                <span class="doctor-assignment-review-row-label">Due</span>
+                <span class="doctor-assignment-review-row-value" id="assignmentDue"></span>
+              </div>
+              <div class="doctor-assignment-review-row">
+                <span class="doctor-assignment-review-row-label">Max grade</span>
+                <span class="doctor-assignment-review-row-value" id="assignmentMaxGrade"></span>
+              </div>
+              <div class="doctor-assignment-review-row">
+                <span class="doctor-assignment-review-row-label">Submissions</span>
+                <span class="doctor-assignment-review-row-value" id="assignmentSubmissions"></span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="doctor-assignment-review-footer">
+        <button type="button" class="doctor-assignment-review-btn doctor-assignment-review-btn--outline" id="cancelBtn">Cancel</button>
+        <button type="button" class="doctor-assignment-review-btn doctor-assignment-review-btn--primary" id="saveBtn">Save grade</button>
+      </footer>
+    </main>
+
+    <script src="./js/assignment-success.js" defer></script>
+    <script src="./js/doctor-assignment-review.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>

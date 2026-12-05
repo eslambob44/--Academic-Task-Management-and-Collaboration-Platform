@@ -1,0 +1,85 @@
+/* Shared assignment success overlay.
+   Figma: 05 · Assignments — "Success (added)" / "Success (updated)" /
+   "Success (grade saved)" / "Success (grade updated)".
+   Host element: <div id="assignmentSuccessRoot" hidden></div> (optional; the
+   controller creates it when a page forgets it). */
+
+#assignmentSuccessRoot[hidden] {
+  display: none !important;
+}
+
+.assignment-success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-16);
+  background-color: var(--modal-backdrop);
+}
+
+.assignment-success-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: min(536px, 100%);
+  min-height: 296px;
+  padding: var(--space-32);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-12);
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-overlay);
+  text-align: center;
+  font-family: "Inter", "Roboto", sans-serif;
+}
+
+.assignment-success-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--space-24);
+  border-radius: 50%;
+  background-color: var(--success-surface);
+  color: var(--success-ink);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.assignment-success-title {
+  margin: 0 0 var(--space-8);
+  color: var(--text-primary);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 35px;
+}
+
+.assignment-success-message {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.assignment-success-note {
+  margin: var(--space-24) 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+@media (max-width: 600px) {
+  .assignment-success-card {
+    padding: var(--space-24) var(--space-16);
+  }
+
+  .assignment-success-title {
+    font-size: 22px;
+    line-height: 30px;
+  }
+}
