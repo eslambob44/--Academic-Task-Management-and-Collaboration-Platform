@@ -349,6 +349,22 @@ public class clsEnrolledSubject : IEnrolledSubject
             await _subjectRepository.GetAllAcceptedStudentsAsync(doctorId));
     }
 
+    public async Task<(OperationResult Result, IReadOnlyList<StudentEnrolledSubjectResponseDTO> Subjects)> GetEnrolledSubjectsForStudentAsync(
+        long studentId,
+        string? name,
+        long[]? departmentIds,
+        string? status)
+    {
+        if (studentId <= 0)
+        {
+            return (OperationResult.Failed("InvalidRequest", "A valid student is required."),
+                Array.Empty<StudentEnrolledSubjectResponseDTO>());
+        }
+
+        var subjects = await _subjectRepository.GetEnrolledSubjectsForStudentAsync(studentId, name, departmentIds, status);
+        return (OperationResult.Success(), subjects);
+    }
+
     private static (OperationResult Result, SubjectResponseDTO? Subject) Failure(
         string errorCode,
         string description) =>

@@ -822,6 +822,116 @@ public class clsSubjectRepository : ISubjectRepository
             .ToListAsync();
     }
 
+    public async Task<IReadOnlyList<StudentEnrolledSubjectResponseDTO>> GetEnrolledSubjectsForStudentAsync(
+        long studentId,
+        string? name,
+        long[]? departmentIds,
+        string? status)
+    {
+        if (studentId <= 0)
+        {
+            return Array.Empty<StudentEnrolledSubjectResponseDTO>();
+        }
+
+        // Get enrollments for this student first (for status filtering)
+        var studentEnrollments = await _context.StudentSubjectEnrollments
+            .Where(sse => sse.StudentId == studentId)
+            .Select(sse => new { sse.SubjectOwnerId, sse.IsAccepted })
+            .ToDictionaryAsync(x => x.SubjectOwnerId, x => x.IsAccepted);
+
+        // Get doctor members for all enrolled subjects
+        var doctorMembers = await _context.SubjectDoctorMembers
+            .Where(sdm => sdm.Role == SubjectDoctorRole.Doctor && !sdm.Doctor!.IsDeleted)
+            .Select(sdm => new { sdm.EnrolledSubjectId, DoctorName = sdm.Doctor!.User!.UserName! })
+            .ToListAsync();
+
+        var taMembers = await _context.SubjectDoctorMembers
+            .Where(sdm => sdm.Role == SubjectDoctorRole.TA && !sdm.Doctor!.IsDeleted)
+            .Select(sdm => new { sdm.EnrolledSubjectId, TaName = sdm.Doctor!.User!.UserName! })
+            .ToListAsync();
+
+        var doctorLookup = doctorMembers.ToLookup(x => x.EnrolledSubjectId, x => x.DoctorName);
+        var taLookup = taMembers.ToLookup(x => x.EnrolledSubjectId, x => x.TaName);
+
+        var query = _context.EnrolledSubjects
+            .Where(es => !es.Subject!.IsDeleted && !es.Doctor!.IsDeleted)
+            .Select(es => new
+            {
+                es.Id,
+                es.SubjectId,
+                SubjectName = es.Subject!.Name,
+                SubjectDepartments = es.Subject!.SubjectDepartments
+                    .Select(sd => sd.DepartmentId)
+                    .ToList(),
+                OwnerDoctorName = es.Doctor!.User!.UserName!
+            });
+
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            var searchName = name.Trim();
+            query = query.Where(x => x.SubjectName.Contains(searchName));
+        }
+
+        if (departmentIds is { Length: > 0 })
+        {
+            query = query.Where(x => x.SubjectDepartments.Any(d => departmentIds.Contains(d)));
+        }
+
+        var rawResults = await query
+            .OrderBy(x => x.SubjectName)
+            .ThenBy(x => x.SubjectId)
+            .ToListAsync();
+
+        var statusFilter = string.IsNullOrWhiteSpace(status) ? null : status.Trim().ToLowerInvariant();
+
+        return rawResults
+            .Where(x =>
+            {
+                var hasEnrollment = studentEnrollments.ContainsKey(x.Id);
+                var isAccepted = hasEnrollment && studentEnrollments[x.Id];
+
+                return statusFilter switch
+                {
+                    "not-joined-yet" => !hasEnrollment,
+                    "requested" => hasEnrollment && !isAccepted,
+                    "joined" => hasEnrollment && isAccepted,
+                    _ => true
+                };
+            })
+            .Select(x =>
+            {
+                var doctorNames = new[] { x.OwnerDoctorName }
+                    .Concat(doctorLookup[x.Id])
+                    .Distinct()
+                    .OrderBy(n => n)
+                    .ToList();
+
+                var taNames = taLookup[x.Id]
+                    .Distinct()
+                    .OrderBy(n => n)
+                    .ToList();
+
+                var hasEnrollment = studentEnrollments.ContainsKey(x.Id);
+                var isAccepted = hasEnrollment && studentEnrollments[x.Id];
+
+                var enrollmentStatus = !hasEnrollment
+                    ? "not joined yet"
+                    : isAccepted
+                        ? "joined"
+                        : "requested";
+
+                return new StudentEnrolledSubjectResponseDTO
+                {
+                    EnrolledSubjectId = x.Id,
+                    SubjectName = x.SubjectName,
+                    DoctorNames = doctorNames,
+                    TaNames = taNames,
+                    Status = enrollmentStatus
+                };
+            })
+            .ToList();
+    }
+
     public Task<bool> ExistsByNameAsync(
         string name,
         long[] departmentIds,

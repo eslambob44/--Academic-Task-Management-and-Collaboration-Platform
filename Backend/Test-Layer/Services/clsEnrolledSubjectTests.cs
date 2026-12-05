@@ -728,4 +728,59 @@ public class clsEnrolledSubjectTests
         Assert.Equal(0, subject.AssignmentCount);
         await _subjectRepository.Received(1).GetSubjectsWithAssignmentCountByDoctorIdAsync(9);
     }
+
+    [Fact]
+    public async Task GetEnrolledSubjectsForStudentAsync_ReturnsInvalidRequest_WhenStudentIdIsInvalid()
+    {
+        var (result, subjects) = await _enrolledSubject.GetEnrolledSubjectsForStudentAsync(0, null, null, null);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Empty(subjects);
+        await _subjectRepository.DidNotReceive()
+            .GetEnrolledSubjectsForStudentAsync(Arg.Any<long>(), Arg.Any<string>(), Arg.Any<long[]>(), Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task GetEnrolledSubjectsForStudentAsync_ReturnsSubjects_ForValidStudent()
+    {
+        var subjects = new List<StudentEnrolledSubjectResponseDTO>
+        {
+            new() { EnrolledSubjectId = 5, SubjectName = "Math 101", DoctorNames = new() { "Dr. Smith" }, TaNames = new() { "TA Jones" }, Status = "not joined yet" },
+            new() { EnrolledSubjectId = 6, SubjectName = "Physics 101", DoctorNames = new() { "Dr. Brown" }, TaNames = new List<string>(), Status = "requested" },
+            new() { EnrolledSubjectId = 7, SubjectName = "Chemistry 101", DoctorNames = new() { "Dr. White" }, TaNames = new() { "TA Green" }, Status = "joined" }
+        };
+        _subjectRepository.GetEnrolledSubjectsForStudentAsync(17, "Math", Arg.Is<long[]>(x => x.Length == 1 && x[0] == 1), "not-joined-yet")
+            .Returns(Task.FromResult<IReadOnlyList<StudentEnrolledSubjectResponseDTO>>(subjects));
+
+        var (result, returned) = await _enrolledSubject.GetEnrolledSubjectsForStudentAsync(17, "Math", new long[] { 1 }, "not-joined-yet");
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(3, returned.Count);
+        Assert.Equal("Math 101", returned[0].SubjectName);
+        Assert.Equal("not joined yet", returned[0].Status);
+        Assert.Equal("requested", returned[1].Status);
+        Assert.Equal("joined", returned[2].Status);
+        await _subjectRepository.Received(1).GetEnrolledSubjectsForStudentAsync(17, "Math", Arg.Is<long[]>(x => x.Length == 1 && x[0] == 1), "not-joined-yet");
+    }
+
+    [Fact]
+    public async Task GetEnrolledSubjectsForStudentAsync_ForwardsAllFilters()
+    {
+        var subjects = new List<StudentEnrolledSubjectResponseDTO>
+        {
+            new() { EnrolledSubjectId = 5, SubjectName = "Math 101", DoctorNames = new() { "Dr. Smith" }, TaNames = new() { "TA Jones" }, Status = "joined" }
+        };
+        _subjectRepository.GetEnrolledSubjectsForStudentAsync(17, "Math", Arg.Is<long[]>(x => x.Length == 2 && x[0] == 1 && x[1] == 2), "joined")
+            .Returns(Task.FromResult<IReadOnlyList<StudentEnrolledSubjectResponseDTO>>(subjects));
+
+        var (result, returned) = await _enrolledSubject.GetEnrolledSubjectsForStudentAsync(17, "Math", new long[] { 1, 2 }, "joined");
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(subjects.Count, returned.Count);
+        Assert.Equal(subjects[0].EnrolledSubjectId, returned[0].EnrolledSubjectId);
+        Assert.Equal(subjects[0].SubjectName, returned[0].SubjectName);
+        Assert.Equal(subjects[0].Status, returned[0].Status);
+        await _subjectRepository.Received(1).GetEnrolledSubjectsForStudentAsync(17, "Math", Arg.Is<long[]>(x => x.Length == 2 && x[0] == 1 && x[1] == 2), "joined");
+    }
 }
