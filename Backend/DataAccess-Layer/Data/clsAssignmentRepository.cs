@@ -551,6 +551,112 @@ public class clsAssignmentRepository : IAssignmentRepository
                            x.StudentId == studentId &&
                            x.IsAccepted);
 
+    public async Task<IReadOnlyList<StudentAssignmentListItemDTO>> GetStudentAssignmentsAsync(
+        long studentId,
+        string? assignmentName,
+        long? enrolledSubjectId,
+        StudentAssignmentStatus? status)
+    {
+        var query = from enrollment in _context.StudentSubjectEnrollments
+                    join assignment in _context.Assignments
+                        on enrollment.SubjectOwnerId equals assignment.SubjectOwnerId
+                    join subject in _context.Subjects
+                        on assignment.EnrolledSubject!.SubjectId equals subject.Id
+                    join enrolledSubject in _context.EnrolledSubjects
+                        on assignment.SubjectOwnerId equals enrolledSubject.Id
+                    where enrollment.StudentId == studentId &&
+                          enrollment.IsAccepted &&
+                          !assignment.IsDeleted &&
+                          !subject.IsDeleted &&
+                          !enrolledSubject.Subject!.IsDeleted
+                    select new
+                    {
+                        Assignment = assignment,
+                        EnrolledSubject = enrolledSubject,
+                        Subject = subject
+                    };
+
+        if (!string.IsNullOrWhiteSpace(assignmentName))
+        {
+            var nameFilter = assignmentName.Trim();
+            query = query.Where(x => x.Assignment.Name.Contains(nameFilter));
+        }
+
+        if (enrolledSubjectId.HasValue)
+        {
+            query = query.Where(x => x.EnrolledSubject.Id == enrolledSubjectId.Value);
+        }
+
+        var results = await query
+            .OrderByDescending(x => x.Assignment.DeadlineUtc)
+            .ThenByDescending(x => x.Assignment.Id)
+            .ToListAsync();
+
+        var assignmentIds = results.Select(x => x.Assignment.Id).ToList();
+        
+        var submissions = await _context.AssignmentSubmissions
+            .Where(s => assignmentIds.Contains(s.AssignmentId) && s.StudentId == studentId)
+            .ToDictionaryAsync(s => s.AssignmentId);
+
+        var dtos = new List<StudentAssignmentListItemDTO>();
+        foreach (var item in results)
+        {
+            var submission = submissions.TryGetValue(item.Assignment.Id, out var sub) ? sub : null;
+            
+            StudentAssignmentStatus itemStatus;
+            if (submission == null)
+            {
+                itemStatus = StudentAssignmentStatus.ToDo;
+            }
+            else if (submission.Grade.HasValue)
+            {
+                itemStatus = StudentAssignmentStatus.Graded;
+            }
+            else
+            {
+                itemStatus = StudentAssignmentStatus.Submitted;
+            }
+
+            if (status.HasValue && itemStatus != status.Value)
+            {
+                continue;
+            }
+
+            var dto = new StudentAssignmentListItemDTO
+            {
+                AssignmentId = item.Assignment.Id,
+                AssignmentName = item.Assignment.Name,
+                SubjectName = item.Subject.Name,
+                DeadlineUtc = item.Assignment.DeadlineUtc,
+                MaxGrade = item.Assignment.MaxGrade,
+                Status = itemStatus,
+                Grade = submission?.Grade,
+                Feedback = submission?.Feedback
+            };
+
+            if (submission != null && !string.IsNullOrEmpty(submission.FolderId))
+            {
+                dto.SubmissionAttachments = await _context.FileRecords
+                    .Where(f => f.DriveFolder!.DriveFolderId == submission.FolderId)
+                    .OrderBy(f => f.Id)
+                    .Select(f => new AssignmentAttachmentResponseDTO
+                    {
+                        FileId = f.Id,
+                        FileName = f.FileName,
+                        SizeInBytes = f.SizeInBytes,
+                        MimeType = f.MimeType,
+                        UploadedAtUtc = f.UploadedAtUtc,
+                        WebViewLink = f.WebViewLink
+                    })
+                    .ToListAsync();
+            }
+
+            dtos.Add(dto);
+        }
+
+        return dtos;
+    }
+
     private async Task<AssignmentResponseDTO> BuildResponseAsync(Assignment assignment)
     {
         string? driveFolderId = null;

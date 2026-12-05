@@ -142,6 +142,31 @@ public class StudentAssignmentController : ControllerBase
         return result.Succeeded ? Ok(assignment) : Failure(result);
     }
 
+    [HttpGet("assignments")]
+    [ProducesResponseType(typeof(IReadOnlyList<StudentAssignmentListItemDTO>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetAssignments(
+        [FromQuery] string? assignmentName,
+        [FromQuery] long? enrolledSubjectId,
+        [FromQuery] StudentAssignmentStatus? status)
+    {
+        if (!TryGetProfileId(out var studentId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, assignments) = await _assignmentService.GetStudentAssignmentsAsync(
+            studentId, assignmentName, enrolledSubjectId, status, CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            return BadRequest(new { result.ErrorCode, result.Description });
+        }
+
+        return Ok(assignments);
+    }
+
     [HttpPost("assignments/{assignmentId:long}/files")]
     [ProducesResponseType(typeof(AssignmentFileResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

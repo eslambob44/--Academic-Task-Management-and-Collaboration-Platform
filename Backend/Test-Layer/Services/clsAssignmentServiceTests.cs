@@ -78,6 +78,238 @@ public class clsAssignmentServiceTests
     }
 
     [Fact]
+    public async Task GetStudentAssignmentsAsync_ReturnsInvalidRequest_WhenStudentIdIsInvalid()
+    {
+        var (result, assignments) = await _service.GetStudentAssignmentsAsync(0, null, null, null);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Null(assignments);
+        await _assignmentRepository.DidNotReceive()
+            .GetStudentAssignmentsAsync(Arg.Any<long>(), Arg.Any<string?>(), Arg.Any<long?>(), Arg.Any<StudentAssignmentStatus?>());
+    }
+
+    [Fact]
+    public async Task GetStudentAssignmentsAsync_ReturnsAssignments_WithAllStatuses()
+    {
+        var assignments = new List<StudentAssignmentListItemDTO>
+        {
+            new()
+            {
+                AssignmentId = 10,
+                AssignmentName = "Homework 1",
+                SubjectName = "Mathematics",
+                DeadlineUtc = DateTime.UtcNow.AddDays(5),
+                MaxGrade = 100m,
+                Status = StudentAssignmentStatus.ToDo,
+                SubmissionAttachments = null,
+                Grade = null,
+                Feedback = null
+            },
+            new()
+            {
+                AssignmentId = 11,
+                AssignmentName = "Lab Report",
+                SubjectName = "Physics",
+                DeadlineUtc = DateTime.UtcNow.AddDays(3),
+                MaxGrade = 50m,
+                Status = StudentAssignmentStatus.Submitted,
+                SubmissionAttachments = new List<AssignmentAttachmentResponseDTO>
+                {
+                    new()
+                    {
+                        FileId = 100,
+                        FileName = "lab_report.pdf",
+                        SizeInBytes = 102400,
+                        MimeType = "application/pdf",
+                        UploadedAtUtc = DateTime.UtcNow.AddHours(-2),
+                        WebViewLink = "https://drive.google.com/file/100"
+                    }
+                },
+                Grade = null,
+                Feedback = null
+            },
+            new()
+            {
+                AssignmentId = 12,
+                AssignmentName = "Final Project",
+                SubjectName = "Chemistry",
+                DeadlineUtc = DateTime.UtcNow.AddDays(10),
+                MaxGrade = 200m,
+                Status = StudentAssignmentStatus.Graded,
+                SubmissionAttachments = new List<AssignmentAttachmentResponseDTO>
+                {
+                    new()
+                    {
+                        FileId = 101,
+                        FileName = "project.zip",
+                        SizeInBytes = 512000,
+                        MimeType = "application/zip",
+                        UploadedAtUtc = DateTime.UtcNow.AddDays(-1),
+                        WebViewLink = "https://drive.google.com/file/101"
+                    }
+                },
+                Grade = 185.5m,
+                Feedback = "Excellent work!"
+            }
+        };
+
+        _assignmentRepository.GetStudentAssignmentsAsync(42, null, null, null)
+            .Returns(Task.FromResult<IReadOnlyList<StudentAssignmentListItemDTO>>(assignments));
+
+        var (result, returnedAssignments) = await _service.GetStudentAssignmentsAsync(42, null, null, null);
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(returnedAssignments);
+        Assert.Equal(3, returnedAssignments.Count);
+        
+        Assert.Equal(10L, returnedAssignments[0].AssignmentId);
+        Assert.Equal("Homework 1", returnedAssignments[0].AssignmentName);
+        Assert.Equal("Mathematics", returnedAssignments[0].SubjectName);
+        Assert.Equal(StudentAssignmentStatus.ToDo, returnedAssignments[0].Status);
+        Assert.Null(returnedAssignments[0].SubmissionAttachments);
+        Assert.Null(returnedAssignments[0].Grade);
+        Assert.Null(returnedAssignments[0].Feedback);
+
+        Assert.Equal(11L, returnedAssignments[1].AssignmentId);
+        Assert.Equal("Lab Report", returnedAssignments[1].AssignmentName);
+        Assert.Equal("Physics", returnedAssignments[1].SubjectName);
+        Assert.Equal(StudentAssignmentStatus.Submitted, returnedAssignments[1].Status);
+        Assert.NotNull(returnedAssignments[1].SubmissionAttachments);
+        Assert.Single(returnedAssignments[1].SubmissionAttachments!);
+        Assert.Equal("lab_report.pdf", returnedAssignments[1].SubmissionAttachments![0].FileName);
+        Assert.Null(returnedAssignments[1].Grade);
+        Assert.Null(returnedAssignments[1].Feedback);
+
+        Assert.Equal(12L, returnedAssignments[2].AssignmentId);
+        Assert.Equal("Final Project", returnedAssignments[2].AssignmentName);
+        Assert.Equal("Chemistry", returnedAssignments[2].SubjectName);
+        Assert.Equal(StudentAssignmentStatus.Graded, returnedAssignments[2].Status);
+        Assert.NotNull(returnedAssignments[2].SubmissionAttachments);
+        Assert.Single(returnedAssignments[2].SubmissionAttachments!);
+        Assert.Equal(185.5m, returnedAssignments[2].Grade);
+        Assert.Equal("Excellent work!", returnedAssignments[2].Feedback);
+
+        await _assignmentRepository.Received(1).GetStudentAssignmentsAsync(42, null, null, null);
+    }
+
+    [Fact]
+    public async Task GetStudentAssignmentsAsync_FiltersByAssignmentName()
+    {
+        var assignments = new List<StudentAssignmentListItemDTO>
+        {
+            new()
+            {
+                AssignmentId = 10,
+                AssignmentName = "Homework 1",
+                SubjectName = "Mathematics",
+                DeadlineUtc = DateTime.UtcNow.AddDays(5),
+                MaxGrade = 100m,
+                Status = StudentAssignmentStatus.ToDo
+            }
+        };
+
+        _assignmentRepository.GetStudentAssignmentsAsync(42, "Homework", null, null)
+            .Returns(Task.FromResult<IReadOnlyList<StudentAssignmentListItemDTO>>(assignments));
+
+        var (result, returnedAssignments) = await _service.GetStudentAssignmentsAsync(42, "Homework", null, null);
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(returnedAssignments);
+        Assert.Single(returnedAssignments);
+        Assert.Equal("Homework 1", returnedAssignments[0].AssignmentName);
+
+        await _assignmentRepository.Received(1).GetStudentAssignmentsAsync(42, "Homework", null, null);
+    }
+
+    [Fact]
+    public async Task GetStudentAssignmentsAsync_FiltersByEnrolledSubjectId()
+    {
+        var assignments = new List<StudentAssignmentListItemDTO>
+        {
+            new()
+            {
+                AssignmentId = 11,
+                AssignmentName = "Lab Report",
+                SubjectName = "Physics",
+                DeadlineUtc = DateTime.UtcNow.AddDays(3),
+                MaxGrade = 50m,
+                Status = StudentAssignmentStatus.Submitted
+            }
+        };
+
+        _assignmentRepository.GetStudentAssignmentsAsync(42, null, 5L, null)
+            .Returns(Task.FromResult<IReadOnlyList<StudentAssignmentListItemDTO>>(assignments));
+
+        var (result, returnedAssignments) = await _service.GetStudentAssignmentsAsync(42, null, 5L, null);
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(returnedAssignments);
+        Assert.Single(returnedAssignments);
+        Assert.Equal(11L, returnedAssignments[0].AssignmentId);
+
+        await _assignmentRepository.Received(1).GetStudentAssignmentsAsync(42, null, 5L, null);
+    }
+
+    [Theory]
+    [InlineData(StudentAssignmentStatus.ToDo)]
+    [InlineData(StudentAssignmentStatus.Submitted)]
+    [InlineData(StudentAssignmentStatus.Graded)]
+    public async Task GetStudentAssignmentsAsync_FiltersByStatus(StudentAssignmentStatus status)
+    {
+        var assignments = new List<StudentAssignmentListItemDTO>
+        {
+            new()
+            {
+                AssignmentId = 10,
+                AssignmentName = "Filtered Assignment",
+                SubjectName = "Mathematics",
+                DeadlineUtc = DateTime.UtcNow.AddDays(5),
+                MaxGrade = 100m,
+                Status = status
+            }
+        };
+
+        _assignmentRepository.GetStudentAssignmentsAsync(42, null, null, status)
+            .Returns(Task.FromResult<IReadOnlyList<StudentAssignmentListItemDTO>>(assignments));
+
+        var (result, returnedAssignments) = await _service.GetStudentAssignmentsAsync(42, null, null, status);
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(returnedAssignments);
+        Assert.Single(returnedAssignments);
+        Assert.Equal(status, returnedAssignments[0].Status);
+
+        await _assignmentRepository.Received(1).GetStudentAssignmentsAsync(42, null, null, status);
+    }
+
+    [Fact]
+    public async Task GetStudentAssignmentsAsync_ReturnsEmptyList_WhenNoAssignmentsMatch()
+    {
+        _assignmentRepository.GetStudentAssignmentsAsync(42, "Nonexistent", null, null)
+            .Returns(Task.FromResult<IReadOnlyList<StudentAssignmentListItemDTO>>(new List<StudentAssignmentListItemDTO>()));
+
+        var (result, returnedAssignments) = await _service.GetStudentAssignmentsAsync(42, "Nonexistent", null, null);
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(returnedAssignments);
+        Assert.Empty(returnedAssignments);
+    }
+
+    [Fact]
+    public async Task GetStudentAssignmentsAsync_PassesAllFiltersToRepository()
+    {
+        var assignments = new List<StudentAssignmentListItemDTO>();
+        _assignmentRepository.GetStudentAssignmentsAsync(42, "Lab", 5L, StudentAssignmentStatus.Submitted)
+            .Returns(Task.FromResult<IReadOnlyList<StudentAssignmentListItemDTO>>(assignments));
+
+        var (result, _) = await _service.GetStudentAssignmentsAsync(42, "Lab", 5L, StudentAssignmentStatus.Submitted);
+
+        Assert.True(result.Succeeded);
+        await _assignmentRepository.Received(1).GetStudentAssignmentsAsync(42, "Lab", 5L, StudentAssignmentStatus.Submitted);
+    }
+
+    [Fact]
     public async Task CreateAsync_ReturnsInvalidRequest_WhenNameIsEmpty()
     {
         var request = ValidRequest();

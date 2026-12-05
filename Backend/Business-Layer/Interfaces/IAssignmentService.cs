@@ -68,4 +68,11 @@ public interface IAssignmentService
         long assignmentId,
         long actorProfileId,
         CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, IReadOnlyList<StudentAssignmentListItemDTO>? Assignments)> GetStudentAssignmentsAsync(
+        long studentId,
+        string? assignmentName,
+        long? enrolledSubjectId,
+        StudentAssignmentStatus? status,
+        CancellationToken cancellationToken = default);
 }

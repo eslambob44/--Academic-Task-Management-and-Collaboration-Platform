@@ -43,4 +43,9 @@ public interface IAssignmentRepository
     Task<SubmissionAccessDTO?> GetSubmissionAccessAsync(long submissionId);
     Task<FileDownloadContextDTO?> GetSubmissionFileAsync(long submissionId, long fileId);
     Task<bool> IsAcceptedStudentAsync(long enrolledSubjectId, long studentId);
+    Task<IReadOnlyList<StudentAssignmentListItemDTO>> GetStudentAssignmentsAsync(
+        long studentId,
+        string? assignmentName,
+        long? enrolledSubjectId,
+        StudentAssignmentStatus? status);
 }
