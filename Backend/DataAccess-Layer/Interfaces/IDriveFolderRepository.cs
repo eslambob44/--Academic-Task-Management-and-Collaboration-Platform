@@ -10,4 +10,5 @@ public interface IDriveFolderRepository
     Task<bool> DeleteAsync(long id);
     Task<bool> DeleteByIdAsync(long id);
     Task<IReadOnlyList<DriveFolder>> GetUnusedOlderThanAsync(DateTime cutoffUtc);
+    Task<bool> UpdateAsync(DriveFolder folder);
 }

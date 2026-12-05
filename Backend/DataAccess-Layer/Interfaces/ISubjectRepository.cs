@@ -39,6 +39,13 @@ public interface ISubjectRepository
     Task<IReadOnlyList<AcceptedStudentResponseDTO>> GetAcceptedStudentsAsync(long subjectOwnerId, long doctorId);
     Task<IReadOnlyList<AcceptedStudentResponseDTO>> GetAllAcceptedStudentsAsync(long doctorId);
 
+    // Student enrolled subjects listing with filters.
+    Task<IReadOnlyList<StudentEnrolledSubjectResponseDTO>> GetEnrolledSubjectsForStudentAsync(
+        long studentId,
+        string? name,
+        long[]? departmentIds,
+        string? status);
+
     Task<bool> ExistsByNameAsync(string name, long[] departmentIds, long? excludeId = null);
     Task<SubjectResponseDTO> AddAsync(SubjectDto dto);
     Task<SubjectResponseDTO?> UpdateAsync(long id, SubjectDto dto);

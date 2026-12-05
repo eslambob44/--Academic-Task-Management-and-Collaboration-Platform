@@ -14,6 +14,7 @@ public class clsAssignmentService : IAssignmentService
 
     private readonly IAssignmentRepository _assignmentRepository;
     private readonly IDriveFolderRepository _driveFolderRepository;
+    private readonly IFileRecordRepository _fileRecordRepository;
     private readonly IDriveService _driveService;
     private readonly IBackgroundJobClient _backgroundJobClient;
     private readonly IAssignmentNotificationService _notificationService;
@@ -21,12 +22,14 @@ public class clsAssignmentService : IAssignmentService
     public clsAssignmentService(
         IAssignmentRepository assignmentRepository,
         IDriveFolderRepository driveFolderRepository,
+        IFileRecordRepository fileRecordRepository,
         IDriveService driveService,
         IBackgroundJobClient backgroundJobClient,
         IAssignmentNotificationService notificationService)
     {
         _assignmentRepository = assignmentRepository;
         _driveFolderRepository = driveFolderRepository;
+        _fileRecordRepository = fileRecordRepository;
         _driveService = driveService;
         _backgroundJobClient = backgroundJobClient;
         _notificationService = notificationService;
@@ -282,6 +285,54 @@ public class clsAssignmentService : IAssignmentService
             ? OperationResult.Success()
             : OperationResult.Failed("AssignmentNotFound", "The assignment could not be found.");
     }
+
+    public async Task<(OperationResult Result, IReadOnlyList<StudentAssignmentListItemDTO>? Assignments)> GetStudentAssignmentsAsync(
+        long studentId,
+        string? assignmentName,
+        long? enrolledSubjectId,
+        StudentAssignmentStatus? status,
+        CancellationToken cancellationToken = default)
+    {
+        if (studentId <= 0)
+        {
+            return FailureStudentAssignments("InvalidRequest", "A valid student ID is required.");
+        }
+
+        var assignments = await _assignmentRepository.GetStudentAssignmentsAsync(
+            studentId, assignmentName, enrolledSubjectId, status);
+
+        return (OperationResult.Success(), assignments);
+    }
+
+    private static (OperationResult Result, IReadOnlyList<StudentAssignmentListItemDTO>? Assignments) FailureStudentAssignments(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+
+    public async Task<(OperationResult Result, StudentAssignmentInfoDTO? Assignment)> GetStudentAssignmentInfoAsync(
+        long assignmentId,
+        long studentId,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || studentId <= 0)
+        {
+            return FailureStudentAssignmentInfo("InvalidRequest", "A valid assignment and student ID are required.");
+        }
+
+        var assignment = await _assignmentRepository.GetStudentAssignmentInfoAsync(assignmentId, studentId);
+
+        if (assignment is null)
+        {
+            return FailureStudentAssignmentInfo("AssignmentNotFound", "The assignment could not be found or you are not enrolled in this subject.");
+        }
+
+        return (OperationResult.Success(), assignment);
+    }
+
+    private static (OperationResult Result, StudentAssignmentInfoDTO? Assignment) FailureStudentAssignmentInfo(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
 
     private void EnqueueNewAssignmentEmails(long assignmentId)
     {
@@ -645,6 +696,314 @@ public class clsAssignmentService : IAssignmentService
         (OperationResult.Failed(errorCode, description), null);
 
     private static (OperationResult Result, AssignmentSubmissionDetailDTO? Submission) FailureSubmission(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+
+    public async Task<(OperationResult Result, StudentSubmitAssignmentResponseDTO? Submission)> SubmitAssignmentAsync(
+        long assignmentId,
+        long studentId,
+        StudentSubmitAssignmentRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || studentId <= 0)
+        {
+            return FailureSubmit("InvalidRequest", "A valid assignment and student ID are required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.UploadId))
+        {
+            return FailureSubmit("InvalidRequest", "A valid upload ID is required.");
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(assignmentId);
+        if (assignment is null)
+        {
+            return FailureSubmit("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (assignment.IsDeleted)
+        {
+            return FailureSubmit("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (!await _assignmentRepository.IsAcceptedStudentAsync(assignment.SubjectOwnerId, studentId))
+        {
+            return FailureSubmit("NotAllowed", "You are not enrolled in this subject.");
+        }
+
+        if (DateTime.UtcNow >= assignment.DeadlineUtc)
+        {
+            return FailureSubmit("DeadlinePassed", "The submission deadline has passed.");
+        }
+
+        var existingSubmission = await _assignmentRepository.GetStudentSubmissionAsync(assignmentId, studentId);
+        if (existingSubmission is not null)
+        {
+            return FailureSubmit("AlreadySubmitted", "You have already submitted this assignment. Use edit submission to modify your files.");
+        }
+
+        var uploadFolder = await _driveFolderRepository.GetByUploadIdAsync(request.UploadId.Trim());
+        if (uploadFolder is null || uploadFolder.EnrolledSubjectId != assignment.SubjectOwnerId)
+        {
+            return FailureSubmit("UploadNotFound", "The upload session could not be found or does not belong to this subject.");
+        }
+
+        if (uploadFolder.Purpose != FolderPurpose.AssignmentAttachment)
+        {
+            return FailureSubmit("InvalidRequest", "This upload is not for assignment submissions.");
+        }
+
+        if (uploadFolder.IsUsed)
+        {
+            return FailureSubmit("UploadAlreadyUsed", "This upload has already been used for another submission.");
+        }
+
+        var subjectName = await _assignmentRepository.GetSubjectNameAsync(assignment.SubjectOwnerId);
+        if (subjectName is null)
+        {
+            return FailureSubmit("SubjectNotFound", "The subject could not be found.");
+        }
+
+        var studentCardId = await _assignmentRepository.GetStudentCardIdAsync(studentId);
+        if (string.IsNullOrWhiteSpace(studentCardId))
+        {
+            return FailureSubmit("NotAllowed", "Student profile not found.");
+        }
+
+        // The upload folder is already under submissions/pending-{uploadId}
+        // Just rename it from "pending-{uploadId}" to "{uploadId}"
+        var newFolderName = request.UploadId.Trim();
+        var uploadFolderDriveId = uploadFolder.DriveFolderId;
+
+        bool renamed;
+        try
+        {
+            renamed = await _driveService.RenameAsync(uploadFolderDriveId, newFolderName, cancellationToken);
+        }
+        catch (Exception)
+        {
+            return FailureSubmit("UploadFailed", "The submission folder could not be renamed.");
+        }
+
+        if (!renamed)
+        {
+            return FailureSubmit("UploadFailed", "The submission folder could not be renamed.");
+        }
+
+        // Update the upload folder record to reflect the new name and mark as used
+        uploadFolder.Name = newFolderName;
+        uploadFolder.IsUsed = true;
+        uploadFolder.Purpose = FolderPurpose.AssignmentSubmission;
+
+        await _driveFolderRepository.UpdateAsync(uploadFolder);
+
+        var submission = new AssignmentSubmission
+        {
+            AssignmentId = assignmentId,
+            StudentId = studentId,
+            FolderId = uploadFolder.DriveFolderId,
+            SubmittedAtUtc = DateTime.UtcNow
+        };
+
+        try
+        {
+            await _assignmentRepository.CreateSubmissionAsync(submission);
+        }
+        catch (Exception)
+        {
+            return FailureSubmit("UploadFailed", "The submission could not be created.");
+        }
+
+        // Files are already in the correct folder (they move with the folder), just mark them as used
+        var filesToMove = await _fileRecordRepository.GetByFolderAsync(uploadFolder.Id);
+        if (filesToMove.Count == 0)
+        {
+            return FailureSubmit("InvalidRequest", "No files found in the upload session.");
+        }
+
+        foreach (var file in filesToMove)
+        {
+            file.Used = true;
+        }
+
+        await _fileRecordRepository.UpdateRangeAsync(filesToMove);
+
+        var submissionFiles = await _assignmentRepository.GetSubmissionFilesAsync(submission.Id);
+        var responseFiles = submissionFiles.Select(f => new AssignmentAttachmentResponseDTO
+        {
+            FileId = f.Id,
+            FileName = f.FileName,
+            SizeInBytes = f.SizeInBytes,
+            MimeType = f.MimeType,
+            UploadedAtUtc = f.UploadedAtUtc,
+            WebViewLink = f.WebViewLink
+        }).ToList();
+
+        return (OperationResult.Success(), new StudentSubmitAssignmentResponseDTO
+        {
+            SubmissionId = submission.Id,
+            AssignmentId = assignmentId,
+            SubmittedAtUtc = submission.SubmittedAtUtc,
+            Status = StudentAssignmentStatus.Submitted,
+            Files = responseFiles
+        });
+    }
+
+    public async Task<(OperationResult Result, StudentSubmitAssignmentResponseDTO? Submission)> EditSubmissionAsync(
+        long assignmentId,
+        long studentId,
+        StudentEditSubmissionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || studentId <= 0)
+        {
+            return FailureSubmit("InvalidRequest", "A valid assignment and student ID are required.");
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(assignmentId);
+        if (assignment is null)
+        {
+            return FailureSubmit("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (assignment.IsDeleted)
+        {
+            return FailureSubmit("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (!await _assignmentRepository.IsAcceptedStudentAsync(assignment.SubjectOwnerId, studentId))
+        {
+            return FailureSubmit("NotAllowed", "You are not enrolled in this subject.");
+        }
+
+        if (DateTime.UtcNow >= assignment.DeadlineUtc)
+        {
+            return FailureSubmit("DeadlinePassed", "The submission deadline has passed.");
+        }
+
+        var existingSubmission = await _assignmentRepository.GetStudentSubmissionAsync(assignmentId, studentId);
+        if (existingSubmission is null)
+        {
+            return FailureSubmit("SubmissionNotFound", "No submission found for this assignment. Please submit first.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.UploadId) && (request.FileIdsToRemove is null || request.FileIdsToRemove.Count == 0))
+        {
+            return FailureSubmit("InvalidRequest", "Either uploadId or fileIdsToRemove must be provided.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.UploadId))
+        {
+            var uploadFolder = await _driveFolderRepository.GetByUploadIdAsync(request.UploadId.Trim());
+            if (uploadFolder is null || uploadFolder.EnrolledSubjectId != assignment.SubjectOwnerId)
+            {
+                return FailureSubmit("UploadNotFound", "The upload session could not be found or does not belong to this subject.");
+            }
+
+            if (uploadFolder.Purpose != FolderPurpose.AssignmentAttachment)
+            {
+                return FailureSubmit("InvalidRequest", "This upload is not for assignment submissions.");
+            }
+
+            if (uploadFolder.IsUsed)
+            {
+                return FailureSubmit("UploadAlreadyUsed", "This upload has already been used for another submission.");
+            }
+
+            var submissionFolder = await _assignmentRepository.GetSubmissionFolderAsync(assignmentId, studentId);
+            if (submissionFolder is null)
+            {
+                var subjectName = await _assignmentRepository.GetSubjectNameAsync(assignment.SubjectOwnerId);
+                if (subjectName is null)
+                {
+                    return FailureSubmit("SubjectNotFound", "The subject could not be found.");
+                }
+
+                var studentCardId = await _assignmentRepository.GetStudentCardIdAsync(studentId);
+                if (string.IsNullOrWhiteSpace(studentCardId))
+                {
+                    return FailureSubmit("NotAllowed", "Student profile not found.");
+                }
+
+                // The upload folder is already under submissions/pending-{uploadId}
+                // Just rename it from "pending-{uploadId}" to "{uploadId}"
+                var newFolderName = request.UploadId.Trim();
+                var uploadFolderDriveId = uploadFolder.DriveFolderId;
+
+                bool renamed;
+                try
+                {
+                    renamed = await _driveService.RenameAsync(uploadFolderDriveId, newFolderName, cancellationToken);
+                }
+                catch (Exception)
+                {
+                    return FailureSubmit("UploadFailed", "The submission folder could not be renamed.");
+                }
+
+                if (!renamed)
+                {
+                    return FailureSubmit("UploadFailed", "The submission folder could not be renamed.");
+                }
+
+                // Update the upload folder record to reflect the new name and mark as used
+                uploadFolder.Name = newFolderName;
+                uploadFolder.IsUsed = true;
+                uploadFolder.Purpose = FolderPurpose.AssignmentSubmission;
+
+                await _driveFolderRepository.UpdateAsync(uploadFolder);
+
+                // Update the submission's folder reference
+                await _assignmentRepository.UpdateSubmissionFolderAsync(existingSubmission.Id, uploadFolder.DriveFolderId);
+
+                submissionFolder = uploadFolder;
+            }
+
+            var filesToMove = await _fileRecordRepository.GetByFolderAsync(uploadFolder.Id);
+            if (filesToMove.Count > 0)
+            {
+                // Files move with the folder in Google Drive, just mark them as used
+                foreach (var file in filesToMove)
+                {
+                    file.Used = true;
+                }
+
+                await _fileRecordRepository.UpdateRangeAsync(filesToMove);
+            }
+
+            uploadFolder.IsUsed = true;
+            await _driveFolderRepository.UpdateAsync(uploadFolder);
+        }
+
+        if (request.FileIdsToRemove != null && request.FileIdsToRemove.Count > 0)
+        {
+            await _assignmentRepository.DeleteSubmissionFilesAsync(existingSubmission.Id, request.FileIdsToRemove);
+        }
+
+        await _assignmentRepository.UpdateSubmissionTimestampAsync(existingSubmission.Id);
+
+        var submissionFiles = await _assignmentRepository.GetSubmissionFilesAsync(existingSubmission.Id);
+        var responseFiles = submissionFiles.Select(f => new AssignmentAttachmentResponseDTO
+        {
+            FileId = f.Id,
+            FileName = f.FileName,
+            SizeInBytes = f.SizeInBytes,
+            MimeType = f.MimeType,
+            UploadedAtUtc = f.UploadedAtUtc,
+            WebViewLink = f.WebViewLink
+        }).ToList();
+
+        return (OperationResult.Success(), new StudentSubmitAssignmentResponseDTO
+        {
+            SubmissionId = existingSubmission.Id,
+            AssignmentId = assignmentId,
+            SubmittedAtUtc = existingSubmission.SubmittedAtUtc,
+            Status = StudentAssignmentStatus.Submitted,
+            Files = responseFiles
+        });
+    }
+
+    private static (OperationResult Result, StudentSubmitAssignmentResponseDTO? Submission) FailureSubmit(
         string errorCode,
         string description) =>
         (OperationResult.Failed(errorCode, description), null);

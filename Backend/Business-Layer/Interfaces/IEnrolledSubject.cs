@@ -68,4 +68,11 @@ public interface IEnrolledSubject
 
     Task<(OperationResult Result, IReadOnlyList<AcceptedStudentResponseDTO> Students)> GetAllAcceptedStudentsAsync(
         long doctorId);
+
+    // Student enrolled subjects listing with filters.
+    Task<(OperationResult Result, IReadOnlyList<StudentEnrolledSubjectResponseDTO> Subjects)> GetEnrolledSubjectsForStudentAsync(
+        long studentId,
+        string? name,
+        long[]? departmentIds,
+        string? status);
 }

@@ -551,6 +551,350 @@ public class clsAssignmentRepository : IAssignmentRepository
                            x.StudentId == studentId &&
                            x.IsAccepted);
 
+    public async Task<IReadOnlyList<StudentAssignmentListItemDTO>> GetStudentAssignmentsAsync(
+        long studentId,
+        string? assignmentName,
+        long? enrolledSubjectId,
+        StudentAssignmentStatus? status)
+    {
+        var query = from enrollment in _context.StudentSubjectEnrollments
+                    join assignment in _context.Assignments
+                        on enrollment.SubjectOwnerId equals assignment.SubjectOwnerId
+                    join subject in _context.Subjects
+                        on assignment.EnrolledSubject!.SubjectId equals subject.Id
+                    join enrolledSubject in _context.EnrolledSubjects
+                        on assignment.SubjectOwnerId equals enrolledSubject.Id
+                    where enrollment.StudentId == studentId &&
+                          enrollment.IsAccepted &&
+                          !assignment.IsDeleted &&
+                          !subject.IsDeleted &&
+                          !enrolledSubject.Subject!.IsDeleted
+                    select new
+                    {
+                        Assignment = assignment,
+                        EnrolledSubject = enrolledSubject,
+                        Subject = subject
+                    };
+
+        if (!string.IsNullOrWhiteSpace(assignmentName))
+        {
+            var nameFilter = assignmentName.Trim();
+            query = query.Where(x => x.Assignment.Name.Contains(nameFilter));
+        }
+
+        if (enrolledSubjectId.HasValue)
+        {
+            query = query.Where(x => x.EnrolledSubject.Id == enrolledSubjectId.Value);
+        }
+
+        var results = await query
+            .OrderByDescending(x => x.Assignment.DeadlineUtc)
+            .ThenByDescending(x => x.Assignment.Id)
+            .ToListAsync();
+
+        var assignmentIds = results.Select(x => x.Assignment.Id).ToList();
+        
+        var submissions = await _context.AssignmentSubmissions
+            .Where(s => assignmentIds.Contains(s.AssignmentId) && s.StudentId == studentId)
+            .ToDictionaryAsync(s => s.AssignmentId);
+
+        var dtos = new List<StudentAssignmentListItemDTO>();
+        foreach (var item in results)
+        {
+            var submission = submissions.TryGetValue(item.Assignment.Id, out var sub) ? sub : null;
+            
+            StudentAssignmentStatus itemStatus;
+            if (submission == null)
+            {
+                itemStatus = StudentAssignmentStatus.ToDo;
+            }
+            else if (submission.Grade.HasValue)
+            {
+                itemStatus = StudentAssignmentStatus.Graded;
+            }
+            else
+            {
+                itemStatus = StudentAssignmentStatus.Submitted;
+            }
+
+            if (status.HasValue && itemStatus != status.Value)
+            {
+                continue;
+            }
+
+            var dto = new StudentAssignmentListItemDTO
+            {
+                AssignmentId = item.Assignment.Id,
+                AssignmentName = item.Assignment.Name,
+                SubjectName = item.Subject.Name,
+                DeadlineUtc = item.Assignment.DeadlineUtc,
+                MaxGrade = item.Assignment.MaxGrade,
+                Status = itemStatus,
+                Grade = submission?.Grade,
+                Feedback = submission?.Feedback
+            };
+
+            if (submission != null && !string.IsNullOrEmpty(submission.FolderId))
+            {
+                dto.SubmissionAttachments = await _context.FileRecords
+                    .Where(f => f.DriveFolder!.DriveFolderId == submission.FolderId)
+                    .OrderBy(f => f.Id)
+                    .Select(f => new AssignmentAttachmentResponseDTO
+                    {
+                        FileId = f.Id,
+                        FileName = f.FileName,
+                        SizeInBytes = f.SizeInBytes,
+                        MimeType = f.MimeType,
+                        UploadedAtUtc = f.UploadedAtUtc,
+                        WebViewLink = f.WebViewLink
+                    })
+                    .ToListAsync();
+            }
+
+            dtos.Add(dto);
+        }
+
+        return dtos;
+    }
+
+    public async Task<StudentAssignmentInfoDTO?> GetStudentAssignmentInfoAsync(long assignmentId, long studentId)
+    {
+        var assignment = await _context.Assignments
+            .Where(x => x.Id == assignmentId && !x.IsDeleted)
+            .Include(x => x.AddedDoctor).ThenInclude(d => d.User)
+            .Include(x => x.AddedLeader).ThenInclude(l => l.User)
+            .Select(x => new
+            {
+                Assignment = x,
+                Subject = x.EnrolledSubject!.Subject,
+                AddedDoctor = x.AddedDoctor != null ? new { x.AddedDoctor.Id, x.AddedDoctor.User } : null,
+                AddedLeader = x.AddedLeader != null ? new { x.AddedLeader.Id, x.AddedLeader.User } : null,
+                DriveFolderId = x.DriveFolderId
+            })
+            .FirstOrDefaultAsync();
+
+        if (assignment is null)
+        {
+            return null;
+        }
+
+        var isAccepted = await _context.StudentSubjectEnrollments
+            .AnyAsync(x => x.SubjectOwnerId == assignment.Assignment.SubjectOwnerId &&
+                           x.StudentId == studentId &&
+                           x.IsAccepted);
+
+        if (!isAccepted)
+        {
+            return null;
+        }
+
+        string createdBy = string.Empty;
+        if (assignment.AddedDoctor != null && assignment.AddedDoctor.User != null)
+        {
+            createdBy = assignment.AddedDoctor.User.UserName ?? string.Empty;
+        }
+        else if (assignment.AddedLeader != null && assignment.AddedLeader.User != null)
+        {
+            createdBy = assignment.AddedLeader.User.UserName ?? string.Empty;
+        }
+
+        var dto = new StudentAssignmentInfoDTO
+        {
+            AssignmentId = assignment.Assignment.Id,
+            AssignmentName = assignment.Assignment.Name,
+            SubjectName = assignment.Subject!.Name,
+            CreatedBy = createdBy,
+            Description = assignment.Assignment.Description,
+            SubmissionType = assignment.Assignment.SubmissionType,
+            MaxGrade = assignment.Assignment.MaxGrade,
+            DeadlineUtc = assignment.Assignment.DeadlineUtc
+        };
+
+        if (assignment.DriveFolderId.HasValue)
+        {
+            dto.Attachments = await _context.FileRecords
+                .Where(f => f.DriveFolderId == assignment.DriveFolderId.Value)
+                .OrderBy(f => f.Id)
+                .Select(f => new AssignmentAttachmentResponseDTO
+                {
+                    FileId = f.Id,
+                    FileName = f.FileName,
+                    SizeInBytes = f.SizeInBytes,
+                    MimeType = f.MimeType,
+                    UploadedAtUtc = f.UploadedAtUtc,
+                    WebViewLink = f.WebViewLink
+                })
+                .ToListAsync();
+        }
+
+        return dto;
+    }
+
+    public async Task<AssignmentSubmission?> GetStudentSubmissionAsync(long assignmentId, long studentId)
+    {
+        return await _context.AssignmentSubmissions
+            .Where(x => x.AssignmentId == assignmentId && x.StudentId == studentId)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<DriveFolder?> GetSubmissionFolderAsync(long assignmentId, long studentId)
+    {
+        var submission = await GetStudentSubmissionAsync(assignmentId, studentId);
+        if (submission is null)
+        {
+            return null;
+        }
+
+        return await _context.DriveFolders
+            .Where(x => x.DriveFolderId == submission.FolderId)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<DriveFolder> CreateSubmissionFolderAsync(long assignmentId, long studentId, string uploadId, string driveFolderId)
+    {
+        var assignment = await _context.Assignments
+            .Where(x => x.Id == assignmentId)
+            .Select(x => new { x.SubjectOwnerId, x.Name, x.EnrolledSubject })
+            .FirstOrDefaultAsync();
+
+        if (assignment is null)
+        {
+            throw new InvalidOperationException("Assignment not found");
+        }
+
+        var student = await _context.Students
+            .Where(x => x.Id == studentId)
+            .Select(x => new { x.StudentCardId, x.UserId })
+            .FirstOrDefaultAsync();
+
+        if (student is null)
+        {
+            throw new InvalidOperationException("Student not found");
+        }
+
+        var driveFolder = new DriveFolder
+        {
+            UploadId = uploadId,
+            DriveFolderId = driveFolderId,
+            EnrolledSubjectId = assignment.SubjectOwnerId,
+            Purpose = FolderPurpose.AssignmentSubmission,
+            Name = student.StudentCardId,
+            IsUsed = true,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        _context.DriveFolders.Add(driveFolder);
+        await _context.SaveChangesAsync();
+
+        return driveFolder;
+    }
+
+    public async Task<AssignmentSubmission> CreateSubmissionAsync(AssignmentSubmission submission)
+    {
+        _context.AssignmentSubmissions.Add(submission);
+        await _context.SaveChangesAsync();
+        return submission;
+    }
+
+    public async Task<bool> UpdateSubmissionFolderAsync(long submissionId, string newFolderId)
+    {
+        var submission = await _context.AssignmentSubmissions
+            .Where(x => x.Id == submissionId)
+            .FirstOrDefaultAsync();
+
+        if (submission is null)
+        {
+            return false;
+        }
+
+        submission.FolderId = newFolderId;
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteSubmissionFilesAsync(long submissionId, List<long> fileIds)
+    {
+        var submission = await _context.AssignmentSubmissions
+            .Where(x => x.Id == submissionId)
+            .FirstOrDefaultAsync();
+
+        if (submission is null)
+        {
+            return false;
+        }
+
+        var folder = await _context.DriveFolders
+            .Where(x => x.DriveFolderId == submission.FolderId)
+            .FirstOrDefaultAsync();
+
+        if (folder is null)
+        {
+            return false;
+        }
+
+        var files = await _context.FileRecords
+            .Where(x => x.DriveFolderId == folder.Id && fileIds.Contains(x.Id))
+            .ToListAsync();
+
+        foreach (var file in files)
+        {
+            _context.FileRecords.Remove(file);
+        }
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<IReadOnlyList<FileRecord>> GetSubmissionFilesAsync(long submissionId)
+    {
+        var submission = await _context.AssignmentSubmissions
+            .Where(x => x.Id == submissionId)
+            .FirstOrDefaultAsync();
+
+        if (submission is null)
+        {
+            return Array.Empty<FileRecord>();
+        }
+
+        var folder = await _context.DriveFolders
+            .Where(x => x.DriveFolderId == submission.FolderId)
+            .FirstOrDefaultAsync();
+
+        if (folder is null)
+        {
+            return Array.Empty<FileRecord>();
+        }
+
+        return await _context.FileRecords
+            .Where(x => x.DriveFolderId == folder.Id)
+            .OrderBy(x => x.Id)
+            .ToListAsync();
+    }
+
+    public async Task<bool> UpdateSubmissionTimestampAsync(long submissionId)
+    {
+        var submission = await _context.AssignmentSubmissions
+            .Where(x => x.Id == submissionId)
+            .FirstOrDefaultAsync();
+
+        if (submission is null)
+        {
+            return false;
+        }
+
+        submission.SubmittedAtUtc = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<string?> GetStudentCardIdAsync(long studentId)
+    {
+        return await _context.Students
+            .Where(x => x.Id == studentId)
+            .Select(x => x.StudentCardId)
+            .FirstOrDefaultAsync();
+    }
+
     private async Task<AssignmentResponseDTO> BuildResponseAsync(Assignment assignment)
     {
         string? driveFolderId = null;

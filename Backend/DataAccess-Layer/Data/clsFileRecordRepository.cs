@@ -27,6 +27,12 @@ public class clsFileRecordRepository : IFileRecordRepository
     public Task<FileRecord?> GetByIdAsync(long id) =>
         _context.FileRecords.FirstOrDefaultAsync(x => x.Id == id);
 
+    public async Task<IReadOnlyList<FileRecord>> GetByFolderAsync(long driveFolderId) =>
+        await _context.FileRecords
+            .Where(x => x.DriveFolderId == driveFolderId)
+            .OrderBy(x => x.Id)
+            .ToListAsync();
+
     public async Task<IReadOnlyList<FileRecord>> GetUnusedOlderThanAsync(DateTime cutoffUtc) =>
         await _context.FileRecords
             .Where(x => !x.Used && x.UploadedAtUtc < cutoffUtc)
@@ -42,4 +48,10 @@ public class clsFileRecordRepository : IFileRecordRepository
         await _context.FileRecords
             .Where(x => x.Id == id)
             .ExecuteDeleteAsync() > 0;
+
+    public async Task UpdateRangeAsync(IReadOnlyList<FileRecord> files)
+    {
+        _context.FileRecords.UpdateRange(files);
+        await _context.SaveChangesAsync();
+    }
 }
