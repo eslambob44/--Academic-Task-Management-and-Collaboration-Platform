@@ -670,7 +670,7 @@ public class clsSubjectRepository : ISubjectRepository
 
         var enrollment = await _context.StudentSubjectEnrollments
             .Include(x => x.EnrolledSubject)
-            .Include(x => x.Student)
+            .Include(x => x.Student).ThenInclude(x=>x.User)
             .FirstOrDefaultAsync(x => x.Id == enrollmentId);
 
         if (enrollment is null || enrollment.IsAccepted)
