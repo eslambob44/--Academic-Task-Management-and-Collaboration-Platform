@@ -1,0 +1,363 @@
+/* Shared add/edit assignment modal.
+   Figma: 05 · Assignments — "Add assignment" (1525:19248) and
+   "Edit assignment" (1525:19424): 560px wide, radius 16, 24px padding. */
+
+#assignmentModalRoot[hidden] {
+  display: none !important;
+}
+
+.assignment-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-16);
+  overflow-y: auto;
+  background-color: var(--modal-backdrop);
+}
+
+.assignment-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 32px);
+  padding: var(--space-24);
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-16);
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-overlay);
+  font-family: "Inter", "Roboto", sans-serif;
+}
+
+.assignment-modal-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.assignment-modal-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+  letter-spacing: -0.045px;
+}
+
+.assignment-modal-subject {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.assignment-modal-error {
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--error-bg);
+  border-radius: var(--radius-8);
+  background-color: var(--error-bg);
+  color: var(--error-text);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.assignment-modal-error[hidden] {
+  display: none !important;
+}
+
+.assignment-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.assignment-modal-label {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.assignment-modal-input,
+.assignment-modal-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px var(--space-12);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-8);
+  background-color: var(--surface-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.assignment-modal-textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.assignment-modal-input::placeholder,
+.assignment-modal-textarea::placeholder {
+  color: var(--text-tertiary);
+}
+
+.assignment-modal-input:focus,
+.assignment-modal-textarea:focus,
+.assignment-modal-dropzone:focus-visible,
+.assignment-modal-chip:focus-visible,
+.assignment-modal-button:focus-visible,
+.assignment-modal-link:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+}
+
+.assignment-modal-input--readonly {
+  border-color: var(--border-subtle);
+  background-color: var(--surface-secondary);
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.assignment-modal-input[aria-invalid="true"] {
+  border-color: var(--status-error);
+}
+
+.assignment-modal-field-error {
+  margin: 0;
+  color: var(--status-error);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.assignment-modal-field-error[hidden] {
+  display: none !important;
+}
+
+.assignment-modal-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 88px;
+  padding: var(--space-16);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-12);
+  background-color: var(--surface-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.assignment-modal-dropzone:hover {
+  border-color: var(--interactive-primary);
+}
+
+.assignment-modal-dropzone-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.assignment-modal-dropzone-icon--light {
+  display: block;
+}
+
+.assignment-modal-dropzone-icon--dark,
+.dark .assignment-modal-dropzone-icon--light {
+  display: none;
+}
+
+.dark .assignment-modal-dropzone-icon--dark {
+  display: block;
+}
+
+.assignment-modal-dropzone-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.assignment-modal-dropzone-hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.assignment-modal-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.assignment-modal-files:empty {
+  display: none;
+}
+
+.assignment-modal-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-12);
+  background-color: var(--surface-primary);
+}
+
+.assignment-modal-file-chip {
+  flex: 0 0 auto;
+  padding: 3px var(--space-8);
+  border-radius: 6px;
+  background-color: var(--surface-secondary);
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 18px;
+  text-transform: uppercase;
+}
+
+.assignment-modal-file-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.assignment-modal-file-name {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assignment-modal-file-meta {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.assignment-modal-file-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.assignment-modal-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--interactive-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.assignment-modal-link--danger {
+  color: var(--status-error);
+}
+
+.assignment-modal-chips {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.assignment-modal-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-20);
+  background-color: var(--surface-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.assignment-modal-chip[aria-pressed="true"] {
+  border-color: var(--text-primary);
+  background-color: var(--text-primary);
+  color: var(--surface-primary);
+}
+
+.assignment-modal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-16);
+}
+
+.assignment-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-12);
+  padding-top: var(--space-8);
+}
+
+.assignment-modal-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  height: 36px;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-8);
+  background-color: var(--surface-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.assignment-modal-button--primary {
+  border-color: var(--interactive-primary);
+  background-color: var(--interactive-primary);
+  color: var(--interactive-on-primary);
+}
+
+.assignment-modal-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .assignment-modal-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assignment-modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .assignment-modal-button {
+    width: 100%;
+  }
+}

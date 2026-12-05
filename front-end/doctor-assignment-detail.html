@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Assignment | UniTask Doctor</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/doctor.css" />
+    <link rel="stylesheet" href="./css/assignment-modal.css" />
+    <link rel="stylesheet" href="./css/assignment-success.css" />
+    <link rel="stylesheet" href="./css/confirm-modal.css" />
+    <link rel="stylesheet" href="./css/file-viewer-modal.css" />
+    <link rel="stylesheet" href="./css/doctor-assignment-detail.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/doctor-api.js"></script>
+    <script src="./js/confirm-modal.js"></script>
+    <script src="./js/file-viewer-modal.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="doctor">
+    <div id="doctorSidebar" data-active="assignments"></div>
+
+    <main class="doctor-assignment-detail-page">
+      <p class="doctor-assignment-detail-breadcrumb">Doctor / Assignments / <span id="breadcrumbSubject"></span> / <span id="breadcrumbAssignment"></span></p>
+
+      <a href="#" class="doctor-assignment-detail-back-link" id="backLink">‹ Back</a>
+
+      <div class="doctor-assignment-detail-content">
+        <header class="doctor-assignment-detail-header" id="detailHeader">
+          <div class="doctor-assignment-detail-header-left">
+            <h1 class="doctor-assignment-detail-title" id="assignmentTitle"></h1>
+            <div class="doctor-assignment-detail-meta" id="assignmentMeta"></div>
+          </div>
+          <button class="doctor-assignment-detail-edit-button" id="editButton" type="button">Edit assignment</button>
+        </header>
+
+        <section class="doctor-assignment-detail-cards" id="detailCards" aria-label="Assignment details">
+          <article class="doctor-assignment-detail-description-card">
+            <p class="doctor-assignment-detail-card-label">DESCRIPTION</p>
+            <div class="doctor-assignment-detail-description" id="descriptionContent"></div>
+            <div class="doctor-assignment-detail-attachments" id="attachmentsArea" hidden></div>
+          </article>
+
+          <aside class="doctor-assignment-detail-submissions-card">
+            <p class="doctor-assignment-detail-card-label">SUBMISSIONS</p>
+            <div class="doctor-assignment-detail-progress" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Submission progress">
+              <div class="doctor-assignment-detail-progress-fill" id="progressFill"></div>
+            </div>
+            <div class="doctor-assignment-detail-counter-list">
+              <div class="doctor-assignment-detail-counter-row">
+                <span class="doctor-assignment-detail-counter-label">Submitted</span>
+                <span class="doctor-assignment-detail-counter-value" id="submittedValue">0 of 0</span>
+              </div>
+              <div class="doctor-assignment-detail-counter-row">
+                <span class="doctor-assignment-detail-counter-label">Not submitted</span>
+                <span class="doctor-assignment-detail-counter-value" id="notSubmittedValue">0</span>
+              </div>
+              <div class="doctor-assignment-detail-counter-row">
+                <span class="doctor-assignment-detail-counter-label">Graded</span>
+                <span class="doctor-assignment-detail-counter-value" id="gradedValue">0</span>
+              </div>
+              <div class="doctor-assignment-detail-counter-row">
+                <span class="doctor-assignment-detail-counter-label">To grade</span>
+                <span class="doctor-assignment-detail-counter-value" id="toGradeValue">0</span>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <div class="doctor-assignment-detail-toolbar" id="submissionToolbar" aria-label="Submission filters">
+          <div class="doctor-assignment-detail-tabs" id="submissionTabs"></div>
+          <label class="doctor-assignment-detail-search" for="submissionSearch">
+            <span class="visually-hidden">Search students</span>
+            <img class="doctor-assignment-detail-search-icon doctor-assignment-detail-search-icon--light" src="./Images/doctor/subjects-search-light.svg" alt="" width="20" height="20" />
+            <img class="doctor-assignment-detail-search-icon doctor-assignment-detail-search-icon--dark" src="./Images/doctor/subjects-search-dark.svg" alt="" width="20" height="20" />
+            <input id="submissionSearch" type="search" placeholder="Search students" autocomplete="off" />
+          </label>
+        </div>
+
+        <p class="doctor-assignment-detail-notice" id="tableNotice" role="alert" hidden></p>
+
+        <div class="doctor-assignment-detail-table-scroll" id="tableScroll">
+          <table class="doctor-assignment-detail-table" aria-label="Student submissions">
+            <thead>
+              <tr class="doctor-assignment-detail-table-head">
+                <th scope="col" class="doctor-assignment-detail-table-heading">STUDENT</th>
+                <th scope="col" class="doctor-assignment-detail-table-heading">STUDENT ID</th>
+                <th scope="col" class="doctor-assignment-detail-table-heading">SUBMITTED</th>
+                <th scope="col" class="doctor-assignment-detail-table-heading">GRADE</th>
+                <th scope="col" class="doctor-assignment-detail-table-heading">GRADING</th>
+                <th scope="col" class="doctor-assignment-detail-table-heading"></th>
+              </tr>
+            </thead>
+            <tbody class="doctor-assignment-detail-table-body" id="tableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="doctor-assignment-detail-empty" id="submissionsEmpty" hidden>
+          <div class="doctor-assignment-detail-empty-icon-tile">
+            <img class="doctor-assignment-detail-empty-icon doctor-assignment-detail-empty-icon--light" src="./Images/doctor/assignments/assignment-empty-light.svg" alt="" width="24" height="24" />
+            <img class="doctor-assignment-detail-empty-icon doctor-assignment-detail-empty-icon--dark" src="./Images/doctor/assignments/assignment-empty-dark.svg" alt="" width="24" height="24" />
+          </div>
+          <p class="doctor-assignment-detail-empty-title" id="submissionsEmptyTitle"></p>
+          <p class="doctor-assignment-detail-empty-description" id="submissionsEmptyText"></p>
+        </div>
+
+        <footer class="doctor-assignment-detail-footer" id="tableFooter" hidden>
+          <p class="doctor-assignment-detail-range" id="tableRange" aria-live="polite"></p>
+          <nav class="doctor-assignment-detail-pagination" id="tablePagination" aria-label="Submission pages"></nav>
+        </footer>
+      </div>
+
+      <div id="assignmentModalRoot" hidden></div>
+      <div id="assignmentSuccessRoot" hidden></div>
+    </main>
+
+    <script src="./js/assignment-modal.js" defer></script>
+    <script src="./js/assignment-success.js" defer></script>
+    <script src="./js/doctor-assignment-detail.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>

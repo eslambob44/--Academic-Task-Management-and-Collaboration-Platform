@@ -107,6 +107,12 @@ const doctorApi = {
         return apiRequestWithAuth("/api/doctor/subjects/enrolled");
     },
 
+    // Enrolled subjects with their assignment count
+    // [{ enrolledSubjectId, subjectName, assignmentCount }]
+    listSubjectsWithAssignmentCounts() {
+        return apiRequestWithAuth("/api/doctor/subjects/with-assignment-counts");
+    },
+
     // --- Subject requests ---
 
     listPendingRequests() {
@@ -282,6 +288,16 @@ const doctorApi = {
         return apiDownload(
             `/api/doctor/submissions/${submissionId}/files/${fileId}/download`,
             tokenStore.getAccessToken(),
+        );
+    },
+
+    // Remove a file from a submission
+    // submissionId: number
+    // fileId: number
+    removeFileFromSubmission(submissionId, fileId) {
+        return apiRequestWithAuth(
+            `/api/doctor/submissions/${submissionId}/files/${fileId}`,
+            { method: "DELETE" },
         );
     },
 
