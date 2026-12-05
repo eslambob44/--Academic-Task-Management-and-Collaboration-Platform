@@ -125,4 +125,71 @@ const studentApi = {
             tokenStore.getAccessToken(),
         );
     },
+
+    // --- Enrolled Subjects (Student) ---
+
+    // List all enrolled subjects (subject offerings) with optional filters
+    // params: { name?: string, departmentIds?: number[], status?: 'not-joined-yet' | 'requested' | 'joined' }
+    listEnrolledSubjects(params = {}) {
+        const query = new URLSearchParams();
+        if (params.name) query.append('name', params.name);
+        if (params.departmentIds && params.departmentIds.length > 0) {
+            query.append('departmentIds', params.departmentIds.join(','));
+        }
+        if (params.status) query.append('status', params.status);
+        const queryString = query.toString();
+        return apiRequestWithAuth(`/api/student/enrolled-subjects${queryString ? '?' + queryString : ''}`);
+    },
+
+    // --- Assignments (Student) ---
+
+    // List assignments from accepted enrolled subjects with optional filters
+    // params: { assignmentName?: string, enrolledSubjectId?: number, status?: 'ToDo' | 'Submitted' | 'Graded' }
+    listAssignments(params = {}) {
+        const query = new URLSearchParams();
+        if (params.assignmentName) query.append('assignmentName', params.assignmentName);
+        if (params.enrolledSubjectId) query.append('enrolledSubjectId', params.enrolledSubjectId.toString());
+        if (params.status) query.append('status', params.status);
+        const queryString = query.toString();
+        return apiRequestWithAuth(`/api/student/assignments${queryString ? '?' + queryString : ''}`);
+    },
+
+    // Get detailed assignment info for a specific assignment
+    // assignmentId: number
+    getAssignmentInfo(assignmentId) {
+        return apiRequestWithAuth(`/api/student/assignments/${assignmentId}`);
+    },
+
+    // Upload files for an assignment (multipart/form-data)
+    // Creates a temporary upload session; call multiple times with same uploadId for multiple files
+    // uploadId: GUID string (generated client-side)
+    // assignmentId: number
+    // file: File object
+    uploadAssignmentFile(assignmentId, uploadId, file) {
+        const formData = new FormData();
+        formData.append('uploadId', uploadId);
+        formData.append('file', file);
+
+        return apiUpload(`/api/student/assignments/${assignmentId}/upload`, formData, tokenStore.getAccessToken());
+    },
+
+    // Submit an assignment using a previously created upload session
+    // assignmentId: number
+    // uploadId: string (GUID from uploadAssignmentFile calls)
+    submitAssignment(assignmentId, uploadId) {
+        return apiRequestWithAuth(`/api/student/assignments/${assignmentId}/submit`, {
+            method: 'POST',
+            body: { uploadId },
+        });
+    },
+
+    // Edit an existing submission (add/remove files)
+    // assignmentId: number
+    // data: { uploadId?: string, fileIdsToRemove?: number[] }
+    editSubmission(assignmentId, data) {
+        return apiRequestWithAuth(`/api/student/assignments/${assignmentId}/submission`, {
+            method: 'PATCH',
+            body: data,
+        });
+    },
 };
