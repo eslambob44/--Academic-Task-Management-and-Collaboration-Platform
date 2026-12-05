@@ -13,6 +13,14 @@ public interface IFileService
         DriveUploadFile file,
         CancellationToken cancellationToken = default);
 
+    Task<(OperationResult Result, FileUploadResponseDTO? File)> UploadForAssignmentAsync(
+        long assignmentId,
+        long actorProfileId,
+        bool isDoctor,
+        string uploadId,
+        DriveUploadFile file,
+        CancellationToken cancellationToken = default);
+
     Task DeleteUnusedFilesAsync(CancellationToken cancellationToken = default);
 
     Task<(OperationResult Result, AssignmentFileResponseDTO? File)> AddToAssignmentAsync(

@@ -75,6 +75,56 @@ public class StudentAssignmentController : ControllerBase
         return result.Succeeded ? Ok(uploadedFile) : Failure(result);
     }
 
+    [HttpPost("assignments/{assignmentId:long}/upload")]
+    [ProducesResponseType(typeof(FileUploadResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status415UnsupportedMediaType)]
+    public async Task<IActionResult> UploadForAssignment(long assignmentId,
+        [FromForm] string uploadId,
+        IFormFile file)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        if (file is null || file.Length <= 0)
+        {
+            return BadRequest(new
+            {
+                ErrorCode = "InvalidRequest",
+                Description = "A file is required."
+            });
+        }
+
+        if (file.Length > clsFileLimits.MaxFileSizeBytes)
+        {
+            return BadRequest(new
+            {
+                ErrorCode = "FileTooLarge",
+                Description = "The file exceeds the 25 MB limit."
+            });
+        }
+
+        using var stream = file.OpenReadStream();
+        var (result, uploadedFile) = await _fileService.UploadForAssignmentAsync(
+            assignmentId,
+            profileId,
+            isDoctor: false,
+            uploadId,
+            new DriveUploadFile
+            {
+                FileName = file.FileName,
+                MimeType = file.ContentType,
+                Content = stream
+            });
+
+        return result.Succeeded ? Ok(uploadedFile) : Failure(result);
+    }
+
     [HttpPost("assignments")]
     [ProducesResponseType(typeof(AssignmentResponseDTO), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -374,7 +424,7 @@ public class StudentAssignmentController : ControllerBase
         "SubjectNotFound" or "UploadNotFound" or "AssignmentNotFound" or "FileNotFound" or
             "SubmissionNotFound" =>
             NotFound(new { result.ErrorCode, result.Description }),
-        "DeadlinePassed" or "AlreadySubmitted" or "UploadNotUsed" =>
+        "DeadlinePassed" or "AlreadySubmitted" or "UploadAlreadyUsed" =>
             StatusCode(StatusCodes.Status409Conflict, new { result.ErrorCode, result.Description }),
         _ => BadRequest(new { result.ErrorCode, result.Description })
     };

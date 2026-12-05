@@ -104,11 +104,12 @@ No new migrations or schema changes. This feature uses existing tables:
 - **Routes**:
   - `GET /api/student/assignments` → `GetAssignments`
   - `GET /api/student/assignments/{assignmentId}` → `GetAssignmentInfo`
+  - `POST /api/student/assignments/{assignmentId}/upload` → `UploadForAssignment`
   - `POST /api/student/assignments/{assignmentId}/submit` → `SubmitAssignment`
   - `PATCH /api/student/assignments/{assignmentId}/submission` → `EditSubmission`
 - **Auth**: `[Authorize(Roles = clsSystemRoles.Student)]`
 - **Response**: `200 OK` with DTOs
-- **Errors**: `401 InvalidProfile`, `400 InvalidRequest`, `403 NotAllowed`, `404 AssignmentNotFound`, `404 SubmissionNotFound`, `404 UploadNotFound`, `404 FileNotFound`, `409 DeadlinePassed`, `409 AlreadySubmitted`, `409 UploadNotUsed`
+- **Errors**: `401 InvalidProfile`, `400 InvalidRequest`, `403 NotAllowed`, `404 AssignmentNotFound`, `404 SubmissionNotFound`, `404 UploadNotFound`, `404 FileNotFound`, `409 DeadlinePassed`, `409 AlreadySubmitted`, `409 UploadNotUsed`, `409 UploadSubjectMismatch`, `409 UploadAlreadyUsed`, `409 TooManyFiles`, `415 UnsupportedMediaType`
 
 ## DTOs
 
@@ -166,6 +167,17 @@ public class StudentEditSubmissionRequest
     public string? UploadId { get; set; }
     public List<long>? FileIdsToRemove { get; set; }
 }
+
+public class FileUploadResponseDTO
+{
+    public string UploadId { get; set; } = string.Empty;
+    public string DriveFolderId { get; set; } = string.Empty;
+    public long FileId { get; set; }
+    public string FileName { get; set; } = string.Empty;
+    public long SizeInBytes { get; set; }
+    public string WebViewLink { get; set; } = string.Empty;
+    public int FileCount { get; set; }
+}
 ```
 
 ## Tests
@@ -173,6 +185,9 @@ public class StudentEditSubmissionRequest
 - `clsAssignmentServiceTests` — 125 tests total (29 new tests for submit/edit):
   - **Submit tests (13)**: Invalid IDs, empty uploadId, assignment not found, not enrolled, deadline passed, already submitted, upload not found, upload subject mismatch, wrong purpose, upload not used, no files in upload, happy path
   - **Edit tests (16)**: Invalid IDs, no uploadId/filesToRemove, assignment not found, not enrolled, deadline passed, submission not found, upload not found, adds files, removes files, preserves grade/feedback, creates folder if not exists
+- `clsFileServiceTests` — 38 tests (existing file upload tests)
+
+Note: Tests for the new `UploadForAssignmentAsync` endpoint should be added to `clsFileServiceTests` to cover the assignment-specific upload flow.
 
 ## Verification
 
@@ -197,8 +212,15 @@ public class StudentEditSubmissionRequest
 - `attachments` are the assignment's own files (from drive folder), not student submission files.
 - Returns 404 if assignment doesn't exist, is deleted, or student isn't accepted in that subject.
 
+### Upload files for assignment (`POST /api/student/assignments/{assignmentId}/upload`):
+- Student uploads files directly for a specific assignment using `assignmentId` (not `enrolledSubjectId`).
+- Client generates the `uploadId` (GUID string).
+- Creates a temporary upload folder at: `rootFolder/subjectName/Assignments/assignmentName/pending-uploadId/`
+- Call multiple times with the same `uploadId` to add multiple files (max 10).
+- After uploading all files, use the same `uploadId` with the submit endpoint.
+
 ### Submit endpoint (`POST /api/student/assignments/{assignmentId}/submit`):
-- Student must first upload files via `POST /api/student/files` with an `uploadId`.
+- Student must first upload files via `POST /api/student/assignments/{assignmentId}/upload` with an `uploadId`.
 - Then call submit with that `uploadId`.
 - One submission per student per assignment — returns 409 `AlreadySubmitted` if duplicate.
 - Files stored at: `rootFolder/subjectName/assignment/assignmentName/submissions/studentCardId/uploadId/`

@@ -233,6 +233,66 @@ Students can now list assignments from their accepted enrolled subjects with fil
 
 ---
 
+### Upload files for assignment (added)
+
+**API Endpoint:**
+`POST /api/student/assignments/{assignmentId}/upload`
+
+- Requires a Student token (`Authorization: Bearer <accessToken>`).
+- Path parameter: `assignmentId` (long).
+- The student must have an **accepted** enrollment (`IsAccepted = true`) in the subject this assignment belongs to.
+- Creates a temporary upload session (folder) that can later be used with the submit endpoint.
+- **You generate the `uploadId`** — it's a GUID string you create client-side.
+
+**Request (multipart/form-data):**
+- `uploadId` (string, required) — your generated GUID (e.g., `a1b2c3d4-e5f6-7890-abcd-ef1234567890`)
+- `file` (IFormFile, required) — the file to upload
+
+**Response Body Example (200 OK):**
+```json
+{
+  "uploadId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "driveFolderId": "drive-folder-abc123",
+  "fileId": 200,
+  "fileName": "homework_solution.pdf",
+  "sizeInBytes": 204800,
+  "mimeType": "application/pdf",
+  "webViewLink": "https://drive.google.com/file/200",
+  "fileCount": 1
+}
+```
+
+- Files are stored in Google Drive at: `rootFolder/subjectName/Assignments/assignmentName/pending-uploadId/`
+- Call this endpoint multiple times with the same `uploadId` to add multiple files to the same upload session.
+- Maximum 10 files per upload session.
+
+**Valid input:**
+- Valid Student token with `profileId` claim.
+- `assignmentId`: positive integer (path parameter).
+- `uploadId`: valid GUID string (generated client-side).
+- `file`: valid file (max 25 MB, allowed extensions: .jpg, .jpeg, .png, .gif, .webp, .pdf, .doc, .docx, .xls, .xlsx, .ppt, .pptx, .txt, .zip).
+- Student must be enrolled (`IsAccepted = true`) in the assignment's enrolled subject.
+- Assignment must exist and not be deleted.
+
+**Invalid input:**
+- 401 `InvalidProfile` — `No valid student profile is linked to this token.` (missing/invalid `profileId` claim).
+- 400 `InvalidRequest` — `A valid assignment and user profile are required.` / `A valid upload ID is required.` / `A valid file is required.` / `The file size could not be determined.`
+- 400 `FileTooLarge` — `The file exceeds the 25 MB limit.`
+- 400 `UnsupportedFileType` — `This file type is not allowed.`
+- 403 `NotAllowed` — `You are not enrolled in this subject.`
+- 404 `AssignmentNotFound` — `The assignment could not be found.` / `The subject could not be found.`
+- 409 `UploadSubjectMismatch` — `This upload belongs to another subject.`
+- 409 `UploadAlreadyUsed` — `This upload has already been used.`
+- 409 `TooManyFiles` — `An upload can contain at most 10 files.`
+
+**Explanation:**
+- Creates a temporary upload folder specific to the assignment.
+- The `uploadId` links multiple file uploads together into one session.
+- After uploading all files, use the same `uploadId` with `POST /api/student/assignments/{assignmentId}/submit` to submit.
+- The folder path follows: `rootFolder/subjectName/Assignments/assignmentName/pending-uploadId/`
+
+---
+
 ## Student Assignment Submission & Edit
 
 Students can now submit assignments and edit their submissions (add/remove files) before the deadline.

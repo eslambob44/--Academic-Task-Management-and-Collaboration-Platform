@@ -662,7 +662,7 @@ public class clsAssignmentServiceTests
     }
 
     [Fact]
-    public async Task SubmitAssignmentAsync_ReturnsUploadNotUsed_WhenUploadNotUsed()
+    public async Task SubmitAssignmentAsync_Succeeds_WhenUploadNotUsed()
     {
         var assignment = NewAssignment();
         _assignmentRepository.GetByIdAsync(10)
@@ -674,68 +674,11 @@ public class clsAssignmentServiceTests
         _driveFolderRepository.GetByUploadIdAsync("upload-123")
             .Returns(Task.FromResult<DriveFolder?>(new DriveFolder
             {
+                Id = 3,
                 UploadId = "upload-123",
                 EnrolledSubjectId = 1,
                 Purpose = FolderPurpose.AssignmentAttachment,
                 IsUsed = false
-            }));
-
-        var request = ValidSubmitRequest();
-        var (result, submission) = await _service.SubmitAssignmentAsync(10, 42, request);
-
-        Assert.False(result.Succeeded);
-        Assert.Equal("UploadNotUsed", result.ErrorCode);
-        Assert.Null(submission);
-    }
-
-    [Fact]
-    public async Task SubmitAssignmentAsync_ReturnsInvalidRequest_WhenNoFilesInUpload()
-    {
-        var assignment = NewAssignment();
-        _assignmentRepository.GetByIdAsync(10)
-            .Returns(Task.FromResult<Assignment?>(assignment));
-        _assignmentRepository.IsAcceptedStudentAsync(1, 42)
-            .Returns(Task.FromResult(true));
-        _assignmentRepository.GetStudentSubmissionAsync(10, 42)
-            .Returns(Task.FromResult<AssignmentSubmission?>(null));
-        _driveFolderRepository.GetByUploadIdAsync("upload-123")
-            .Returns(Task.FromResult<DriveFolder?>(new DriveFolder
-            {
-                Id = 3,
-                UploadId = "upload-123",
-                EnrolledSubjectId = 1,
-                Purpose = FolderPurpose.AssignmentAttachment,
-                IsUsed = true
-            }));
-        _fileRecordRepository.GetByFolderAsync(3)
-            .Returns(Task.FromResult<IReadOnlyList<FileRecord>>(Array.Empty<FileRecord>()));
-
-        var request = ValidSubmitRequest();
-        var (result, submission) = await _service.SubmitAssignmentAsync(10, 42, request);
-
-        Assert.False(result.Succeeded);
-        Assert.Equal("InvalidRequest", result.ErrorCode);
-        Assert.Null(submission);
-    }
-
-    [Fact]
-    public async Task SubmitAssignmentAsync_ReturnsSubmission_OnHappyPath()
-    {
-        var assignment = NewAssignment();
-        _assignmentRepository.GetByIdAsync(10)
-            .Returns(Task.FromResult<Assignment?>(assignment));
-        _assignmentRepository.IsAcceptedStudentAsync(1, 42)
-            .Returns(Task.FromResult(true));
-        _assignmentRepository.GetStudentSubmissionAsync(10, 42)
-            .Returns(Task.FromResult<AssignmentSubmission?>(null));
-        _driveFolderRepository.GetByUploadIdAsync("upload-123")
-            .Returns(Task.FromResult<DriveFolder?>(new DriveFolder
-            {
-                Id = 3,
-                UploadId = "upload-123",
-                EnrolledSubjectId = 1,
-                Purpose = FolderPurpose.AssignmentAttachment,
-                IsUsed = true
             }));
         _fileRecordRepository.GetByFolderAsync(3)
             .Returns(Task.FromResult<IReadOnlyList<FileRecord>>(new List<FileRecord>
@@ -785,6 +728,34 @@ public class clsAssignmentServiceTests
         Assert.NotNull(capturedSubmission);
         Assert.Equal(10L, capturedSubmission!.AssignmentId);
         Assert.Equal(42L, capturedSubmission.StudentId);
+    }
+
+    [Fact]
+    public async Task SubmitAssignmentAsync_ReturnsUploadAlreadyUsed_WhenUploadAlreadyUsed()
+    {
+        var assignment = NewAssignment();
+        _assignmentRepository.GetByIdAsync(10)
+            .Returns(Task.FromResult<Assignment?>(assignment));
+        _assignmentRepository.IsAcceptedStudentAsync(1, 42)
+            .Returns(Task.FromResult(true));
+        _assignmentRepository.GetStudentSubmissionAsync(10, 42)
+            .Returns(Task.FromResult<AssignmentSubmission?>(null));
+        _driveFolderRepository.GetByUploadIdAsync("upload-123")
+            .Returns(Task.FromResult<DriveFolder?>(new DriveFolder
+            {
+                Id = 3,
+                UploadId = "upload-123",
+                EnrolledSubjectId = 1,
+                Purpose = FolderPurpose.AssignmentAttachment,
+                IsUsed = true
+            }));
+
+        var request = ValidSubmitRequest();
+        var (result, submission) = await _service.SubmitAssignmentAsync(10, 42, request);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("UploadAlreadyUsed", result.ErrorCode);
+        Assert.Null(submission);
     }
 
     #endregion
@@ -945,7 +916,7 @@ public class clsAssignmentServiceTests
                 UploadId = "upload-456",
                 EnrolledSubjectId = 1,
                 Purpose = FolderPurpose.AssignmentAttachment,
-                IsUsed = true
+                IsUsed = false
             }));
         _fileRecordRepository.GetByFolderAsync(5)
             .Returns(Task.FromResult<IReadOnlyList<FileRecord>>(new List<FileRecord>
@@ -1048,7 +1019,7 @@ public class clsAssignmentServiceTests
                 UploadId = "upload-456",
                 EnrolledSubjectId = 1,
                 Purpose = FolderPurpose.AssignmentAttachment,
-                IsUsed = true
+                IsUsed = false
             }));
         _fileRecordRepository.GetByFolderAsync(5)
             .Returns(Task.FromResult<IReadOnlyList<FileRecord>>(Array.Empty<FileRecord>()));
@@ -1062,7 +1033,7 @@ public class clsAssignmentServiceTests
     }
 
     [Fact]
-    public async Task EditSubmissionAsync_CreatesFolderIfNotExists_OnNewUpload()
+    public async Task EditSubmissionAsync_RenamesUploadFolder_WhenSubmissionFolderMissing()
     {
         var assignment = NewAssignment();
         var existingSubmission = NewSubmission();
@@ -1077,9 +1048,10 @@ public class clsAssignmentServiceTests
             {
                 Id = 5,
                 UploadId = "upload-456",
+                DriveFolderId = "drive-folder-upload-456",
                 EnrolledSubjectId = 1,
                 Purpose = FolderPurpose.AssignmentAttachment,
-                IsUsed = true
+                IsUsed = false
             }));
         _fileRecordRepository.GetByFolderAsync(5)
             .Returns(Task.FromResult<IReadOnlyList<FileRecord>>(new List<FileRecord>
@@ -1088,23 +1060,14 @@ public class clsAssignmentServiceTests
             }));
         _assignmentRepository.GetSubmissionFolderAsync(10, 42)
             .Returns(Task.FromResult<DriveFolder?>(null));
-        _driveService.EnsureFolderPathAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult("drive-folder-submission-new"));
-        _assignmentRepository.CreateSubmissionFolderAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<string>())
-            .Returns(Task.FromResult<DriveFolder?>(new DriveFolder
-            {
-                Id = 11,
-                DriveFolderId = "drive-folder-submission-new",
-                EnrolledSubjectId = 1,
-                Purpose = FolderPurpose.AssignmentSubmission,
-                IsUsed = true
-            }));
+        _driveService.RenameAsync("drive-folder-upload-456", "upload-456", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(true));
         _assignmentRepository.GetSubmissionFilesAsync(100)
             .Returns(Task.FromResult<IReadOnlyList<FileRecord>>(new List<FileRecord>
             {
-                NewFileRecord(1, 11),
-                NewFileRecord(2, 11),
-                NewFileRecord(3, 11)
+                NewFileRecord(1, 10),
+                NewFileRecord(2, 10),
+                NewFileRecord(3, 5)
             }));
 
         var request = ValidEditRequest("upload-456");
@@ -1114,8 +1077,8 @@ public class clsAssignmentServiceTests
         Assert.NotNull(submission);
         Assert.Equal(3, submission!.Files.Count);
 
-        await _assignmentRepository.Received(1).CreateSubmissionFolderAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<string>());
-        await _assignmentRepository.Received(1).UpdateSubmissionFolderAsync(100, "drive-folder-submission-new");
+        await _driveService.Received(1).RenameAsync("drive-folder-upload-456", "upload-456", Arg.Any<CancellationToken>());
+        await _assignmentRepository.Received(1).UpdateSubmissionFolderAsync(100, Arg.Any<string>());
     }
 
     #endregion

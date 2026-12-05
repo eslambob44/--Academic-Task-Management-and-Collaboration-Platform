@@ -754,9 +754,9 @@ public class clsAssignmentService : IAssignmentService
             return FailureSubmit("InvalidRequest", "This upload is not for assignment submissions.");
         }
 
-        if (!uploadFolder.IsUsed)
+        if (uploadFolder.IsUsed)
         {
-            return FailureSubmit("UploadNotUsed", "The upload session has not been used for an assignment attachment.");
+            return FailureSubmit("UploadAlreadyUsed", "This upload has already been used for another submission.");
         }
 
         var subjectName = await _assignmentRepository.GetSubjectNameAsync(assignment.SubjectOwnerId);
@@ -771,55 +771,38 @@ public class clsAssignmentService : IAssignmentService
             return FailureSubmit("NotAllowed", "Student profile not found.");
         }
 
-        var folderPath = new List<string>
-        {
-            subjectName,
-            "assignment",
-            assignment.Name,
-            "submissions",
-            studentCardId,
-            request.UploadId.Trim()
-        };
+        // The upload folder is already under submissions/pending-{uploadId}
+        // Just rename it from "pending-{uploadId}" to "{uploadId}"
+        var newFolderName = request.UploadId.Trim();
+        var uploadFolderDriveId = uploadFolder.DriveFolderId;
 
-        string driveFolderId;
+        bool renamed;
         try
         {
-            driveFolderId = await _driveService.EnsureFolderPathAsync(folderPath, cancellationToken);
+            renamed = await _driveService.RenameAsync(uploadFolderDriveId, newFolderName, cancellationToken);
         }
         catch (Exception)
         {
-            return FailureSubmit("UploadFailed", "The submission folder could not be created.");
+            return FailureSubmit("UploadFailed", "The submission folder could not be renamed.");
         }
 
-        DriveFolder submissionFolder;
-        try
+        if (!renamed)
         {
-            submissionFolder = await _assignmentRepository.CreateSubmissionFolderAsync(assignmentId, studentId, request.UploadId.Trim(), driveFolderId);
-        }
-        catch (Exception)
-        {
-            return FailureSubmit("UploadFailed", "The submission folder could not be created.");
+            return FailureSubmit("UploadFailed", "The submission folder could not be renamed.");
         }
 
-        var filesToMove = await _fileRecordRepository.GetByFolderAsync(uploadFolder.Id);
-        if (filesToMove.Count == 0)
-        {
-            return FailureSubmit("InvalidRequest", "No files found in the upload session.");
-        }
+        // Update the upload folder record to reflect the new name and mark as used
+        uploadFolder.Name = newFolderName;
+        uploadFolder.IsUsed = true;
+        uploadFolder.Purpose = FolderPurpose.AssignmentSubmission;
 
-        foreach (var file in filesToMove)
-        {
-            file.DriveFolderId = submissionFolder.Id;
-            file.Used = true;
-        }
-
-        await _fileRecordRepository.UpdateRangeAsync(filesToMove);
+        await _driveFolderRepository.UpdateAsync(uploadFolder);
 
         var submission = new AssignmentSubmission
         {
             AssignmentId = assignmentId,
             StudentId = studentId,
-            FolderId = submissionFolder.DriveFolderId,
+            FolderId = uploadFolder.DriveFolderId,
             SubmittedAtUtc = DateTime.UtcNow
         };
 
@@ -832,8 +815,19 @@ public class clsAssignmentService : IAssignmentService
             return FailureSubmit("UploadFailed", "The submission could not be created.");
         }
 
-        uploadFolder.IsUsed = true;
-        await _driveFolderRepository.UpdateAsync(uploadFolder);
+        // Files are already in the correct folder (they move with the folder), just mark them as used
+        var filesToMove = await _fileRecordRepository.GetByFolderAsync(uploadFolder.Id);
+        if (filesToMove.Count == 0)
+        {
+            return FailureSubmit("InvalidRequest", "No files found in the upload session.");
+        }
+
+        foreach (var file in filesToMove)
+        {
+            file.Used = true;
+        }
+
+        await _fileRecordRepository.UpdateRangeAsync(filesToMove);
 
         var submissionFiles = await _assignmentRepository.GetSubmissionFilesAsync(submission.Id);
         var responseFiles = submissionFiles.Select(f => new AssignmentAttachmentResponseDTO
@@ -912,9 +906,9 @@ public class clsAssignmentService : IAssignmentService
                 return FailureSubmit("InvalidRequest", "This upload is not for assignment submissions.");
             }
 
-            if (!uploadFolder.IsUsed)
+            if (uploadFolder.IsUsed)
             {
-                return FailureSubmit("UploadNotUsed", "The upload session has not been used for an assignment attachment.");
+                return FailureSubmit("UploadAlreadyUsed", "This upload has already been used for another submission.");
             }
 
             var submissionFolder = await _assignmentRepository.GetSubmissionFolderAsync(assignmentId, studentId);
@@ -932,34 +926,45 @@ public class clsAssignmentService : IAssignmentService
                     return FailureSubmit("NotAllowed", "Student profile not found.");
                 }
 
-                var folderPath = new List<string>
-                {
-                    subjectName,
-                    "assignment",
-                    assignment.Name,
-                    "submissions",
-                    studentCardId,
-                    request.UploadId.Trim()
-                };
+                // The upload folder is already under submissions/pending-{uploadId}
+                // Just rename it from "pending-{uploadId}" to "{uploadId}"
+                var newFolderName = request.UploadId.Trim();
+                var uploadFolderDriveId = uploadFolder.DriveFolderId;
 
+                bool renamed;
                 try
                 {
-                    var driveFolderId = await _driveService.EnsureFolderPathAsync(folderPath, cancellationToken);
-                    submissionFolder = await _assignmentRepository.CreateSubmissionFolderAsync(assignmentId, studentId, request.UploadId.Trim(), driveFolderId);
-                    await _assignmentRepository.UpdateSubmissionFolderAsync(existingSubmission.Id, submissionFolder.DriveFolderId);
+                    renamed = await _driveService.RenameAsync(uploadFolderDriveId, newFolderName, cancellationToken);
                 }
                 catch (Exception)
                 {
-                    return FailureSubmit("UploadFailed", "The submission folder could not be created.");
+                    return FailureSubmit("UploadFailed", "The submission folder could not be renamed.");
                 }
+
+                if (!renamed)
+                {
+                    return FailureSubmit("UploadFailed", "The submission folder could not be renamed.");
+                }
+
+                // Update the upload folder record to reflect the new name and mark as used
+                uploadFolder.Name = newFolderName;
+                uploadFolder.IsUsed = true;
+                uploadFolder.Purpose = FolderPurpose.AssignmentSubmission;
+
+                await _driveFolderRepository.UpdateAsync(uploadFolder);
+
+                // Update the submission's folder reference
+                await _assignmentRepository.UpdateSubmissionFolderAsync(existingSubmission.Id, uploadFolder.DriveFolderId);
+
+                submissionFolder = uploadFolder;
             }
 
             var filesToMove = await _fileRecordRepository.GetByFolderAsync(uploadFolder.Id);
             if (filesToMove.Count > 0)
             {
+                // Files move with the folder in Google Drive, just mark them as used
                 foreach (var file in filesToMove)
                 {
-                    file.DriveFolderId = submissionFolder.Id;
                     file.Used = true;
                 }
 
