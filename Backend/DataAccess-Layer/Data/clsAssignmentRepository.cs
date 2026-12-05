@@ -657,6 +657,79 @@ public class clsAssignmentRepository : IAssignmentRepository
         return dtos;
     }
 
+    public async Task<StudentAssignmentInfoDTO?> GetStudentAssignmentInfoAsync(long assignmentId, long studentId)
+    {
+        var assignment = await _context.Assignments
+            .Where(x => x.Id == assignmentId && !x.IsDeleted)
+            .Include(x => x.AddedDoctor).ThenInclude(d => d.User)
+            .Include(x => x.AddedLeader).ThenInclude(l => l.User)
+            .Select(x => new
+            {
+                Assignment = x,
+                Subject = x.EnrolledSubject!.Subject,
+                AddedDoctor = x.AddedDoctor != null ? new { x.AddedDoctor.Id, x.AddedDoctor.User } : null,
+                AddedLeader = x.AddedLeader != null ? new { x.AddedLeader.Id, x.AddedLeader.User } : null,
+                DriveFolderId = x.DriveFolderId
+            })
+            .FirstOrDefaultAsync();
+
+        if (assignment is null)
+        {
+            return null;
+        }
+
+        var isAccepted = await _context.StudentSubjectEnrollments
+            .AnyAsync(x => x.SubjectOwnerId == assignment.Assignment.SubjectOwnerId &&
+                           x.StudentId == studentId &&
+                           x.IsAccepted);
+
+        if (!isAccepted)
+        {
+            return null;
+        }
+
+        string createdBy = string.Empty;
+        if (assignment.AddedDoctor != null && assignment.AddedDoctor.User != null)
+        {
+            createdBy = assignment.AddedDoctor.User.UserName ?? string.Empty;
+        }
+        else if (assignment.AddedLeader != null && assignment.AddedLeader.User != null)
+        {
+            createdBy = assignment.AddedLeader.User.UserName ?? string.Empty;
+        }
+
+        var dto = new StudentAssignmentInfoDTO
+        {
+            AssignmentId = assignment.Assignment.Id,
+            AssignmentName = assignment.Assignment.Name,
+            SubjectName = assignment.Subject!.Name,
+            CreatedBy = createdBy,
+            Description = assignment.Assignment.Description,
+            SubmissionType = assignment.Assignment.SubmissionType,
+            MaxGrade = assignment.Assignment.MaxGrade,
+            DeadlineUtc = assignment.Assignment.DeadlineUtc
+        };
+
+        if (assignment.DriveFolderId.HasValue)
+        {
+            dto.Attachments = await _context.FileRecords
+                .Where(f => f.DriveFolderId == assignment.DriveFolderId.Value)
+                .OrderBy(f => f.Id)
+                .Select(f => new AssignmentAttachmentResponseDTO
+                {
+                    FileId = f.Id,
+                    FileName = f.FileName,
+                    SizeInBytes = f.SizeInBytes,
+                    MimeType = f.MimeType,
+                    UploadedAtUtc = f.UploadedAtUtc,
+                    WebViewLink = f.WebViewLink
+                })
+                .ToListAsync();
+        }
+
+        return dto;
+    }
+
     private async Task<AssignmentResponseDTO> BuildResponseAsync(Assignment assignment)
     {
         string? driveFolderId = null;

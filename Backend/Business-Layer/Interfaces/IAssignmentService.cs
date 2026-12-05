@@ -75,4 +75,9 @@ public interface IAssignmentService
         long? enrolledSubjectId,
         StudentAssignmentStatus? status,
         CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, StudentAssignmentInfoDTO? Assignment)> GetStudentAssignmentInfoAsync(
+        long assignmentId,
+        long studentId,
+        CancellationToken cancellationToken = default);
 }

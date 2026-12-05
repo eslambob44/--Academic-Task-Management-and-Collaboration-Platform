@@ -176,4 +176,61 @@ Students can now list assignments from their accepted enrolled subjects with fil
 
 ---
 
+### Get assignment info (added)
+
+**API Endpoint:**
+`GET /api/student/assignments/{assignmentId}`
+
+- Requires a Student token (`Authorization: Bearer <accessToken>`).
+- Path parameter: `assignmentId` (long).
+- The student must have an **accepted** enrollment (`IsAccepted = true`) in the subject this assignment belongs to.
+
+**Request Body:** None.
+
+**Response Body Example (200 OK):**
+```json
+{
+  "assignmentId": 10,
+  "assignmentName": "Homework 1",
+  "subjectName": "Mathematics 101",
+  "createdBy": "dr.smith",
+  "description": "Complete exercises 1-10",
+  "submissionType": "File",
+  "maxGrade": 100.0,
+  "deadlineUtc": "2026-12-15T23:59:00Z",
+  "attachments": [
+    {
+      "fileId": 100,
+      "fileName": "homework.pdf",
+      "sizeInBytes": 51200,
+      "mimeType": "application/pdf",
+      "uploadedAtUtc": "2026-12-05T10:00:00Z",
+      "webViewLink": "https://drive.google.com/file/100"
+    }
+  ]
+}
+```
+
+- `createdBy` — the `UserName` of the doctor or student leader who created the assignment (from `AddedDoctor.User.UserName` or `AddedLeader.User.UserName`).
+- `submissionType` — `File` or `Image` (enum, serialized as string).
+- `attachments` — assignment files from the assignment's drive folder (empty array if none).
+
+**Valid input:**
+- Valid Student token with `profileId` claim.
+- `assignmentId`: positive integer (path parameter).
+- Student must be enrolled (`IsAccepted = true`) in the assignment's enrolled subject.
+
+**Invalid input:**
+- 401 `InvalidProfile` — `No valid student profile is linked to this token.` (missing/invalid `profileId` claim).
+- 400 `InvalidRequest` — `A valid assignment and student ID are required.` (assignmentId ≤ 0).
+- 404 `AssignmentNotFound` — `The assignment could not be found or you are not enrolled in this subject.` (assignment doesn't exist, is deleted, or student not accepted in that subject).
+
+**Explanation:**
+- Returns detailed assignment info for a specific assignment the student has access to (via accepted enrollment).
+- The `createdBy` field shows who created the assignment (doctor or student leader).
+- Attachments are the assignment files uploaded by the creator (from the assignment's drive folder), not the student's submission files.
+- Use this endpoint when the student clicks on an assignment from the list to see full details before submitting.
+
+---
+
 (Last updated: 2026-12-05)

@@ -122,22 +122,22 @@ public class StudentAssignmentController : ControllerBase
     }
 
     [HttpGet("assignments/{assignmentId:long}")]
-    [ProducesResponseType(typeof(AssignmentInfoResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(StudentAssignmentInfoDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetAssignmentInfo(long assignmentId)
     {
-        if (!TryGetProfileId(out var profileId))
+        if (!TryGetProfileId(out var studentId))
         {
             return InvalidProfile();
         }
 
-        var (result, assignment) = await _assignmentService.GetInfoAsync(
+        var (result, assignment) = await _assignmentService.GetStudentAssignmentInfoAsync(
             assignmentId,
-            profileId,
-            isDoctor: false);
+            studentId,
+            CancellationToken.None);
 
         return result.Succeeded ? Ok(assignment) : Failure(result);
     }

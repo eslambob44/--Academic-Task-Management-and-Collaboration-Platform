@@ -309,6 +309,130 @@ public class clsAssignmentServiceTests
         await _assignmentRepository.Received(1).GetStudentAssignmentsAsync(42, "Lab", 5L, StudentAssignmentStatus.Submitted);
     }
 
+    [Theory]
+    [InlineData(0L)]
+    [InlineData(-1L)]
+    public async Task GetStudentAssignmentInfoAsync_ReturnsInvalidRequest_WhenIdsAreInvalid(long assignmentId)
+    {
+        var (result, assignment) = await _service.GetStudentAssignmentInfoAsync(assignmentId, 42);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Null(assignment);
+    }
+
+    [Theory]
+    [InlineData(0L)]
+    [InlineData(-1L)]
+    public async Task GetStudentAssignmentInfoAsync_ReturnsInvalidRequest_WhenStudentIdIsInvalid(long studentId)
+    {
+        var (result, assignment) = await _service.GetStudentAssignmentInfoAsync(10, studentId);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Null(assignment);
+    }
+
+    [Fact]
+    public async Task GetStudentAssignmentInfoAsync_ReturnsAssignmentNotFound_WhenAssignmentDoesNotExist()
+    {
+        _assignmentRepository.GetStudentAssignmentInfoAsync(10, 42)
+            .Returns(Task.FromResult<StudentAssignmentInfoDTO?>(null));
+
+        var (result, assignment) = await _service.GetStudentAssignmentInfoAsync(10, 42);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("AssignmentNotFound", result.ErrorCode);
+        Assert.Null(assignment);
+    }
+
+    [Fact]
+    public async Task GetStudentAssignmentInfoAsync_ReturnsAssignmentNotFound_WhenStudentNotEnrolled()
+    {
+        _assignmentRepository.GetStudentAssignmentInfoAsync(10, 42)
+            .Returns(Task.FromResult<StudentAssignmentInfoDTO?>(null));
+
+        var (result, assignment) = await _service.GetStudentAssignmentInfoAsync(10, 42);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("AssignmentNotFound", result.ErrorCode);
+        Assert.Null(assignment);
+    }
+
+    [Fact]
+    public async Task GetStudentAssignmentInfoAsync_ReturnsAssignment_OnHappyPath()
+    {
+        var info = new StudentAssignmentInfoDTO
+        {
+            AssignmentId = 10,
+            AssignmentName = "Homework 1",
+            SubjectName = "Mathematics",
+            CreatedBy = "Dr. Smith",
+            Description = "Complete exercises 1-10",
+            SubmissionType = SubmissionType.File,
+            MaxGrade = 100m,
+            DeadlineUtc = DateTime.UtcNow.AddDays(7),
+            Attachments = new List<AssignmentAttachmentResponseDTO>
+            {
+                new()
+                {
+                    FileId = 100,
+                    FileName = "homework.pdf",
+                    SizeInBytes = 51200,
+                    MimeType = "application/pdf",
+                    UploadedAtUtc = DateTime.UtcNow,
+                    WebViewLink = "https://drive.google.com/file/100"
+                }
+            }
+        };
+
+        _assignmentRepository.GetStudentAssignmentInfoAsync(10, 42)
+            .Returns(Task.FromResult<StudentAssignmentInfoDTO?>(info));
+
+        var (result, assignment) = await _service.GetStudentAssignmentInfoAsync(10, 42);
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(assignment);
+        Assert.Equal(10L, assignment!.AssignmentId);
+        Assert.Equal("Homework 1", assignment.AssignmentName);
+        Assert.Equal("Mathematics", assignment.SubjectName);
+        Assert.Equal("Dr. Smith", assignment.CreatedBy);
+        Assert.Equal("Complete exercises 1-10", assignment.Description);
+        Assert.Equal(SubmissionType.File, assignment.SubmissionType);
+        Assert.Equal(100m, assignment.MaxGrade);
+        Assert.Single(assignment.Attachments);
+        Assert.Equal("homework.pdf", assignment.Attachments[0].FileName);
+
+        await _assignmentRepository.Received(1).GetStudentAssignmentInfoAsync(10, 42);
+    }
+
+    [Fact]
+    public async Task GetStudentAssignmentInfoAsync_ReturnsAssignment_WhenCreatedByLeader()
+    {
+        var info = new StudentAssignmentInfoDTO
+        {
+            AssignmentId = 11,
+            AssignmentName = "Lab Report",
+            SubjectName = "Physics",
+            CreatedBy = "John Doe",
+            Description = "Lab report for experiment 1",
+            SubmissionType = SubmissionType.Image,
+            MaxGrade = 50m,
+            DeadlineUtc = DateTime.UtcNow.AddDays(3),
+            Attachments = new List<AssignmentAttachmentResponseDTO>()
+        };
+
+        _assignmentRepository.GetStudentAssignmentInfoAsync(11, 42)
+            .Returns(Task.FromResult<StudentAssignmentInfoDTO?>(info));
+
+        var (result, assignment) = await _service.GetStudentAssignmentInfoAsync(11, 42);
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(assignment);
+        Assert.Equal("John Doe", assignment!.CreatedBy);
+        Assert.Equal(SubmissionType.Image, assignment.SubmissionType);
+    }
+
     [Fact]
     public async Task CreateAsync_ReturnsInvalidRequest_WhenNameIsEmpty()
     {

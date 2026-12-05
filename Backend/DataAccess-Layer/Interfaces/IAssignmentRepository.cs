@@ -48,4 +48,6 @@ public interface IAssignmentRepository
         string? assignmentName,
         long? enrolledSubjectId,
         StudentAssignmentStatus? status);
+
+    Task<StudentAssignmentInfoDTO?> GetStudentAssignmentInfoAsync(long assignmentId, long studentId);
 }

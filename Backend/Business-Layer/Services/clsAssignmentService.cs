@@ -306,6 +306,31 @@ public class clsAssignmentService : IAssignmentService
         string description) =>
         (OperationResult.Failed(errorCode, description), null);
 
+    public async Task<(OperationResult Result, StudentAssignmentInfoDTO? Assignment)> GetStudentAssignmentInfoAsync(
+        long assignmentId,
+        long studentId,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || studentId <= 0)
+        {
+            return FailureStudentAssignmentInfo("InvalidRequest", "A valid assignment and student ID are required.");
+        }
+
+        var assignment = await _assignmentRepository.GetStudentAssignmentInfoAsync(assignmentId, studentId);
+
+        if (assignment is null)
+        {
+            return FailureStudentAssignmentInfo("AssignmentNotFound", "The assignment could not be found or you are not enrolled in this subject.");
+        }
+
+        return (OperationResult.Success(), assignment);
+    }
+
+    private static (OperationResult Result, StudentAssignmentInfoDTO? Assignment) FailureStudentAssignmentInfo(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+
     private void EnqueueNewAssignmentEmails(long assignmentId)
     {
         try
