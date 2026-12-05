@@ -208,6 +208,202 @@ public class clsFileService : IFileService
         });
     }
 
+    public async Task<(OperationResult Result, FileUploadResponseDTO? File)> UploadForAssignmentAsync(
+        long assignmentId,
+        long actorProfileId,
+        bool isDoctor,
+        string uploadId,
+        DriveUploadFile file,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || actorProfileId <= 0)
+        {
+            return Failure("InvalidRequest", "A valid assignment and user profile are required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(uploadId) || !Guid.TryParse(uploadId.Trim(), out _))
+        {
+            return Failure("InvalidRequest", "A valid upload ID is required.");
+        }
+
+        if (file is null || string.IsNullOrWhiteSpace(file.FileName) ||
+            file.Content is null || !file.Content.CanRead)
+        {
+            return Failure("InvalidRequest", "A valid file is required.");
+        }
+
+        if (!file.Content.CanSeek)
+        {
+            return Failure("InvalidRequest", "The file size could not be determined.");
+        }
+
+        if (file.Content.Length > clsFileLimits.MaxFileSizeBytes)
+        {
+            return Failure("FileTooLarge", "The file exceeds the 25 MB limit.");
+        }
+
+        if (!AllowedExtensions.Contains(Path.GetExtension(file.FileName)))
+        {
+            return Failure("UnsupportedFileType", "This file type is not allowed.");
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(assignmentId);
+        if (assignment is null)
+        {
+            return Failure("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (assignment.IsDeleted)
+        {
+            return Failure("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        var enrolledSubjectId = assignment.SubjectOwnerId;
+
+        // For students: check they have an accepted enrollment in this subject
+        if (!isDoctor)
+        {
+            if (!await _assignmentRepository.IsAcceptedStudentAsync(enrolledSubjectId, actorProfileId))
+            {
+                return Failure("NotAllowed", "You are not enrolled in this subject.");
+            }
+        }
+        else
+        {
+            // For doctors: check they can create assignments in this subject
+            if (!await _assignmentRepository.CanDoctorCreateAsync(enrolledSubjectId, actorProfileId))
+            {
+                return Failure("NotAllowed", "You are not allowed to upload files for this subject.");
+            }
+        }
+
+        if (!await _assignmentRepository.IsEnrolledSubjectActiveAsync(enrolledSubjectId))
+        {
+            return Failure("SubjectNotFound", "The subject could not be found.");
+        }
+
+        var subjectName = await _assignmentRepository.GetSubjectNameAsync(enrolledSubjectId);
+        if (subjectName is null)
+        {
+            return Failure("SubjectNotFound", "The subject could not be found.");
+        }
+
+        var normalizedUploadId = uploadId.Trim();
+        var folder = await _driveFolderRepository.GetByUploadIdAsync(normalizedUploadId);
+        var isFirstFile = folder is null;
+        var maxFilesPerFolder = GetMaxFilesPerFolder();
+
+        if (folder is null)
+        {
+            try
+            {
+                var driveFolderId = await _driveService.EnsureFolderPathAsync(
+                    new[] { subjectName, "Assignments", assignment.Name, "submissions", "pending-" + normalizedUploadId },
+                    cancellationToken);
+
+                folder = await _driveFolderRepository.CreateAsync(new DriveFolder
+                {
+                    UploadId = normalizedUploadId,
+                    DriveFolderId = driveFolderId,
+                    EnrolledSubjectId = enrolledSubjectId,
+                    Purpose = FolderPurpose.AssignmentAttachment,
+                    Name = "pending-" + normalizedUploadId,
+                    IsUsed = false,
+                    CreatedAtUtc = DateTime.UtcNow
+                });
+            }
+            catch (Exception)
+            {
+                return Failure("UploadFailed", "The upload folder could not be created.");
+            }
+        }
+        else
+        {
+            if (folder.EnrolledSubjectId != enrolledSubjectId)
+            {
+                return Failure("UploadSubjectMismatch", "This upload belongs to another subject.");
+            }
+
+            if (folder.Purpose != FolderPurpose.AssignmentAttachment)
+            {
+                return Failure("InvalidRequest", "This upload is not for assignment attachments.");
+            }
+
+            if (folder.IsUsed)
+            {
+                return Failure("UploadAlreadyUsed", "This upload has already been used.");
+            }
+
+            if (await _fileRecordRepository.CountByFolderAsync(folder.Id) >= maxFilesPerFolder)
+            {
+                return Failure("TooManyFiles", $"An upload can contain at most {maxFilesPerFolder} files.");
+            }
+        }
+
+        DriveUploadResult upload;
+        try
+        {
+            upload = await _driveService.UploadToFolderAsync(
+                new[] { file },
+                folder.DriveFolderId,
+                cancellationToken);
+        }
+        catch (Exception)
+        {
+            await CleanupFirstFileAsync(folder, isFirstFile, cancellationToken);
+            return Failure("UploadFailed", "The file could not be uploaded.");
+        }
+
+        var metadata = upload.Files.FirstOrDefault();
+        if (metadata is null)
+        {
+            await CleanupFirstFileAsync(folder, isFirstFile, cancellationToken);
+            return Failure("UploadFailed", "The file could not be uploaded.");
+        }
+
+        FileRecord fileRecord;
+        try
+        {
+            fileRecord = await _fileRecordRepository.AddAsync(new FileRecord
+            {
+                DriveFileId = metadata.DriveFileId,
+                FileName = metadata.FileName,
+                MimeType = metadata.MimeType,
+                SizeInBytes = metadata.SizeInBytes,
+                WebViewLink = metadata.WebViewLink,
+                UploadedAtUtc = metadata.UploadedAtUtc,
+                Used = false,
+                DriveFolderId = folder.Id
+            });
+        }
+        catch (Exception)
+        {
+            try
+            {
+                await _driveService.DeleteAsync(metadata.DriveFileId, cancellationToken);
+            }
+            catch (Exception)
+            {
+            }
+
+            await CleanupFirstFileAsync(folder, isFirstFile, cancellationToken);
+            return Failure("UploadFailed", "The file could not be uploaded.");
+        }
+
+        var fileCount = await _fileRecordRepository.CountByFolderAsync(folder.Id);
+
+        return (OperationResult.Success(), new FileUploadResponseDTO
+        {
+            UploadId = folder.UploadId,
+            DriveFolderId = folder.DriveFolderId,
+            FileId = fileRecord.Id,
+            FileName = fileRecord.FileName,
+            SizeInBytes = fileRecord.SizeInBytes,
+            WebViewLink = fileRecord.WebViewLink,
+            FileCount = fileCount
+        });
+    }
+
     public async Task DeleteUnusedFilesAsync(CancellationToken cancellationToken = default)
     {
         var lifetime = _settings.UnusedLifetimeMinutes > 0 ? _settings.UnusedLifetimeMinutes : 15;

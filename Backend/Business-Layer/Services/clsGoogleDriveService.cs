@@ -327,6 +327,53 @@ public class clsGoogleDriveService : IDriveService
         }
     }
 
+    public async Task<bool> MoveFolderAsync(
+        string folderId,
+        string newParentId,
+        string newName,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(folderId))
+            throw new ArgumentException("Folder id must not be empty.", nameof(folderId));
+
+        if (string.IsNullOrWhiteSpace(newParentId))
+            throw new ArgumentException("New parent id must not be empty.", nameof(newParentId));
+
+        var drive = _driveService.Value;
+
+        try
+        {
+            var updateRequest = drive.Files.Update(new DriveFile
+            {
+                Name = newName,
+                Parents = new[] { newParentId }
+            }, folderId);
+            updateRequest.Fields = "id, parents";
+            updateRequest.RemoveParents = await GetParentIdAsync(drive, folderId, cancellationToken);
+            await updateRequest.ExecuteAsync(cancellationToken);
+            return true;
+        }
+        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+    }
+
+    private async Task<string> GetParentIdAsync(DriveService drive, string folderId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var getRequest = drive.Files.Get(folderId);
+            getRequest.Fields = "parents";
+            var file = await getRequest.ExecuteAsync(cancellationToken);
+            return file.Parents?.FirstOrDefault() ?? string.Empty;
+        }
+        catch (Exception)
+        {
+            return string.Empty;
+        }
+    }
+
     private DriveService CreateDriveService()
     {
         var flow = new GoogleAuthorizationCodeFlow(new GoogleAuthorizationCodeFlow.Initializer

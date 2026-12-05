@@ -86,6 +86,49 @@ public class StudentController : ControllerBase
         return Ok(joinRequest);
     }
 
+    [HttpGet("enrolled-subjects")]
+    [Authorize(Roles = clsSystemRoles.Student)]
+    [ProducesResponseType(typeof(IReadOnlyList<StudentEnrolledSubjectResponseDTO>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetEnrolledSubjects(
+        [FromQuery] string? name,
+        [FromQuery] string? departmentIds,
+        [FromQuery] string? status)
+    {
+        if (!long.TryParse(User.FindFirstValue("profileId"), out var studentId))
+        {
+            return Unauthorized(new
+            {
+                ErrorCode = "InvalidProfile",
+                Description = "No valid student profile is linked to this token."
+            });
+        }
+
+        long[]? deptIds = null;
+        if (!string.IsNullOrWhiteSpace(departmentIds))
+        {
+            var parsed = departmentIds.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(id => long.TryParse(id.Trim(), out var parsedId) ? parsedId : (long?)null)
+                .Where(id => id.HasValue)
+                .Select(id => id!.Value)
+                .ToArray();
+
+            if (parsed.Length > 0)
+            {
+                deptIds = parsed;
+            }
+        }
+
+        var (result, subjects) = await _enrolledSubject.GetEnrolledSubjectsForStudentAsync(studentId, name, deptIds, status);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new { result.ErrorCode, result.Description });
+        }
+
+        return Ok(subjects);
+    }
+
     [HttpPost("register")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

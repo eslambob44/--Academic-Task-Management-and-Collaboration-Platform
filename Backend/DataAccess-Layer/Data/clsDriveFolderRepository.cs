@@ -43,4 +43,11 @@ public class clsDriveFolderRepository : IDriveFolderRepository
             .Where(x => !x.IsUsed && x.CreatedAtUtc < cutoffUtc)
             .OrderBy(x => x.CreatedAtUtc)
             .ToListAsync();
+
+    public async Task<bool> UpdateAsync(DriveFolder folder)
+    {
+        _context.DriveFolders.Update(folder);
+        await _context.SaveChangesAsync();
+        return true;
+    }
 }
