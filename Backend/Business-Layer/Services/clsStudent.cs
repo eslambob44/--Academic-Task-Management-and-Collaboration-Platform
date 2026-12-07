@@ -1,4 +1,5 @@
 ﻿using Business_Layer.Interfaces;
+using Business_Layer.Models;
 using DataAccess_Layer;
 using DataAccess_Layer.Constants;
 using DataAccess_Layer.Interfaces;
@@ -170,6 +171,42 @@ namespace Business_Layer.Services
             }
 
             return (IdentityResult.Success, dto);
+        }
+
+        public async Task<OperationResult> ChangePasswordAsync(
+            long studentId,
+            string currentPassword,
+            string newPassword)
+        {
+            if (studentId <= 0 ||
+                string.IsNullOrWhiteSpace(currentPassword) ||
+                string.IsNullOrWhiteSpace(newPassword))
+            {
+                return OperationResult.Failed(
+                    "InvalidRequest",
+                    "Current password and new password are required.");
+            }
+
+            var student = await _studentRepository.GetByIdAsync(studentId);
+            if (student is null)
+            {
+                return OperationResult.Failed("StudentNotFound", "The student could not be found.");
+            }
+
+            var result = await _studentRepository.ChangePasswordAsync(
+                studentId,
+                currentPassword,
+                newPassword);
+
+            if (!result.Succeeded)
+            {
+                var error = result.Errors.First();
+                return OperationResult.Failed(
+                    error.Code,
+                    string.Join(" ", result.Errors.Select(e => e.Description)));
+            }
+
+            return OperationResult.Success();
         }
     }
 }

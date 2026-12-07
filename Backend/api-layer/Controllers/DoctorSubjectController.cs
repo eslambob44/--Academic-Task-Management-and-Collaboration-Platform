@@ -20,6 +20,58 @@ public class DoctorSubjectController : ControllerBase
         _enrolledSubject = enrolledSubject;
     }
 
+    [HttpGet("requests/pending")]
+    [ProducesResponseType(typeof(IReadOnlyList<StudentSubjectRequestDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetPendingRequests(
+        [FromQuery] long? subjectOwnerId,
+        [FromQuery] string? studentCardId)
+    {
+        if (!TryGetDoctorId(out var doctorId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, requests) = await _enrolledSubject.GetPendingRequestsAsync(doctorId, subjectOwnerId, studentCardId);
+        return result.Succeeded ? Ok(requests) : BadRequest(new { result.ErrorCode, result.Description });
+    }
+
+    [HttpPost("requests/accept-bulk")]
+    [ProducesResponseType(typeof(BulkAcceptResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> BulkAcceptRequests([FromBody] BulkAcceptStudentsRequest request)
+    {
+        if (!TryGetDoctorId(out var doctorId))
+        {
+            return InvalidProfile();
+        }
+
+        if (request.SubjectOwnerId.HasValue && request.SubjectOwnerId.Value <= 0)
+        {
+            return BadRequest(new
+            {
+                ErrorCode = "InvalidRequest",
+                Description = "A valid enrolled subject is required when one is specified."
+            });
+        }
+
+        var (result, response) = await _enrolledSubject.BulkAcceptRequestsAsync(
+            doctorId,
+            request.SubjectOwnerId,
+            request.StudentCardIds);
+
+        if (!result.Succeeded)
+        {
+            return result.ErrorCode == "RequestNotFound"
+                ? NotFound(new { result.ErrorCode, result.Description })
+                : BadRequest(new { result.ErrorCode, result.Description });
+        }
+
+        return Ok(response);
+    }
+
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<SubjectResponseDTO>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -210,20 +262,6 @@ public class DoctorSubjectController : ControllerBase
         return result.Succeeded ? NoContent() : MemberFailure(result);
     }
 
-    [HttpGet("requests/pending")]
-    [ProducesResponseType(typeof(IReadOnlyList<StudentSubjectRequestDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetPendingRequests()
-    {
-        if (!TryGetDoctorId(out var doctorId))
-        {
-            return InvalidProfile();
-        }
-
-        var (result, requests) = await _enrolledSubject.GetPendingRequestsAsync(doctorId);
-        return result.Succeeded ? Ok(requests) : BadRequest(new { result.ErrorCode, result.Description });
-    }
-
     [HttpPost("requests/{enrollmentId:long}/accept")]
     [ProducesResponseType(typeof(StudentSubjectRequestDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -271,7 +309,7 @@ public class DoctorSubjectController : ControllerBase
     }
 
     [HttpPost("requests/accept-all")]
-    [ProducesResponseType(typeof(int), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> AcceptAllRequests()
     {
@@ -280,9 +318,9 @@ public class DoctorSubjectController : ControllerBase
             return InvalidProfile();
         }
 
-        var (result, acceptedCount) = await _enrolledSubject.AcceptAllRequestsAsync(doctorId);
+        var (result, acceptedEnrollmentIds) = await _enrolledSubject.AcceptAllRequestsAsync(doctorId);
         return result.Succeeded
-            ? Ok(new { acceptedCount })
+            ? Ok(new { acceptedCount = acceptedEnrollmentIds.Count })
             : BadRequest(new { result.ErrorCode, result.Description });
     }
 

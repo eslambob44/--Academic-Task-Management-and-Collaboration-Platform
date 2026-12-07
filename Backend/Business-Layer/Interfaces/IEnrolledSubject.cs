@@ -51,7 +51,9 @@ public interface IEnrolledSubject
         long studentId);
 
     Task<(OperationResult Result, IReadOnlyList<StudentSubjectRequestDto> Requests)> GetPendingRequestsAsync(
-        long doctorId);
+        long doctorId,
+        long? subjectOwnerId,
+        string? studentCardId);
 
     Task<(OperationResult Result, StudentSubjectRequestDto? Request)> AcceptRequestAsync(
         long enrollmentId,
@@ -59,7 +61,12 @@ public interface IEnrolledSubject
 
     Task<OperationResult> RejectRequestAsync(long enrollmentId, long doctorId);
 
-    Task<(OperationResult Result, int AcceptedCount)> AcceptAllRequestsAsync(long doctorId);
+    Task<(OperationResult Result, IReadOnlyList<long> AcceptedEnrollmentIds)> AcceptAllRequestsAsync(long doctorId);
+
+    Task<(OperationResult Result, BulkAcceptResponseDTO? Response)> BulkAcceptRequestsAsync(
+        long doctorId,
+        long? subjectOwnerId,
+        IReadOnlyList<string>? studentCardIds);
 
     // Accepted students (per-subject and all-subjects).
     Task<(OperationResult Result, IReadOnlyList<AcceptedStudentResponseDTO> Students)> GetAcceptedStudentsAsync(

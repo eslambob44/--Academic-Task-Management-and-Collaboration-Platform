@@ -399,4 +399,79 @@ public class clsStudentTests
         Assert.Contains(result.Errors, e => e.Code == "DuplicateEmail");
         Assert.Equal(7, _student.Id);
     }
+
+    // ---------- ChangePasswordAsync ----------
+
+    [Fact]
+    public async Task ChangePasswordAsync_ReturnsInvalidRequest_WhenInputIsInvalid()
+    {
+        var result = await _student.ChangePasswordAsync(0, "OldPass1!", "NewPass1!");
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        await _studentRepository.DidNotReceive().ChangePasswordAsync(Arg.Any<long>(), Arg.Any<string>(), Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_ReturnsInvalidRequest_WhenCurrentPasswordIsBlank()
+    {
+        var result = await _student.ChangePasswordAsync(9, "", "NewPass1!");
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_ReturnsInvalidRequest_WhenNewPasswordIsBlank()
+    {
+        var result = await _student.ChangePasswordAsync(9, "OldPass1!", "");
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_ReturnsStudentNotFound_WhenStudentIsMissing()
+    {
+        _studentRepository.GetByIdAsync(99).Returns(Task.FromResult<StudentDto?>(null));
+
+        var result = await _student.ChangePasswordAsync(99, "OldPass1!", "NewPass1!");
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("StudentNotFound", result.ErrorCode);
+        await _studentRepository.DidNotReceive().ChangePasswordAsync(Arg.Any<long>(), Arg.Any<string>(), Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_SurfacesError_WhenCurrentPasswordIsWrong()
+    {
+        var dto = CreateDto();
+        _studentRepository.GetByIdAsync(9).Returns(Task.FromResult<StudentDto?>(dto));
+
+        var identityFailure = IdentityResult.Failed(new IdentityError
+        {
+            Code = "PasswordMismatch",
+            Description = "Incorrect password."
+        });
+        _studentRepository.ChangePasswordAsync(9, "WrongPass1!", "NewPass1!")
+            .Returns(Task.FromResult(identityFailure));
+
+        var result = await _student.ChangePasswordAsync(9, "WrongPass1!", "NewPass1!");
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("PasswordMismatch", result.ErrorCode);
+        Assert.Equal("Incorrect password.", result.Description);
+        await _studentRepository.Received(1).ChangePasswordAsync(9, "WrongPass1!", "NewPass1!");
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_Succeeds_AndPassesBothPasswords()
+    {
+        var dto = CreateDto();
+        _studentRepository.GetByIdAsync(9).Returns(Task.FromResult<StudentDto?>(dto));
+        _studentRepository.ChangePasswordAsync(9, "OldPass1!", "NewPass1!")
+            .Returns(Task.FromResult(IdentityResult.Success));
+
+        var result = await _student.ChangePasswordAsync(9, "OldPass1!", "NewPass1!");
+
+        Assert.True(result.Succeeded);
+        await _studentRepository.Received(1).ChangePasswordAsync(9, "OldPass1!", "NewPass1!");
+    }
 }
