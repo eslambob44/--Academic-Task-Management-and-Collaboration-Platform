@@ -1,3 +1,4 @@
+using Business_Layer.Models;
 using DataAccess_Layer.Models;
 using Microsoft.AspNetCore.Identity;
 
@@ -14,4 +15,5 @@ public interface IStudent : IProfile
     Task<StudentDto?> findById(long Id);
     Task<StudentDto?> findByUserId(long UserId);
     Task<StudentDto?> findByEmail(string Email);
+    Task<OperationResult> ChangePasswordAsync(long studentId, string currentPassword, string newPassword);
 }
