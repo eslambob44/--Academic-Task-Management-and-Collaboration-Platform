@@ -148,6 +148,7 @@ builder.Services.AddScoped<IAssignmentRepository, clsAssignmentRepository>();
 builder.Services.AddScoped<IFileRecordRepository, clsFileRecordRepository>();
 builder.Services.AddScoped<IAssignmentService, clsAssignmentService>();
 builder.Services.AddScoped<IAssignmentNotificationService, clsAssignmentNotificationService>();
+builder.Services.AddScoped<IEnrollmentNotificationService, clsEnrollmentNotificationService>();
 builder.Services.AddScoped<IFileService, clsFileService>();
 builder.Services.AddScoped<IDoctorManagementService, clsDoctorManagementService>();
 builder.Services.AddScoped<IAdminAccountService, clsAdminAccountService>();

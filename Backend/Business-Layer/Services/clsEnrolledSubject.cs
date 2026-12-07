@@ -3,16 +3,27 @@ using Business_Layer.Models;
 using DataAccess_Layer.Entities;
 using DataAccess_Layer.Interfaces;
 using DataAccess_Layer.Models;
+using Hangfire;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 
 namespace Business_Layer.Services;
 
 public class clsEnrolledSubject : IEnrolledSubject
 {
     private readonly ISubjectRepository _subjectRepository;
+    private readonly IBackgroundJobClient _backgroundJobClient;
+    private readonly IEnrollmentNotificationService _notificationService;
 
-    public clsEnrolledSubject(ISubjectRepository subjectRepository)
+    public clsEnrolledSubject(
+        ISubjectRepository subjectRepository,
+        IBackgroundJobClient backgroundJobClient,
+        IEnrollmentNotificationService notificationService)
     {
         _subjectRepository = subjectRepository;
+        _backgroundJobClient = backgroundJobClient;
+        _notificationService = notificationService;
     }
 
     public Task<IReadOnlyList<SubjectResponseDTO>> GetDoctorSubjectsAsync(
@@ -270,7 +281,7 @@ public class clsEnrolledSubject : IEnrolledSubject
     }
 
     public async Task<(OperationResult Result, IReadOnlyList<StudentSubjectRequestDto> Requests)>
-        GetPendingRequestsAsync(long doctorId)
+        GetPendingRequestsAsync(long doctorId, long? subjectOwnerId, string? studentCardId)
     {
         if (doctorId <= 0)
         {
@@ -278,7 +289,8 @@ public class clsEnrolledSubject : IEnrolledSubject
                 Array.Empty<StudentSubjectRequestDto>());
         }
 
-        return (OperationResult.Success(), await _subjectRepository.GetPendingRequestsAsync(doctorId));
+        return (OperationResult.Success(),
+            await _subjectRepository.GetPendingRequestsAsync(doctorId, subjectOwnerId, studentCardId));
     }
 
     public async Task<(OperationResult Result, StudentSubjectRequestDto? Request)> AcceptRequestAsync(
@@ -291,12 +303,17 @@ public class clsEnrolledSubject : IEnrolledSubject
         }
 
         var request = await _subjectRepository.AcceptRequestAsync(enrollmentId, doctorId);
-        return request is null
-            ? (OperationResult.Failed(
+        if (request is null)
+        {
+            return (OperationResult.Failed(
                     "RequestNotFound",
                     "The request could not be found, is already accepted, or you cannot manage this subject."),
-                null)
-            : (OperationResult.Success(), request);
+                null);
+        }
+
+        await EnqueueAcceptanceEmailsAsync(new[] { request.EnrollmentId });
+
+        return (OperationResult.Success(), request);
     }
 
     public async Task<OperationResult> RejectRequestAsync(long enrollmentId, long doctorId)
@@ -313,14 +330,92 @@ public class clsEnrolledSubject : IEnrolledSubject
                 "The request could not be found, is already accepted, or you cannot manage this subject.");
     }
 
-    public async Task<(OperationResult Result, int AcceptedCount)> AcceptAllRequestsAsync(long doctorId)
+    public async Task<(OperationResult Result, IReadOnlyList<long> AcceptedEnrollmentIds)> AcceptAllRequestsAsync(long doctorId)
     {
         if (doctorId <= 0)
         {
-            return (OperationResult.Failed("InvalidRequest", "A valid doctor is required."), 0);
+            return (OperationResult.Failed("InvalidRequest", "A valid doctor is required."), Array.Empty<long>());
         }
 
-        return (OperationResult.Success(), await _subjectRepository.AcceptAllRequestsAsync(doctorId));
+        var acceptedIds = await _subjectRepository.AcceptAllRequestsAsync(doctorId);
+
+        await EnqueueAcceptanceEmailsAsync(acceptedIds);
+
+        return (OperationResult.Success(), acceptedIds);
+    }
+
+    public async Task<(OperationResult Result, BulkAcceptResponseDTO? Response)> BulkAcceptRequestsAsync(
+        long doctorId,
+        long? subjectOwnerId,
+        IReadOnlyList<string>? studentCardIds)
+    {
+        if (doctorId <= 0)
+        {
+            return (OperationResult.Failed("InvalidRequest", "A valid doctor is required."), null);
+        }
+
+        if (subjectOwnerId.HasValue && subjectOwnerId.Value <= 0)
+        {
+            return (OperationResult.Failed(
+                    "InvalidRequest",
+                    "A valid enrolled subject is required when one is specified."),
+                null);
+        }
+
+        var normalizedCardIds = studentCardIds?
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList() ?? new List<string>();
+
+        var result = await _subjectRepository.AcceptRequestsByCardIdsAsync(
+            subjectOwnerId,
+            doctorId,
+            normalizedCardIds);
+
+        if (result is null)
+        {
+            return (OperationResult.Failed(
+                    "RequestNotFound",
+                    "The enrolled subject could not be found or you cannot manage it."),
+                null);
+        }
+
+        var response = new BulkAcceptResponseDTO
+        {
+            AcceptedCount = result.AcceptedCount,
+            SkippedCount = result.SkippedCount,
+            Results = result.Results
+        };
+
+        var acceptedEnrollmentIds = result.Results
+            .Where(r => r.Status == "Accepted" && r.EnrollmentId.HasValue)
+            .Select(r => r.EnrollmentId!.Value)
+            .ToList();
+
+        await EnqueueAcceptanceEmailsAsync(acceptedEnrollmentIds);
+
+        return (OperationResult.Success(), response);
+    }
+
+    private Task EnqueueAcceptanceEmailsAsync(IReadOnlyList<long> enrollmentIds)
+    {
+        if (enrollmentIds is null || enrollmentIds.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        try
+        {
+            _backgroundJobClient.Enqueue(() =>
+                _notificationService.SendAcceptanceEmailsAsync(enrollmentIds, CancellationToken.None));
+        }
+        catch
+        {
+            // Acceptance succeeds even if the email queueing fails.
+        }
+
+        return Task.CompletedTask;
     }
 
     public async Task<(OperationResult Result, IReadOnlyList<AcceptedStudentResponseDTO> Students)>

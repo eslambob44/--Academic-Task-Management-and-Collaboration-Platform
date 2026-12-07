@@ -632,7 +632,10 @@ public class clsSubjectRepository : ISubjectRepository
         };
     }
 
-    public async Task<IReadOnlyList<StudentSubjectRequestDto>> GetPendingRequestsAsync(long doctorId)
+    public async Task<IReadOnlyList<StudentSubjectRequestDto>> GetPendingRequestsAsync(
+        long doctorId,
+        long? subjectOwnerId,
+        string? studentCardId)
     {
         if (doctorId <= 0)
         {
@@ -645,9 +648,22 @@ public class clsSubjectRepository : ISubjectRepository
             return Array.Empty<StudentSubjectRequestDto>();
         }
 
-        return await _context.StudentSubjectEnrollments
+        var query = _context.StudentSubjectEnrollments
             .Where(x => !x.IsAccepted &&
-                        managedSubjectIds.Contains(x.EnrolledSubject!.SubjectId))
+                        managedSubjectIds.Contains(x.EnrolledSubject!.SubjectId));
+
+        if (subjectOwnerId.HasValue)
+        {
+            query = query.Where(x => x.SubjectOwnerId == subjectOwnerId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(studentCardId))
+        {
+            var searchCardId = studentCardId.Trim().ToLowerInvariant();
+            query = query.Where(x => x.Student!.StudentCardId.ToLower().Contains(searchCardId));
+        }
+
+        return await query
             .OrderBy(x => x.Id)
             .Select(x => new StudentSubjectRequestDto
             {
@@ -732,31 +748,181 @@ public class clsSubjectRepository : ISubjectRepository
         return true;
     }
 
-    public async Task<int> AcceptAllRequestsAsync(long doctorId)
+    public async Task<IReadOnlyList<long>> AcceptAllRequestsAsync(long doctorId)
     {
         if (doctorId <= 0)
         {
-            return 0;
+            return Array.Empty<long>();
         }
 
         var managedSubjectIds = await ManagedSubjectIdsAsync(doctorId);
         if (managedSubjectIds.Count == 0)
         {
-            return 0;
+            return Array.Empty<long>();
         }
 
         var pending = await _context.StudentSubjectEnrollments
             .Where(x => !x.IsAccepted && managedSubjectIds.Contains(x.EnrolledSubject!.SubjectId))
             .ToListAsync();
 
+        var acceptedIds = new List<long>();
+
         foreach (var enrollment in pending)
         {
             enrollment.IsAccepted = true;
             enrollment.DoctorAcceptedId = doctorId;
+            acceptedIds.Add(enrollment.Id);
         }
 
         await _context.SaveChangesAsync();
-        return pending.Count;
+        return acceptedIds;
+    }
+
+    public async Task<BulkAcceptResultDTO?> AcceptRequestsByCardIdsAsync(
+        long? subjectOwnerId,
+        long doctorId,
+        IReadOnlyList<string> studentCardIds)
+    {
+        if (doctorId <= 0 || (subjectOwnerId.HasValue && subjectOwnerId.Value <= 0))
+        {
+            return null;
+        }
+
+        List<long> scopeIds;
+
+        if (subjectOwnerId.HasValue)
+        {
+            var enrolledSubject = await _context.EnrolledSubjects
+                .Where(x => x.Id == subjectOwnerId.Value)
+                .Select(x => x.SubjectId)
+                .FirstOrDefaultAsync();
+
+            if (enrolledSubject == 0 || !await CanManageAsync(enrolledSubject, doctorId))
+            {
+                return null;
+            }
+
+            scopeIds = new List<long> { subjectOwnerId.Value };
+        }
+        else
+        {
+            scopeIds = await ManagedEnrolledSubjectIdsAsync(doctorId);
+            if (scopeIds.Count == 0)
+            {
+                return new BulkAcceptResultDTO();
+            }
+        }
+
+        var normalizedCardIds = studentCardIds
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var enrollments = await _context.StudentSubjectEnrollments
+            .Include(x => x.Student)
+            .Where(x => scopeIds.Contains(x.SubjectOwnerId))
+            .ToListAsync();
+
+        var pending = enrollments.Where(x => !x.IsAccepted).ToList();
+
+        var results = new List<BulkAcceptResultItemDTO>();
+
+        if (normalizedCardIds.Count == 0)
+        {
+            foreach (var enrollment in pending)
+            {
+                enrollment.IsAccepted = true;
+                enrollment.DoctorAcceptedId = doctorId;
+                results.Add(new BulkAcceptResultItemDTO
+                {
+                    StudentCardId = enrollment.Student!.StudentCardId,
+                    EnrollmentId = enrollment.Id,
+                    Status = "Accepted"
+                });
+            }
+        }
+        else
+        {
+            foreach (var cardId in normalizedCardIds)
+            {
+                var matches = pending
+                    .Where(e => e.Student!.StudentCardId.Equals(cardId, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                if (matches.Count > 0)
+                {
+                    foreach (var enrollment in matches)
+                    {
+                        enrollment.IsAccepted = true;
+                        enrollment.DoctorAcceptedId = doctorId;
+                        results.Add(new BulkAcceptResultItemDTO
+                        {
+                            StudentCardId = cardId,
+                            EnrollmentId = enrollment.Id,
+                            Status = "Accepted"
+                        });
+                    }
+
+                    continue;
+                }
+
+                var accepted = enrollments.FirstOrDefault(e =>
+                    e.IsAccepted &&
+                    e.Student!.StudentCardId.Equals(cardId, StringComparison.OrdinalIgnoreCase));
+
+                results.Add(accepted is null
+                    ? new BulkAcceptResultItemDTO
+                    {
+                        StudentCardId = cardId,
+                        EnrollmentId = null,
+                        Status = "NoPendingRequest"
+                    }
+                    : new BulkAcceptResultItemDTO
+                    {
+                        StudentCardId = cardId,
+                        EnrollmentId = accepted.Id,
+                        Status = "AlreadyAccepted"
+                    });
+            }
+        }
+
+        await _context.SaveChangesAsync();
+
+        var acceptedCount = results.Count(r => r.Status == "Accepted");
+        var skippedCount = results.Count - acceptedCount;
+
+        return new BulkAcceptResultDTO
+        {
+            AcceptedCount = acceptedCount,
+            SkippedCount = skippedCount,
+            Results = results
+        };
+    }
+
+    public async Task<IReadOnlyList<EnrollmentAcceptanceNotificationDTO>> GetAcceptanceNotificationInfoAsync(
+        IReadOnlyList<long> enrollmentIds)
+    {
+        if (enrollmentIds is null || enrollmentIds.Count == 0)
+        {
+            return Array.Empty<EnrollmentAcceptanceNotificationDTO>();
+        }
+
+        return await _context.StudentSubjectEnrollments
+            .Where(x => enrollmentIds.Contains(x.Id) && x.IsAccepted)
+            .Include(x => x.Student).ThenInclude(x => x.User)
+            .Include(x => x.EnrolledSubject).ThenInclude(x => x.Subject)
+            .Where(x => x.Student!.User != null
+                     && !string.IsNullOrWhiteSpace(x.Student.User.Email)
+                     && x.Student.User.EmailConfirmed
+                     && x.EnrolledSubject!.Subject != null
+                     && !x.EnrolledSubject.Subject.IsDeleted)
+            .Select(x => new EnrollmentAcceptanceNotificationDTO
+            {
+                StudentEmail = x.Student!.User!.Email!,
+                SubjectName = x.EnrolledSubject!.Subject!.Name
+            })
+            .ToListAsync();
     }
 
     public async Task<IReadOnlyList<AcceptedStudentResponseDTO>> GetAcceptedStudentsAsync(
@@ -1066,6 +1232,18 @@ public class clsSubjectRepository : ISubjectRepository
                 m => m.EnrolledSubjectId,
                 o => o.Id,
                 (m, o) => o.SubjectId);
+
+        return await owned.Concat(member).Distinct().ToListAsync();
+    }
+
+    private async Task<List<long>> ManagedEnrolledSubjectIdsAsync(long doctorId)
+    {
+        var owned = _context.EnrolledSubjects
+            .Where(x => x.DoctorId == doctorId)
+            .Select(x => x.Id);
+        var member = _context.SubjectDoctorMembers
+            .Where(x => x.DoctorId == doctorId)
+            .Select(x => x.EnrolledSubjectId);
 
         return await owned.Concat(member).Distinct().ToListAsync();
     }

@@ -1,8 +1,10 @@
 using Business_Layer.Interfaces;
+using Business_Layer.Models;
 using Business_Layer.Services;
 using DataAccess_Layer.Entities;
 using DataAccess_Layer.Interfaces;
 using DataAccess_Layer.Models;
+using Hangfire;
 using NSubstitute;
 using Xunit;
 
@@ -11,12 +13,16 @@ namespace Test_Layer.Services;
 public class clsEnrolledSubjectTests
 {
     private readonly ISubjectRepository _subjectRepository;
+    private readonly IBackgroundJobClient _backgroundJobClient;
+    private readonly IEnrollmentNotificationService _notificationService;
     private readonly clsEnrolledSubject _enrolledSubject;
 
     public clsEnrolledSubjectTests()
     {
         _subjectRepository = Substitute.For<ISubjectRepository>();
-        _enrolledSubject = new clsEnrolledSubject(_subjectRepository);
+        _backgroundJobClient = Substitute.For<IBackgroundJobClient>();
+        _notificationService = Substitute.For<IEnrollmentNotificationService>();
+        _enrolledSubject = new clsEnrolledSubject(_subjectRepository, _backgroundJobClient, _notificationService);
     }
 
     [Fact]
@@ -465,12 +471,12 @@ public class clsEnrolledSubjectTests
     [Fact]
     public async Task GetPendingRequestsAsync_ReturnsInvalidRequest_WhenDoctorIdIsInvalid()
     {
-        var (result, requests) = await _enrolledSubject.GetPendingRequestsAsync(0);
+        var (result, requests) = await _enrolledSubject.GetPendingRequestsAsync(0, null, null);
 
         Assert.False(result.Succeeded);
         Assert.Equal("InvalidRequest", result.ErrorCode);
         Assert.Empty(requests);
-        await _subjectRepository.DidNotReceive().GetPendingRequestsAsync(Arg.Any<long>());
+        await _subjectRepository.DidNotReceive().GetPendingRequestsAsync(Arg.Any<long>(), Arg.Any<long?>(), Arg.Any<string?>());
     }
 
     [Fact]
@@ -488,13 +494,61 @@ public class clsEnrolledSubjectTests
                 Name = "Sam Lee"
             }
         };
-        _subjectRepository.GetPendingRequestsAsync(9).Returns(Task.FromResult(requests));
+        _subjectRepository.GetPendingRequestsAsync(9, null, null).Returns(Task.FromResult(requests));
 
-        var (result, returned) = await _enrolledSubject.GetPendingRequestsAsync(9);
+        var (result, returned) = await _enrolledSubject.GetPendingRequestsAsync(9, null, null);
 
         Assert.True(result.Succeeded);
         Assert.Same(requests, returned);
-        await _subjectRepository.Received(1).GetPendingRequestsAsync(9);
+        await _subjectRepository.Received(1).GetPendingRequestsAsync(9, null, null);
+    }
+
+    [Fact]
+    public async Task GetPendingRequestsAsync_ForwardsSubjectOwnerIdFilter()
+    {
+        IReadOnlyList<StudentSubjectRequestDto> requests = new List<StudentSubjectRequestDto>
+        {
+            new()
+            {
+                EnrollmentId = 4,
+                SubjectOwnerId = 8,
+                SubjectId = 12,
+                StudentId = 17,
+                StudentCardId = "231600348",
+                Name = "Sam Lee"
+            }
+        };
+        _subjectRepository.GetPendingRequestsAsync(9, 8, null).Returns(Task.FromResult(requests));
+
+        var (result, returned) = await _enrolledSubject.GetPendingRequestsAsync(9, 8, null);
+
+        Assert.True(result.Succeeded);
+        Assert.Same(requests, returned);
+        await _subjectRepository.Received(1).GetPendingRequestsAsync(9, 8, null);
+    }
+
+    [Fact]
+    public async Task GetPendingRequestsAsync_ForwardsStudentCardIdFilter()
+    {
+        IReadOnlyList<StudentSubjectRequestDto> requests = new List<StudentSubjectRequestDto>
+        {
+            new()
+            {
+                EnrollmentId = 4,
+                SubjectOwnerId = 8,
+                SubjectId = 12,
+                StudentId = 17,
+                StudentCardId = "231600348",
+                Name = "Sam Lee"
+            }
+        };
+        _subjectRepository.GetPendingRequestsAsync(9, null, "2316").Returns(Task.FromResult(requests));
+
+        var (result, returned) = await _enrolledSubject.GetPendingRequestsAsync(9, null, "2316");
+
+        Assert.True(result.Succeeded);
+        Assert.Same(requests, returned);
+        await _subjectRepository.Received(1).GetPendingRequestsAsync(9, null, "2316");
     }
 
     [Theory]
@@ -543,6 +597,9 @@ public class clsEnrolledSubjectTests
 
         Assert.True(result.Succeeded);
         Assert.Same(accepted, request);
+        Assert.True(_backgroundJobClient.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IBackgroundJobClient.Create))
+            .Any());
     }
 
     [Theory]
@@ -583,24 +640,43 @@ public class clsEnrolledSubjectTests
     [Fact]
     public async Task AcceptAllRequestsAsync_ReturnsInvalidRequest_WhenDoctorIdIsInvalid()
     {
-        var (result, acceptedCount) = await _enrolledSubject.AcceptAllRequestsAsync(0);
+        var (result, acceptedEnrollmentIds) = await _enrolledSubject.AcceptAllRequestsAsync(0);
 
         Assert.False(result.Succeeded);
         Assert.Equal("InvalidRequest", result.ErrorCode);
-        Assert.Equal(0, acceptedCount);
+        Assert.Empty(acceptedEnrollmentIds);
         await _subjectRepository.DidNotReceive().AcceptAllRequestsAsync(Arg.Any<long>());
     }
 
     [Fact]
-    public async Task AcceptAllRequestsAsync_ReturnsAcceptedCount_OnSuccess()
+    public async Task AcceptAllRequestsAsync_ReturnsAcceptedEnrollmentIds_OnSuccess()
     {
-        _subjectRepository.AcceptAllRequestsAsync(9).Returns(Task.FromResult(3));
+        var acceptedIds = new List<long> { 1, 2, 3 };
+        _subjectRepository.AcceptAllRequestsAsync(9).Returns(Task.FromResult<IReadOnlyList<long>>(acceptedIds));
 
-        var (result, acceptedCount) = await _enrolledSubject.AcceptAllRequestsAsync(9);
+        var (result, returnedIds) = await _enrolledSubject.AcceptAllRequestsAsync(9);
 
         Assert.True(result.Succeeded);
-        Assert.Equal(3, acceptedCount);
+        Assert.Equal(3, returnedIds.Count);
+        Assert.Equal(acceptedIds, returnedIds);
         await _subjectRepository.Received(1).AcceptAllRequestsAsync(9);
+        Assert.True(_backgroundJobClient.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IBackgroundJobClient.Create))
+            .Any());
+    }
+
+    [Fact]
+    public async Task AcceptAllRequestsAsync_DoesNotEnqueueEmail_WhenNoAcceptedIds()
+    {
+        _subjectRepository.AcceptAllRequestsAsync(9).Returns(Task.FromResult<IReadOnlyList<long>>(Array.Empty<long>()));
+
+        var (result, returnedIds) = await _enrolledSubject.AcceptAllRequestsAsync(9);
+
+        Assert.True(result.Succeeded);
+        Assert.Empty(returnedIds);
+        Assert.False(_backgroundJobClient.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IBackgroundJobClient.Create))
+            .Any());
     }
 
     [Theory]
@@ -782,5 +858,219 @@ public class clsEnrolledSubjectTests
         Assert.Equal(subjects[0].SubjectName, returned[0].SubjectName);
         Assert.Equal(subjects[0].Status, returned[0].Status);
         await _subjectRepository.Received(1).GetEnrolledSubjectsForStudentAsync(17, "Math", Arg.Is<long[]>(x => x.Length == 2 && x[0] == 1 && x[1] == 2), "joined");
+    }
+
+    // ---------- BulkAcceptRequestsAsync ----------
+
+    [Fact]
+    public async Task BulkAcceptRequestsAsync_ReturnsInvalidRequest_WhenDoctorIdIsInvalid()
+    {
+        var (result, response) = await _enrolledSubject.BulkAcceptRequestsAsync(0, 8, new[] { "A123" });
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Null(response);
+        await _subjectRepository.DidNotReceive()
+            .AcceptRequestsByCardIdsAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<IReadOnlyList<string>>());
+    }
+
+    [Fact]
+    public async Task BulkAcceptRequestsAsync_ReturnsInvalidRequest_WhenSubjectOwnerIdIsInvalid()
+    {
+        var (result, response) = await _enrolledSubject.BulkAcceptRequestsAsync(9, 0, new[] { "A123" });
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Null(response);
+        await _subjectRepository.DidNotReceive()
+            .AcceptRequestsByCardIdsAsync(Arg.Any<long>(), Arg.Any<long>(), Arg.Any<IReadOnlyList<string>>());
+    }
+
+    [Fact]
+    public async Task BulkAcceptRequestsAsync_ReturnsRequestNotFound_WhenSubjectNotManageable()
+    {
+        _subjectRepository.AcceptRequestsByCardIdsAsync(8, 9, Arg.Any<IReadOnlyList<string>>())
+            .Returns(Task.FromResult<BulkAcceptResultDTO?>(null));
+
+        var (result, response) = await _enrolledSubject.BulkAcceptRequestsAsync(9, 8, new[] { "A123" });
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("RequestNotFound", result.ErrorCode);
+        Assert.Null(response);
+    }
+
+    [Fact]
+    public async Task BulkAcceptRequestsAsync_ReturnsResults_WithAcceptedAndSkipped()
+    {
+        var repoResult = new BulkAcceptResultDTO
+        {
+            AcceptedCount = 2,
+            SkippedCount = 1,
+            Results = new List<BulkAcceptResultItemDTO>
+            {
+                new() { StudentCardId = "A123", EnrollmentId = 1, Status = "Accepted" },
+                new() { StudentCardId = "B456", EnrollmentId = 2, Status = "Accepted" },
+                new() { StudentCardId = "C789", EnrollmentId = null, Status = "NoPendingRequest" }
+            }
+        };
+        _subjectRepository.AcceptRequestsByCardIdsAsync(8, 9, Arg.Any<IReadOnlyList<string>>())
+            .Returns(Task.FromResult<BulkAcceptResultDTO?>(repoResult));
+
+        var (result, response) = await _enrolledSubject.BulkAcceptRequestsAsync(9, 8, new[] { "A123", "B456", "C789" });
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(response);
+        Assert.Equal(2, response!.AcceptedCount);
+        Assert.Equal(1, response.SkippedCount);
+        Assert.Equal(3, response.Results.Count);
+        await _subjectRepository.Received(1).AcceptRequestsByCardIdsAsync(
+            8, 9, Arg.Is<IReadOnlyList<string>>(list => list.Count == 3));
+        Assert.True(_backgroundJobClient.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IBackgroundJobClient.Create))
+            .Any());
+    }
+
+    [Fact]
+    public async Task BulkAcceptRequestsAsync_TrimsAndDeduplicatesCardIds()
+    {
+        _subjectRepository.AcceptRequestsByCardIdsAsync(8, 9, Arg.Any<IReadOnlyList<string>>())
+            .Returns(Task.FromResult<BulkAcceptResultDTO?>(new BulkAcceptResultDTO
+            {
+                AcceptedCount = 1,
+                SkippedCount = 0,
+                Results = new List<BulkAcceptResultItemDTO>
+                {
+                    new() { StudentCardId = "A123", EnrollmentId = 1, Status = "Accepted" }
+                }
+            }));
+
+        var (result, response) = await _enrolledSubject.BulkAcceptRequestsAsync(
+            9, 8, new[] { "  A123 ", "a123", "B456", "B456", "  " });
+
+        Assert.True(result.Succeeded);
+        await _subjectRepository.Received(1).AcceptRequestsByCardIdsAsync(
+            8, 9, Arg.Is<IReadOnlyList<string>>(list => list.Count == 2));
+    }
+
+    [Fact]
+    public async Task BulkAcceptRequestsAsync_EmptyCardIdsList_AcceptsAllPending()
+    {
+        var repoResult = new BulkAcceptResultDTO
+        {
+            AcceptedCount = 3,
+            SkippedCount = 0,
+            Results = new List<BulkAcceptResultItemDTO>
+            {
+                new() { StudentCardId = "A123", EnrollmentId = 1, Status = "Accepted" },
+                new() { StudentCardId = "B456", EnrollmentId = 2, Status = "Accepted" },
+                new() { StudentCardId = "C789", EnrollmentId = 3, Status = "Accepted" }
+            }
+        };
+        _subjectRepository.AcceptRequestsByCardIdsAsync(8, 9, Arg.Is<IReadOnlyList<string>>(list => list.Count == 0))
+            .Returns(Task.FromResult<BulkAcceptResultDTO?>(repoResult));
+
+        var (result, response) = await _enrolledSubject.BulkAcceptRequestsAsync(9, 8, new List<string>());
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(3, response!.AcceptedCount);
+        Assert.True(_backgroundJobClient.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IBackgroundJobClient.Create))
+            .Any());
+    }
+
+    [Fact]
+    public async Task BulkAcceptRequestsAsync_DoesNotEnqueueEmail_WhenNoAccepted()
+    {
+        var repoResult = new BulkAcceptResultDTO
+        {
+            AcceptedCount = 0,
+            SkippedCount = 2,
+            Results = new List<BulkAcceptResultItemDTO>
+            {
+                new() { StudentCardId = "C789", EnrollmentId = null, Status = "NoPendingRequest" },
+                new() { StudentCardId = "D012", EnrollmentId = 99, Status = "AlreadyAccepted" }
+            }
+        };
+        _subjectRepository.AcceptRequestsByCardIdsAsync(8, 9, Arg.Any<IReadOnlyList<string>>())
+            .Returns(Task.FromResult<BulkAcceptResultDTO?>(repoResult));
+
+        var (result, response) = await _enrolledSubject.BulkAcceptRequestsAsync(9, 8, new[] { "C789", "D012" });
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(0, response!.AcceptedCount);
+        Assert.False(_backgroundJobClient.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IBackgroundJobClient.Create))
+            .Any());
+    }
+
+    [Fact]
+    public async Task BulkAcceptRequestsAsync_ReturnsInvalidRequest_WhenSubjectOwnerIdIsNegative()
+    {
+        var (result, response) = await _enrolledSubject.BulkAcceptRequestsAsync(9, -1, new[] { "A123" });
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("InvalidRequest", result.ErrorCode);
+        Assert.Null(response);
+        await _subjectRepository.DidNotReceive()
+            .AcceptRequestsByCardIdsAsync(Arg.Any<long?>(), Arg.Any<long>(), Arg.Any<IReadOnlyList<string>>());
+    }
+
+    [Fact]
+    public async Task BulkAcceptRequestsAsync_AcceptsAllManagedSubjects_WhenSubjectOwnerIdIsNull()
+    {
+        var repoResult = new BulkAcceptResultDTO
+        {
+            AcceptedCount = 2,
+            SkippedCount = 0,
+            Results = new List<BulkAcceptResultItemDTO>
+            {
+                new() { StudentCardId = "A123", EnrollmentId = 1, Status = "Accepted" },
+                new() { StudentCardId = "A123", EnrollmentId = 7, Status = "Accepted" }
+            }
+        };
+        _subjectRepository.AcceptRequestsByCardIdsAsync(
+                null, 9, Arg.Any<IReadOnlyList<string>>())
+            .Returns(Task.FromResult<BulkAcceptResultDTO?>(repoResult));
+
+        var (result, response) = await _enrolledSubject.BulkAcceptRequestsAsync(9, null, new[] { "A123" });
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(response);
+        Assert.Equal(2, response!.AcceptedCount);
+        Assert.Equal(2, response.Results.Count);
+        await _subjectRepository.Received(1).AcceptRequestsByCardIdsAsync(
+            null, 9, Arg.Is<IReadOnlyList<string>>(list => list.Count == 1));
+        Assert.True(_backgroundJobClient.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IBackgroundJobClient.Create))
+            .Any());
+    }
+
+    [Fact]
+    public async Task BulkAcceptRequestsAsync_PreservesOneResultPerEnrollment_ForMultiSubjectMatches()
+    {
+        var repoResult = new BulkAcceptResultDTO
+        {
+            AcceptedCount = 1,
+            SkippedCount = 1,
+            Results = new List<BulkAcceptResultItemDTO>
+            {
+                new() { StudentCardId = "A123", EnrollmentId = 1, Status = "Accepted" },
+                new() { StudentCardId = "A123", EnrollmentId = 5, Status = "AlreadyAccepted" },
+                new() { StudentCardId = "B456", EnrollmentId = null, Status = "NoPendingRequest" }
+            }
+        };
+        _subjectRepository.AcceptRequestsByCardIdsAsync(
+                Arg.Any<long?>(), Arg.Any<long>(), Arg.Any<IReadOnlyList<string>>())
+            .Returns(Task.FromResult<BulkAcceptResultDTO?>(repoResult));
+
+        var (result, response) = await _enrolledSubject.BulkAcceptRequestsAsync(
+            9, null, new[] { "A123", "B456" });
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(response);
+        Assert.Equal(3, response!.Results.Count);
+        Assert.Equal("Accepted", response.Results[0].Status);
+        Assert.Equal("AlreadyAccepted", response.Results[1].Status);
+        Assert.Equal("NoPendingRequest", response.Results[2].Status);
     }
 }
