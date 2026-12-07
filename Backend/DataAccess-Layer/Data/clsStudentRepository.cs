@@ -136,4 +136,25 @@ public class clsStudentRepository : IStudentRepository
 
         return true;
     }
+
+    public async Task<IdentityResult> ChangePasswordAsync(
+        long studentId,
+        string currentPassword,
+        string newPassword)
+    {
+        var student = await _context.Students
+            .Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.Id == studentId);
+
+        if (student?.User is null)
+        {
+            return IdentityResult.Failed(new IdentityError
+            {
+                Code = "StudentNotFound",
+                Description = "The student could not be found."
+            });
+        }
+
+        return await _userManager.ChangePasswordAsync(student.User, currentPassword, newPassword);
+    }
 }

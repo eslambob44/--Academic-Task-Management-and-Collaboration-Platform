@@ -31,6 +31,38 @@ public class StudentController : ControllerBase
         _enrolledSubject = enrolledSubject;
     }
 
+    [HttpPut("settings/password")]
+    [Authorize(Roles = clsSystemRoles.Student)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangeStudentPasswordRequest request)
+    {
+        if (!long.TryParse(User.FindFirstValue("profileId"), out var studentId))
+        {
+            return Unauthorized(new
+            {
+                ErrorCode = "InvalidProfile",
+                Description = "No valid student profile is linked to this token."
+            });
+        }
+
+        var result = await _student.ChangePasswordAsync(
+            studentId,
+            request.CurrentPassword,
+            request.NewPassword);
+
+        if (!result.Succeeded)
+        {
+            return result.ErrorCode == "StudentNotFound"
+                ? NotFound(new { result.ErrorCode, result.Description })
+                : BadRequest(new { result.ErrorCode, result.Description });
+        }
+
+        return NoContent();
+    }
+
     [HttpGet("current")]
     [Authorize(Roles = clsSystemRoles.Student)]
     [ProducesResponseType(StatusCodes.Status200OK)]

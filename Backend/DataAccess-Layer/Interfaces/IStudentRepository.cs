@@ -11,4 +11,5 @@ public interface IStudentRepository
     Task<bool> StudentCardIdExistsAsync(string studentCardId);
     Task<(IdentityResult Result, long UserId, long StudentId)> AddAsync(StudentDto dto, string password);
     Task<bool> DeleteIfUnconfirmedAsync(long userId);
+    Task<IdentityResult> ChangePasswordAsync(long studentId, string currentPassword, string newPassword);
 }

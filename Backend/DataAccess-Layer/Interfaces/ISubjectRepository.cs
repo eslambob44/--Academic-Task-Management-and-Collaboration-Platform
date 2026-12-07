@@ -30,10 +30,17 @@ public interface ISubjectRepository
 
     // Student request-to-join and doctor request management.
     Task<StudentSubjectRequestDto?> RequestToJoinAsync(long subjectOwnerId, long studentId);
-    Task<IReadOnlyList<StudentSubjectRequestDto>> GetPendingRequestsAsync(long doctorId);
+    Task<IReadOnlyList<StudentSubjectRequestDto>> GetPendingRequestsAsync(
+        long doctorId,
+        long? subjectOwnerId,
+        string? studentCardId);
     Task<StudentSubjectRequestDto?> AcceptRequestAsync(long enrollmentId, long doctorId);
     Task<bool> RejectRequestAsync(long enrollmentId, long doctorId);
-    Task<int> AcceptAllRequestsAsync(long doctorId);
+    Task<IReadOnlyList<long>> AcceptAllRequestsAsync(long doctorId);
+    Task<BulkAcceptResultDTO?> AcceptRequestsByCardIdsAsync(
+        long? subjectOwnerId,
+        long doctorId,
+        IReadOnlyList<string> studentCardIds);
 
     // Accepted students (both options).
     Task<IReadOnlyList<AcceptedStudentResponseDTO>> GetAcceptedStudentsAsync(long subjectOwnerId, long doctorId);
@@ -50,4 +57,8 @@ public interface ISubjectRepository
     Task<SubjectResponseDTO> AddAsync(SubjectDto dto);
     Task<SubjectResponseDTO?> UpdateAsync(long id, SubjectDto dto);
     Task<bool> SoftDeleteAsync(long id);
+
+    // Enrollment acceptance notifications.
+    Task<IReadOnlyList<EnrollmentAcceptanceNotificationDTO>> GetAcceptanceNotificationInfoAsync(
+        IReadOnlyList<long> enrollmentIds);
 }
