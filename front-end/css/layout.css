@@ -10,7 +10,8 @@ body.has-sidebar {
 
 /* Placeholder host in the page: <div id="sidebar"></div> */
 #sidebar,
-#doctorSidebar {
+#doctorSidebar,
+#studentSidebar {
   position: fixed;
   top: 0;
   bottom: 0;
@@ -296,14 +297,16 @@ body.has-sidebar {
   }
 
   #sidebar,
-  #doctorSidebar {
+  #doctorSidebar,
+  #studentSidebar {
     z-index: 60;
     transform: translateX(-100%);
     transition: transform 0.25s ease;
   }
 
   body.sidebar-open #sidebar,
-  body.sidebar-open #doctorSidebar {
+  body.sidebar-open #doctorSidebar,
+  body.sidebar-open #studentSidebar {
     transform: translateX(0);
   }
 

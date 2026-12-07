@@ -137,6 +137,33 @@ The API wrappers are available for the items below, but most have no front-end p
 - Build the student request-to-join UI around `studentApi.requestToJoin(subjectOwnerId)`. The UI must provide a valid subject-owner choice; the method itself is already available.
 - Improve registration error normalization/display for the backend `StudentIdTaken` error so the duplicate-card message is shown clearly.
 
+## Student Subjects page
+
+- `student-subjects.html` is a student-only page protected with `<body data-role="student">`.
+- Figma reference: section node `2113-3511`, "02 · Subjects" (Available / Joined / Requested tabs, light + dark frames).
+- It loads `variables.css`, `global.css`, `layout.css`, `student-subjects.css`, then `student-subjects.js` and `logout.js` at the end of the body.
+- `js/layout.js` registers `studentSidebar` (`components/student-sidebar.html`) and includes it in the shell/drawer handling alongside the admin and doctor sidebars. The mobile topbar title is role-aware: "UniTask Admin", "UniTask Doctor" or "UniTask Student" based on `document.body.dataset.role`.
+- The sidebar links to `student-overview.html`, `student-subjects.html`, `student-assignments.html`, `student-projects.html`, and `student-settings.html` (all five kept even though most pages do not exist yet).
+
+### Data and behavior
+
+- `departmentsApi.getAll()` loads the department list once for the department dropdown ("All departments" single-select). The subtitle under each subject shows "All departments" when its `departmentNames.length` equals the full departments list length, otherwise the names joined with " - ".
+- `studentApi.listEnrolledSubjects({ name, departmentIds })` is called on load and on search (300 ms debounce) or department selection changes. A single department id is sent, or omitted for All. No `status` parameter is passed; partitioning is local.
+- Status values from the API: `"not joined yet"`, `"requested"`, `"joined"`. Only these three; no "Closed" state is implemented.
+- Available tab = `not joined yet` + `requested`; Joined tab = `joined`; Requested tab = `requested`.
+- Row: initials tile from the first letters of the first two words of the subject name; subject name + department subtitle; doctors = first two `doctorNames` joined with " - " plus a `+N` pill that opens a popover listing all doctor names; TAs = `taNames` joined with " - ", or an em dash when empty. Names render exactly as returned (no "Dr."/"Eng." prefix).
+- Actions: Available + `not joined yet` shows blue "Request to join" → `studentApi.requestToJoin(enrolledSubjectId)`; on success the row flips to `requested` and a success notice shows. Available + `requested` shows a full-width amber outline "Requested". Joined tab shows a green outline "Joined". Requested tab shows a small amber "Requested" badge (~93x31).
+- Pagination: 15 rows per page, numbered page buttons plus prev/next, disabled states, range text updates.
+- Empty states: Joined (book icon), Requested (clock icon), Available (search icon), each with its own title and description.
+- Loading and API-error states use `aria-live="polite"` and `aria-busy`; tabs are keyboard accessible with `aria-selected`.
+
+### Known limitations
+
+- Most sidebar targets (`student-overview.html`, `student-assignments.html`, `student-projects.html`, `student-settings.html`) do not exist yet and will 404 if clicked.
+- The page is static HTML/CSS/JS and has not been built or run through a live server or browser.
+- Assets under `front-end/Images/student/` were copied from the matching doctor SVG glyphs; the clock icon was exported from Figma frames `2105-7458` (light) and `2105-7721` (dark).
+
+
 ### Admin
 
 - Complete doctor editing and deletion only when matching backend endpoints are available; the current edit/delete behaviors are stubs.

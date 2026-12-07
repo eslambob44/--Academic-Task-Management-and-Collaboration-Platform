@@ -1,0 +1,737 @@
+.student-assignment-detail-page [hidden] {
+  display: none !important;
+}
+
+.student-assignment-detail-page {
+  min-height: 100vh;
+  margin-left: 248px;
+  padding: 0;
+  background-color: var(--admin-content);
+}
+
+.dark .student-assignment-detail-page {
+  background-color: var(--admin-content);
+}
+
+@media (max-width: 900px) {
+  .student-assignment-detail-page {
+    margin-left: 0;
+  }
+}
+
+.student-assignment-detail-breadcrumb {
+  box-sizing: border-box;
+  height: 64px;
+  margin: 0;
+  padding: 22px var(--space-32) 0;
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@media (max-width: 1200px) {
+  .student-assignment-detail-breadcrumb {
+    padding-right: var(--space-24);
+    padding-left: var(--space-24);
+  }
+}
+
+@media (max-width: 600px) {
+  .student-assignment-detail-breadcrumb {
+    padding-right: var(--space-16);
+    padding-left: var(--space-16);
+  }
+}
+
+.student-assignment-detail-content {
+  padding: 0 var(--space-32) var(--space-32);
+}
+
+@media (max-width: 1200px) {
+  .student-assignment-detail-content {
+    padding-right: var(--space-24);
+    padding-left: var(--space-24);
+  }
+}
+
+@media (max-width: 600px) {
+  .student-assignment-detail-content {
+    padding-right: var(--space-16);
+    padding-left: var(--space-16);
+  }
+}
+
+.student-assignment-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-24);
+  margin-top: var(--space-8);
+}
+
+.student-assignment-detail-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.student-assignment-detail-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.student-assignment-detail-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.student-assignment-detail-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.student-assignment-detail-status-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 5px var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  background-color: var(--surface-primary);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+.student-assignment-detail-status-chip::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--text-secondary);
+}
+
+.student-assignment-detail-status-chip--todo::before {
+  background-color: var(--status-warning);
+}
+
+.student-assignment-detail-status-chip--submitted::before {
+  background-color: var(--status-info);
+}
+
+.student-assignment-detail-status-chip--graded::before {
+  background-color: var(--status-success);
+}
+
+.student-assignment-detail-meta-text {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.student-assignment-detail-submit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 var(--space-16);
+  border: none;
+  border-radius: var(--radius-8);
+  background-color: var(--interactive-primary);
+  color: var(--interactive-on-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.student-assignment-detail-submit-button:hover:not(:disabled) {
+  background-color: var(--interactive-primary-hover);
+}
+
+.student-assignment-detail-submit-button:disabled {
+  background-color: var(--text-secondary);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.student-assignment-detail-submit-button:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+}
+
+.student-assignment-detail-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  margin-top: var(--space-24);
+}
+
+.student-assignment-detail-description-card {
+  min-width: 0;
+  padding: 21px 25px 19px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-12);
+  background-color: var(--admin-raised);
+}
+
+.student-assignment-detail-info-cards {
+  display: flex;
+  gap: var(--space-16);
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .student-assignment-detail-info-cards {
+    flex-direction: column;
+  }
+}
+
+.student-assignment-detail-info-card {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 17px 21px 15px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-12);
+  background-color: var(--admin-raised);
+}
+
+.student-assignment-detail-card-label {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  text-transform: uppercase;
+}
+
+.student-assignment-detail-description {
+  margin-top: 10px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  white-space: pre-wrap;
+}
+
+.student-assignment-detail-description--muted {
+  color: var(--text-secondary);
+}
+
+.student-assignment-detail-attachments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-top: 10px;
+}
+
+.student-assignment-detail-attachment-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+
+.student-assignment-detail-attachment-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--interactive-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.student-assignment-detail-attachment-name:hover {
+  text-decoration: underline;
+}
+
+.student-assignment-detail-attachment-name:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.student-assignment-detail-info-value {
+  margin-top: 8px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.student-assignment-detail-deadline-relative {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 14px;
+}
+
+.student-assignment-detail-submission {
+  margin-top: var(--space-16);
+}
+
+.student-assignment-detail-submission-card,
+.student-assignment-detail-feedback-card,
+.student-assignment-detail-submission-files-card {
+  padding: 21px 25px 19px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-12);
+  background-color: var(--admin-raised);
+}
+
+.student-assignment-detail-grade-card {
+  padding: 25px 20px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-12);
+  background-color: var(--admin-raised);
+}
+
+.student-assignment-detail-submission-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-top: 10px;
+}
+
+.student-assignment-detail-submission-file-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 16px;
+}
+
+.student-assignment-detail-submission-file-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--interactive-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.student-assignment-detail-submission-file-name:hover {
+  text-decoration: underline;
+}
+
+.student-assignment-detail-submission-file-name:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.student-assignment-detail-submission-file-size {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* Graded view: GRADE and FEEDBACK side by side */
+.student-assignment-detail-graded-row {
+  display: flex;
+  gap: var(--space-16);
+  margin-top: 0;
+}
+
+@media (max-width: 1100px) {
+  .student-assignment-detail-graded-row {
+    flex-direction: column;
+  }
+}
+
+.student-assignment-detail-grade-card {
+  flex: 0 0 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  text-align: center;
+  min-height: 110px;
+}
+
+.student-assignment-detail-feedback-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 110px;
+}
+
+.student-assignment-detail-grade-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.student-assignment-detail-grade-score {
+  color: var(--text-primary);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 38px;
+}
+
+.student-assignment-detail-grade-max {
+  color: var(--text-secondary);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 21px;
+}
+
+.student-assignment-detail-feedback {
+  margin-top: 10px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  white-space: pre-wrap;
+}
+
+.student-assignment-detail-submission-files-card {
+  margin-top: var(--space-16);
+  width: 100%;
+}
+
+.student-assignment-detail-notice {
+  margin: 0 0 var(--space-16);
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--status-error-surface);
+  border-radius: var(--radius-8);
+  background-color: var(--status-error-surface);
+  color: var(--status-error);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.student-assignment-detail-notice--info {
+  border-color: var(--brand-accent-surface);
+  background-color: var(--brand-accent-surface);
+  color: var(--text-primary);
+}
+
+.student-assignment-detail-notice .student-assignment-detail-back-link {
+  display: inline-block;
+  margin: var(--space-16) 0 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Student Submit Modal ---------------------------------------------------- */
+
+.student-submit-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-16);
+  background-color: var(--modal-backdrop);
+}
+
+.student-submit-modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-16);
+  background-color: var(--admin-raised);
+  box-shadow: var(--shadow-overlay);
+}
+
+.student-submit-modal-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-20) var(--space-24) var(--space-16);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.student-submit-modal-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.student-submit-modal-subtitle {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.student-submit-modal-error {
+  margin: 0 var(--space-24);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--status-error-surface);
+  border-radius: var(--radius-8);
+  background-color: var(--status-error-surface);
+  color: var(--status-error);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.student-submit-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-20) var(--space-24);
+}
+
+.student-submit-modal-label {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-transform: uppercase;
+}
+
+.student-submit-modal-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: 120px;
+  padding: var(--space-24);
+  border: 2px dashed var(--border-default);
+  border-radius: var(--radius-12);
+  background-color: var(--surface-secondary);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.student-submit-modal-dropzone:hover:not(:disabled) {
+  border-color: var(--interactive-primary);
+  background-color: var(--brand-accent-surface);
+}
+
+.student-submit-modal-dropzone:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+}
+
+.student-submit-modal-dropzone:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.student-submit-modal-dropzone--dragover {
+  border-color: var(--interactive-primary);
+  background-color: var(--brand-accent-surface);
+}
+
+.student-submit-modal-dropzone-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.student-submit-modal-dropzone-title {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.student-submit-modal-browse-link {
+  color: var(--interactive-primary);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.student-submit-modal-browse-link:hover {
+  text-decoration: underline;
+}
+
+.student-submit-modal-browse-link:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.student-submit-modal-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.student-submit-modal-file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-8);
+  background-color: var(--admin-content);
+}
+
+.student-submit-modal-file-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.student-submit-modal-file-name {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.student-submit-modal-file-meta {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.student-submit-modal-file-actions {
+  display: flex;
+  gap: var(--space-8);
+  flex-shrink: 0;
+}
+
+.student-submit-modal-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--interactive-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.student-submit-modal-link:hover {
+  text-decoration: underline;
+}
+
+.student-submit-modal-link:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.student-submit-modal-link--danger {
+  color: var(--status-error);
+}
+
+.student-submit-modal-field-error {
+  margin: 0;
+  color: var(--status-error);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.student-submit-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-24) var(--space-20);
+  border-top: 1px solid var(--border-default);
+}
+
+.student-submit-modal-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 var(--space-16);
+  border: none;
+  border-radius: var(--radius-8);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.student-submit-modal-button:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+}
+
+.student-submit-modal-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.student-submit-modal-button--primary {
+  background-color: var(--interactive-primary);
+  color: var(--interactive-on-primary);
+}
+
+.student-submit-modal-button--primary:hover:not(:disabled) {
+  background-color: var(--interactive-primary-hover);
+}

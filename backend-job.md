@@ -29,31 +29,40 @@ A logged-in student can change their password by providing their current passwor
 - `400 Bad Request` — validation failed or current password is incorrect.
   ```json
   {
-    "errorCode": "PasswordMismatch",
-    "description": "Incorrect password."
-  }
-  ```
-  or
-  ```json
+    "enrolledSubjectId": 5,
+    "subjectName": "Mathematics 101",
+    "doctorNames": ["Dr. Smith", "Dr. Johnson"],
+    "taNames": ["TA Wilson"],
+    "departmentNames": ["Computer & Control"],
+    "status": "joined"
+  },
   {
-    "errorCode": "InvalidRequest",
-    "description": "Current password and new password are required."
-  }
-  ```
-- `401 Unauthorized` — invalid or missing `profileId` claim in token.
-  ```json
+    "enrolledSubjectId": 6,
+    "subjectName": "Physics 101",
+    "doctorNames": ["Dr. Brown"],
+    "taNames": [],
+    "departmentNames": ["Computer & Control", "Electronics"],
+    "status": "requested"
+  },
   {
-    "errorCode": "InvalidProfile",
-    "description": "No valid student profile is linked to this token."
+    "enrolledSubjectId": 7,
+    "subjectName": "Chemistry 101",
+    "doctorNames": ["Dr. White"],
+    "taNames": ["TA Green"],
+    "departmentNames": ["Chemistry"],
+    "status": "not joined yet"
   }
-  ```
-- `404 Not Found` — student profile not found.
-  ```json
-  {
-    "errorCode": "StudentNotFound",
-    "description": "The student could not be found."
-  }
-  ```
+]
+```
+
+- `departmentNames` — list of names of departments this subject belongs to (sorted by name).
+- `status` values:
+  - `not joined yet` — the student has no enrollment row for this enrolled subject.
+  - `requested` — enrollment exists but `IsAccepted = false` (pending approval).
+  - `joined` — enrollment exists and `IsAccepted = true`.
+- `doctorNames` includes the owner doctor plus any added doctor members (distinct, sorted).
+- `taNames` includes any TA members (distinct, sorted).
+- Ordered by `subjectName`, then `enrolledSubjectId`.
 
 **Valid input:**
 - Valid Student token with `profileId` claim.

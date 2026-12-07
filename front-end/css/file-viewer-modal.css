@@ -139,9 +139,68 @@
     outline-offset: 2px;
 }
 
+.file-viewer-content--loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-16);
+    color: var(--text-secondary);
+}
+
+.file-viewer-spinner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-12);
+}
+
+.file-viewer-spinner-svg {
+    width: 48px;
+    height: 48px;
+    animation: fileViewerSpin 1s linear infinite;
+}
+
+.file-viewer-spinner-circle {
+    stroke: var(--interactive-primary);
+    stroke-linecap: round;
+    stroke-dasharray: 90 150;
+    animation: fileViewerDash 1.5s ease-in-out infinite;
+}
+
+.file-viewer-loading-text {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    color: var(--text-secondary);
+}
+
+@keyframes fileViewerSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes fileViewerDash {
+    0% {
+        stroke-dasharray: 1 150;
+        stroke-dashoffset: 0;
+    }
+    50% {
+        stroke-dasharray: 90 150;
+        stroke-dashoffset: -35;
+    }
+    100% {
+        stroke-dasharray: 90 150;
+        stroke-dashoffset: -124;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .file-viewer-overlay,
-    .file-viewer-card {
+    .file-viewer-card,
+    .file-viewer-spinner-svg {
         transition: none;
+        animation: none;
     }
 }

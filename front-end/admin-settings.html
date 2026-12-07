@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./css/global.css" />
     <link rel="stylesheet" href="./css/layout.css" />
     <link rel="stylesheet" href="./css/admin.css" />
+    <link rel="stylesheet" href="./css/doctor-settings.css" />
 
     <script src="./js/token-store.js"></script>
     <script src="./js/api-core.js"></script>
@@ -200,22 +201,6 @@
               </button>
             </div>
           </form>
-
-          <div class="settings-toggle-row settings-logout-row">
-            <div class="settings-toggle-text">
-              <p class="settings-toggle-title">Log out</p>
-              <p class="settings-toggle-desc">
-                End this session on this device.
-              </p>
-            </div>
-            <button
-              type="button"
-              class="admin-btn admin-btn--primary settings-save"
-              data-logout
-            >
-              Log out
-            </button>
-          </div>
         </section>
 
         <section class="settings-section" aria-labelledby="notificationsTitle">
@@ -286,6 +271,28 @@
             </button>
           </div>
         </section>
+        <button
+          type="button"
+          class="doctor-settings-signout"
+          data-logout
+          style="width: fit-content"
+        >
+          <img
+            class="doctor-settings-icon doctor-settings-icon--light"
+            src="./Images/doctor/settings-signout-light.svg"
+            alt=""
+            width="16"
+            height="16"
+          />
+          <img
+            class="doctor-settings-icon doctor-settings-icon--dark"
+            src="./Images/doctor/settings-signout-dark.svg"
+            alt=""
+            width="16"
+            height="16"
+          />
+          <span>Sign out</span>
+        </button>
       </div>
     </main>
 

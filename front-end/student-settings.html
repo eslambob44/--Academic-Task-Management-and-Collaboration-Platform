@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings | UniTask Student</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/student-settings.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/student-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="student">
+    <div id="studentSidebar" data-active="settings"></div>
+
+    <main class="student-settings-page">
+      <p class="student-settings-breadcrumb">Student / Settings</p>
+
+      <div class="student-settings-inner">
+        <header class="student-settings-heading">
+          <h1>Settings</h1>
+          <p>Update your password and appearance.</p>
+        </header>
+
+        <div class="student-settings-stack">
+          <section
+            class="student-settings-card"
+            aria-labelledby="securityTitle"
+          >
+            <h2 class="student-settings-card-title" id="securityTitle">
+              Security
+            </h2>
+
+            <form
+              class="student-settings-password-form"
+              id="passwordForm"
+              novalidate
+            >
+              <div class="student-settings-password-row">
+                <div class="student-settings-field">
+                  <label for="currentPassword">Current password</label>
+                  <div class="student-settings-input-wrap">
+                    <img
+                      class="student-settings-icon student-settings-icon--light"
+                      src="./Images/admin/form-password-light.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <img
+                      class="student-settings-icon student-settings-icon--dark"
+                      src="./Images/admin/form-password-dark.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <input
+                      id="currentPassword"
+                      name="currentPassword"
+                      type="password"
+                      autocomplete="current-password"
+                      placeholder="Enter current password"
+                    />
+                    <button
+                      type="button"
+                      class="student-settings-toggle"
+                      data-toggle-password="currentPassword"
+                      aria-label="Show password"
+                    >
+                      <img
+                        class="student-settings-icon student-settings-icon--light"
+                        src="./Images/admin/form-eye-light.svg"
+                        alt=""
+                        width="20"
+                        height="20"
+                      />
+                      <img
+                        class="student-settings-icon student-settings-icon--dark"
+                        src="./Images/admin/form-eye-dark.svg"
+                        alt=""
+                        width="20"
+                        height="20"
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="student-settings-field">
+                  <label for="newPassword">New password</label>
+                  <div class="student-settings-input-wrap">
+                    <img
+                      class="student-settings-icon student-settings-icon--light"
+                      src="./Images/admin/form-password-light.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <img
+                      class="student-settings-icon student-settings-icon--dark"
+                      src="./Images/admin/form-password-dark.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <input
+                      id="newPassword"
+                      name="newPassword"
+                      type="password"
+                      autocomplete="new-password"
+                      placeholder="10+ chars, upper, lower, digit, special"
+                    />
+                    <button
+                      type="button"
+                      class="student-settings-toggle"
+                      data-toggle-password="newPassword"
+                      aria-label="Show password"
+                    >
+                      <img
+                        class="student-settings-icon student-settings-icon--light"
+                        src="./Images/admin/form-eye-light.svg"
+                        alt=""
+                        width="20"
+                        height="20"
+                      />
+                      <img
+                        class="student-settings-icon student-settings-icon--dark"
+                        src="./Images/admin/form-eye-dark.svg"
+                        alt=""
+                        width="20"
+                        height="20"
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="student-settings-field">
+                  <label for="confirmPassword">Confirm password</label>
+                  <div class="student-settings-input-wrap">
+                    <img
+                      class="student-settings-icon student-settings-icon--light"
+                      src="./Images/admin/form-password-light.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <img
+                      class="student-settings-icon student-settings-icon--dark"
+                      src="./Images/admin/form-password-dark.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <input
+                      id="confirmPassword"
+                      name="confirmPassword"
+                      type="password"
+                      autocomplete="new-password"
+                      placeholder="Re-enter new password"
+                    />
+                    <button
+                      type="button"
+                      class="student-settings-toggle"
+                      data-toggle-password="confirmPassword"
+                      aria-label="Show password"
+                    >
+                      <img
+                        class="student-settings-icon student-settings-icon--light"
+                        src="./Images/admin/form-eye-light.svg"
+                        alt=""
+                        width="20"
+                        height="20"
+                      />
+                      <img
+                        class="student-settings-icon student-settings-icon--dark"
+                        src="./Images/admin/form-eye-dark.svg"
+                        alt=""
+                        width="20"
+                        height="20"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="student-settings-actions">
+                <div
+                  class="student-settings-toast"
+                  id="passwordToast"
+                  role="status"
+                  aria-live="polite"
+                  hidden
+                >
+                  <span class="student-settings-toast-chip">
+                    <img
+                      class="student-settings-icon student-settings-icon--light"
+                      src="./Images/doctor/settings-check-light.svg"
+                      alt=""
+                      width="16"
+                      height="16"
+                    />
+                    <img
+                      class="student-settings-icon student-settings-icon--dark"
+                      src="./Images/doctor/settings-check-dark.svg"
+                      alt=""
+                      width="16"
+                      height="16"
+                    />
+                  </span>
+                  <div class="student-settings-toast-text">
+                    <p class="student-settings-toast-title"></p>
+                    <p class="student-settings-toast-desc"></p>
+                  </div>
+                  <button
+                    type="button"
+                    class="student-settings-toast-dismiss"
+                    aria-label="Dismiss message"
+                  >
+                    <img
+                      class="student-settings-icon student-settings-icon--light"
+                      src="./Images/doctor/settings-dismiss-light.svg"
+                      alt=""
+                      width="16"
+                      height="16"
+                    />
+                    <img
+                      class="student-settings-icon student-settings-icon--dark"
+                      src="./Images/doctor/settings-dismiss-dark.svg"
+                      alt=""
+                      width="16"
+                      height="16"
+                    />
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  class="student-settings-button"
+                  id="savePasswordButton"
+                >
+                  Save changes
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section
+            class="student-settings-card"
+            aria-labelledby="appearanceTitle"
+          >
+            <h2 class="student-settings-card-title" id="appearanceTitle">
+              Appearance
+            </h2>
+
+            <div class="student-settings-toggle-row">
+              <div class="student-settings-toggle-text">
+                <p class="student-settings-toggle-title">Dark mode</p>
+                <p class="student-settings-toggle-desc">
+                  Use a dark theme across the app.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="student-settings-switch"
+                id="themeToggleBtn"
+                role="switch"
+                aria-checked="false"
+                aria-label="Dark mode"
+              >
+                <span class="student-settings-switch-track"></span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <button type="button" class="student-settings-signout" data-logout>
+          <img
+            class="student-settings-icon student-settings-icon--light"
+            src="./Images/doctor/settings-signout-light.svg"
+            alt=""
+            width="16"
+            height="16"
+          />
+          <img
+            class="student-settings-icon student-settings-icon--dark"
+            src="./Images/doctor/settings-signout-dark.svg"
+            alt=""
+            width="16"
+            height="16"
+          />
+          <span>Sign out</span>
+        </button>
+      </div>
+    </main>
+
+    <script src="./js/student-settings.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>

@@ -32,7 +32,9 @@
 
         <div class="doctor-settings-stack">
           <section class="doctor-settings-card" aria-labelledby="profileTitle">
-            <h2 class="doctor-settings-card-title" id="profileTitle">Profile</h2>
+            <h2 class="doctor-settings-card-title" id="profileTitle">
+              Profile
+            </h2>
 
             <div class="doctor-settings-field">
               <label for="doctorName">Full name</label>
@@ -122,9 +124,15 @@
           </section>
 
           <section class="doctor-settings-card" aria-labelledby="securityTitle">
-            <h2 class="doctor-settings-card-title" id="securityTitle">Security</h2>
+            <h2 class="doctor-settings-card-title" id="securityTitle">
+              Security
+            </h2>
 
-            <form class="doctor-settings-password-form" id="passwordForm" novalidate>
+            <form
+              class="doctor-settings-password-form"
+              id="passwordForm"
+              novalidate
+            >
               <div class="doctor-settings-password-row">
                 <div class="doctor-settings-field">
                   <label for="currentPassword">Current password</label>
@@ -148,6 +156,7 @@
                       name="currentPassword"
                       type="password"
                       autocomplete="current-password"
+                      placeholder="Enter current password"
                     />
                     <button
                       type="button"
@@ -195,6 +204,7 @@
                       name="newPassword"
                       type="password"
                       autocomplete="new-password"
+                      placeholder="10+ chars, upper, lower, digit, special"
                     />
                     <button
                       type="button"
@@ -242,6 +252,7 @@
                       name="confirmPassword"
                       type="password"
                       autocomplete="new-password"
+                      placeholder="Re-enter new password"
                     />
                     <button
                       type="button"
@@ -329,7 +340,10 @@
             </form>
           </section>
 
-          <section class="doctor-settings-card" aria-labelledby="appearanceTitle">
+          <section
+            class="doctor-settings-card"
+            aria-labelledby="appearanceTitle"
+          >
             <h2 class="doctor-settings-card-title" id="appearanceTitle">
               Appearance
             </h2>
