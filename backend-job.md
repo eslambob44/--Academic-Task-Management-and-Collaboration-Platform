@@ -27,6 +27,7 @@ The student can now list all enrolled subjects (subject offerings) with filters 
     "subjectName": "Mathematics 101",
     "doctorNames": ["Dr. Smith", "Dr. Johnson"],
     "taNames": ["TA Wilson"],
+    "departmentNames": ["Computer & Control"],
     "status": "joined"
   },
   {
@@ -34,6 +35,7 @@ The student can now list all enrolled subjects (subject offerings) with filters 
     "subjectName": "Physics 101",
     "doctorNames": ["Dr. Brown"],
     "taNames": [],
+    "departmentNames": ["Computer & Control", "Electronics"],
     "status": "requested"
   },
   {
@@ -41,11 +43,13 @@ The student can now list all enrolled subjects (subject offerings) with filters 
     "subjectName": "Chemistry 101",
     "doctorNames": ["Dr. White"],
     "taNames": ["TA Green"],
+    "departmentNames": ["Chemistry"],
     "status": "not joined yet"
   }
 ]
 ```
 
+- `departmentNames` — list of names of departments this subject belongs to (sorted by name).
 - `status` values:
   - `not joined yet` — the student has no enrollment row for this enrolled subject.
   - `requested` — enrollment exists but `IsAccepted = false` (pending approval).

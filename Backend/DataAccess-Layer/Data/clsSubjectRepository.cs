@@ -863,6 +863,10 @@ public class clsSubjectRepository : ISubjectRepository
                 SubjectDepartments = es.Subject!.SubjectDepartments
                     .Select(sd => sd.DepartmentId)
                     .ToList(),
+                DepartmentNames = es.Subject!.SubjectDepartments
+                    .OrderBy(sd => sd.Department!.Name)
+                    .Select(sd => sd.Department!.Name)
+                    .ToList(),
                 OwnerDoctorName = es.Doctor!.User!.UserName!
             });
 
@@ -926,6 +930,7 @@ public class clsSubjectRepository : ISubjectRepository
                     SubjectName = x.SubjectName,
                     DoctorNames = doctorNames,
                     TaNames = taNames,
+                    DepartmentNames = x.DepartmentNames,
                     Status = enrollmentStatus
                 };
             })

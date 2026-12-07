@@ -64,6 +64,11 @@ public interface IAssignmentService
         GradeSubmissionRequest request,
         CancellationToken cancellationToken = default);
 
+    Task<(OperationResult Result, StudentSubmissionStateDTO? State)> GetStudentSubmissionStateAsync(
+        long assignmentId,
+        long studentId,
+        CancellationToken cancellationToken = default);
+
     Task<OperationResult> DeleteAsync(
         long assignmentId,
         long actorProfileId,

@@ -50,6 +50,7 @@ public interface IAssignmentRepository
         StudentAssignmentStatus? status);
 
     Task<StudentAssignmentInfoDTO?> GetStudentAssignmentInfoAsync(long assignmentId, long studentId);
+    Task<StudentSubmissionStateDTO?> GetStudentSubmissionStateAsync(long assignmentId, long studentId);
 
     Task<AssignmentSubmission?> GetStudentSubmissionAsync(long assignmentId, long studentId);
     Task<DriveFolder?> GetSubmissionFolderAsync(long assignmentId, long studentId);

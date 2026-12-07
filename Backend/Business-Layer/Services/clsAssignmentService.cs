@@ -1003,6 +1003,27 @@ public class clsAssignmentService : IAssignmentService
         });
     }
 
+    public async Task<(OperationResult Result, StudentSubmissionStateDTO? State)> GetStudentSubmissionStateAsync(
+        long assignmentId,
+        long studentId,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || studentId <= 0)
+        {
+            return (OperationResult.Failed(
+                "InvalidRequest",
+                "A valid assignment and student ID are required."), null);
+        }
+
+        var state = await _assignmentRepository.GetStudentSubmissionStateAsync(assignmentId, studentId);
+
+        return state is null
+            ? (OperationResult.Failed(
+                "AssignmentNotFound",
+                "The assignment could not be found."), null)
+            : (OperationResult.Success(), state);
+    }
+
     private static (OperationResult Result, StudentSubmitAssignmentResponseDTO? Submission) FailureSubmit(
         string errorCode,
         string description) =>
