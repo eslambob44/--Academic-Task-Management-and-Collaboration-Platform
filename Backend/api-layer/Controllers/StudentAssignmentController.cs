@@ -192,6 +192,26 @@ public class StudentAssignmentController : ControllerBase
         return result.Succeeded ? Ok(assignment) : Failure(result);
     }
 
+    [HttpGet("assignments/{assignmentId:long}/submission")]
+    [ProducesResponseType(typeof(StudentSubmissionStateDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetStudentSubmissionState(long assignmentId)
+    {
+        if (!TryGetProfileId(out var studentId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, state) = await _assignmentService.GetStudentSubmissionStateAsync(
+            assignmentId,
+            studentId,
+            CancellationToken.None);
+
+        return result.Succeeded ? Ok(state) : Failure(result);
+    }
+
     [HttpGet("assignments")]
     [ProducesResponseType(typeof(IReadOnlyList<StudentAssignmentListItemDTO>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
