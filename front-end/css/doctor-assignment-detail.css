@@ -298,7 +298,9 @@
   background-color: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
   flex-shrink: 0;
 }
 
@@ -520,6 +522,7 @@
   font-weight: 400;
   line-height: 18px;
   text-transform: uppercase;
+  justify-self: start;
 }
 
 .doctor-assignment-detail-row {
@@ -831,7 +834,8 @@
   outline-offset: 2px;
 }
 
-.doctor-assignment-detail-page-button--previous .doctor-assignment-detail-chevron {
+.doctor-assignment-detail-page-button--previous
+  .doctor-assignment-detail-chevron {
   transform: rotate(90deg);
 }
 

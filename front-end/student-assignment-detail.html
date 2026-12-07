@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Assignment | UniTask Student</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/file-viewer-modal.css" />
+    <link rel="stylesheet" href="./css/assignment-modal.css" />
+    <link rel="stylesheet" href="./css/assignment-success.css" />
+    <link rel="stylesheet" href="./css/student-assignment-detail.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/student-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="student">
+    <div id="studentSidebar" data-active="assignments"></div>
+
+    <main class="student-assignment-detail-page">
+      <p class="student-assignment-detail-breadcrumb">Student / Assignments</p>
+
+      <div class="student-assignment-detail-content">
+        <header class="student-assignment-detail-header" id="detailHeader">
+          <div class="student-assignment-detail-header-left">
+            <div class="student-assignment-detail-title-row">
+              <h1 class="student-assignment-detail-title" id="assignmentTitle"></h1>
+              <span class="student-assignment-detail-status-chip" id="assignmentStatus" hidden></span>
+            </div>
+            <p class="student-assignment-detail-meta-text" id="assignmentMeta"></p>
+          </div>
+          <button class="student-assignment-detail-submit-button" id="submitButton" type="button">Submit</button>
+        </header>
+
+        <section class="student-assignment-detail-cards" id="detailCards" aria-label="Assignment details">
+          <article class="student-assignment-detail-description-card">
+            <p class="student-assignment-detail-card-label">DESCRIPTION</p>
+            <div class="student-assignment-detail-description" id="descriptionContent"></div>
+            <div class="student-assignment-detail-attachments" id="attachmentsArea" hidden></div>
+          </article>
+
+          <aside class="student-assignment-detail-info-cards" id="infoCards">
+            <article class="student-assignment-detail-info-card">
+              <p class="student-assignment-detail-card-label">DEADLINE</p>
+              <p class="student-assignment-detail-info-value" id="deadlineValue"></p>
+            </article>
+            <article class="student-assignment-detail-info-card">
+              <p class="student-assignment-detail-card-label">SUBMISSION TYPE</p>
+              <p class="student-assignment-detail-info-value" id="submissionTypeValue"></p>
+            </article>
+            <article class="student-assignment-detail-info-card">
+              <p class="student-assignment-detail-card-label">MAX GRADE</p>
+              <p class="student-assignment-detail-info-value" id="maxGradeValue"></p>
+            </article>
+          </aside>
+        </section>
+
+        <section class="student-assignment-detail-submission" id="submissionSection" aria-label="Submission details">
+          <!-- Submitted state -->
+          <article class="student-assignment-detail-submission-card" id="submissionCard" hidden>
+            <p class="student-assignment-detail-card-label">SUBMITTED FILE</p>
+            <div class="student-assignment-detail-submission-files" id="submissionFiles"></div>
+          </article>
+
+          <!-- Graded state: GRADE and FEEDBACK side by side, then SUBMITTED FILE full-width -->
+          <div class="student-assignment-detail-graded-row" id="gradedRow" hidden>
+            <article class="student-assignment-detail-grade-card" id="gradeCard">
+              <p class="student-assignment-detail-card-label">GRADE</p>
+              <p class="student-assignment-detail-grade-value" id="gradeValue"></p>
+            </article>
+            <article class="student-assignment-detail-feedback-card" id="feedbackCard">
+              <p class="student-assignment-detail-card-label">FEEDBACK</p>
+              <div class="student-assignment-detail-feedback" id="feedbackContent"></div>
+            </article>
+          </div>
+          <article class="student-assignment-detail-submission-files-card" id="gradeSubmissionCard" hidden>
+            <p class="student-assignment-detail-card-label">SUBMITTED FILE</p>
+            <div class="student-assignment-detail-submission-files" id="gradeSubmissionFiles"></div>
+          </article>
+        </section>
+
+        <p class="student-assignment-detail-notice" id="detailNotice" role="alert" hidden></p>
+      </div>
+
+      <div id="assignmentModalRoot" hidden></div>
+      <div id="assignmentSuccessRoot" hidden></div>
+      <div id="studentSubmitModalRoot" hidden></div>
+    </main>
+
+    <script src="./js/file-viewer-modal.js" defer></script>
+    <script src="./js/assignment-modal.js" defer></script>
+    <script src="./js/assignment-success.js" defer></script>
+    <script src="./js/student-assignment-detail.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>

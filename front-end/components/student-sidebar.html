@@ -1,0 +1,75 @@
+<!--
+  Shared student sidebar.
+  Injected by js/layout.js into a page placeholder:
+
+    <div id="studentSidebar" data-active="subjects"></div>
+
+  data-active takes a data-nav value: dashboard | subjects | assignments |
+  projects | settings. Asset paths are relative to the page, so student pages
+  must sit in front-end/ next to this folder.
+-->
+<aside class="app-sidebar" aria-label="Student panel">
+  <button
+    class="sidebar-close"
+    type="button"
+    id="sidebarClose"
+    aria-label="Close menu"
+  >
+    <span aria-hidden="true">&times;</span>
+  </button>
+
+  <div class="sidebar-brand">
+    <div class="sidebar-brand-row">
+      <img
+        class="sidebar-mark"
+        src="./Images/student/logo-mark.svg"
+        alt=""
+        width="44"
+        height="44"
+      />
+      <span class="sidebar-wordmark">UniTask</span>
+    </div>
+    <p class="sidebar-brand-note">Student panel</p>
+  </div>
+
+  <div class="sidebar-divider" role="presentation"></div>
+
+  <nav class="sidebar-menu" aria-label="Main menu">
+    <p class="sidebar-menu-label">MENU</p>
+
+    <a class="sidebar-nav" href="student-overview.html" data-nav="dashboard">
+      <img class="sidebar-nav-icon" src="./Images/student/nav-dashboard.svg" alt="" width="20" height="20" />
+      <span>Dashboard</span>
+    </a>
+
+    <a class="sidebar-nav" href="student-subjects.html" data-nav="subjects">
+      <img class="sidebar-nav-icon" src="./Images/student/nav-subjects.svg" alt="" width="20" height="20" />
+      <span>Subjects</span>
+    </a>
+
+    <a class="sidebar-nav" href="student-assignments.html" data-nav="assignments">
+      <img class="sidebar-nav-icon" src="./Images/student/nav-assignments.svg" alt="" width="20" height="20" />
+      <span>Assignments</span>
+    </a>
+
+    <a class="sidebar-nav" href="student-projects.html" data-nav="projects">
+      <img class="sidebar-nav-icon" src="./Images/student/nav-projects.svg" alt="" width="20" height="20" />
+      <span>Projects</span>
+    </a>
+
+    <a class="sidebar-nav" href="student-settings.html" data-nav="settings">
+      <img class="sidebar-nav-icon" src="./Images/student/nav-settings.svg" alt="" width="20" height="20" />
+      <span>Settings</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-spacer"></div>
+
+  <div class="sidebar-profile">
+    <span class="sidebar-avatar" id="sidebarProfileInitials">S</span>
+    <span class="sidebar-profile-text">
+      <span class="sidebar-profile-name" id="sidebarProfileName">Student</span>
+      <span class="sidebar-profile-email" id="sidebarProfileEmail">student@unitask.example</span>
+    </span>
+  </div>
+</aside>

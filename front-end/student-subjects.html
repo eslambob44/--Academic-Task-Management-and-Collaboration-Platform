@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Subjects | UniTask Student</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/student-subjects.css" />
+  </head>
+  <body data-role="student">
+    <div id="studentSidebar" data-active="subjects"></div>
+
+    <main class="student-subjects-page">
+      <p class="student-subjects-breadcrumb">Student / Subjects</p>
+
+      <div class="student-subjects-inner">
+        <header class="student-subjects-heading">
+          <h1>Subjects</h1>
+          <p>Browse subjects by department and request to join the ones you want.</p>
+        </header>
+
+        <section class="student-subjects-controls" aria-label="Subject tabs and filters">
+          <nav class="student-subjects-tabs" aria-label="Subject tabs" role="tablist">
+            <button type="button" class="student-subjects-tab" data-tab="available" role="tab" aria-selected="true">Available</button>
+            <button type="button" class="student-subjects-tab" data-tab="joined" role="tab" aria-selected="false">Joined</button>
+            <button type="button" class="student-subjects-tab" data-tab="requested" role="tab" aria-selected="false">Requested</button>
+          </nav>
+
+          <section class="student-subjects-toolbar" aria-label="Subject filters">
+            <label class="student-subjects-department">
+              <span class="visually-hidden">Filter by department</span>
+              <button type="button" class="student-subjects-department-select" id="departmentSelect" aria-haspopup="true" aria-expanded="false">
+                All departments
+              </button>
+              <img
+                class="student-subjects-department-chevron student-subjects-department-chevron--light"
+                src="./Images/student/subjects-chevron-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="student-subjects-department-chevron student-subjects-department-chevron--dark"
+                src="./Images/student/subjects-chevron-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+            </label>
+
+            <label class="student-subjects-search">
+              <span class="visually-hidden">Search subjects</span>
+              <img
+                class="student-subjects-search-icon student-subjects-search-icon--light"
+                src="./Images/student/subjects-search-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="student-subjects-search-icon student-subjects-search-icon--dark"
+                src="./Images/student/subjects-search-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <input id="subjectSearch" type="search" placeholder="Search subjects..." />
+            </label>
+          </section>
+        </section>
+
+        <p class="student-subjects-notice" id="subjectsNotice" role="alert" hidden></p>
+
+        <section
+          class="student-subjects-results"
+          id="subjectResults"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <p class="student-subjects-loading">Loading subjects…</p>
+        </section>
+
+        <footer class="student-subjects-footer" id="subjectsFooter" hidden>
+          <p class="student-subjects-range" id="subjectRange"></p>
+          <nav class="student-subjects-pagination" id="subjectPagination" aria-label="Subject pages"></nav>
+        </footer>
+      </div>
+    </main>
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/student-api.js"></script>
+    <script src="./js/departments-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+    <script src="./js/student-subjects.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>

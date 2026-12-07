@@ -142,34 +142,58 @@
         }
 
         // action === "view"
-        doctorApi
-            .downloadSubmissionFile(submissionData.submissionId, file.fileId)
-            .then((result) => {
-                const url = URL.createObjectURL(result.blob);
-                const category = getFileMimeCategory(file.fileName);
-                const mimeType = category === "pdf" ? "application/pdf" :
-                                 category === "image" ? "image/*" : "";
+        const filename = file.fileName;
+        const category = getFileMimeCategory(filename);
+        const mimeType = category === "pdf" ? "application/pdf" :
+                         category === "image" ? "image/*" : "";
 
-                if (category === "pdf" || category === "image") {
-                    fileViewerModal.show({
-                        url: url,
-                        filename: result.filename || file.fileName,
-                        mimeType: mimeType
-                    }).finally(function () {
-                        URL.revokeObjectURL(url);
-                    });
-                } else {
-                    // Download for other file types
+        // For non-viewable types, just download directly
+        if (category !== "pdf" && category !== "image") {
+            doctorApi
+                .downloadSubmissionFile(submissionData.submissionId, file.fileId)
+                .then((result) => {
+                    const url = URL.createObjectURL(result.blob);
+                    const downloadFilename = result.filename || filename;
                     const link = document.createElement("a");
                     link.href = url;
-                    link.download = result.filename || file.fileName;
+                    link.download = downloadFilename;
                     document.body.append(link);
                     link.click();
                     link.remove();
                     URL.revokeObjectURL(url);
+                })
+                .catch((error) => {
+                    showNotice((error && error.description) || "The file could not be opened.");
+                });
+            return;
+        }
+
+        // For viewable types (PDF/image), show loading modal first
+        if (window.fileViewerModal) {
+            window.fileViewerModal.show({ filename: filename, mimeType: mimeType, loading: true });
+        }
+
+        doctorApi
+            .downloadSubmissionFile(submissionData.submissionId, file.fileId)
+            .then((result) => {
+                const url = URL.createObjectURL(result.blob);
+                const downloadFilename = result.filename || filename;
+
+                if (window.fileViewerModal) {
+                    window.fileViewerModal.setContent({ url: url, filename: downloadFilename, mimeType: mimeType, blob: result.blob })
+                        .finally(function () {
+                            URL.revokeObjectURL(url);
+                        });
+                } else {
+                    // Fallback: open in new tab
+                    window.open(url, "_blank");
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
                 }
             })
             .catch((error) => {
+                if (window.fileViewerModal) {
+                    window.fileViewerModal.hide();
+                }
                 showNotice((error && error.description) || "The file could not be opened.");
             });
     }

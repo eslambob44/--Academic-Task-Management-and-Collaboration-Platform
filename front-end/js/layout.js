@@ -18,6 +18,7 @@
     const COMPONENTS = {
         sidebar: "components/sidebar.html",
         doctorSidebar: "components/doctor-sidebar.html",
+        studentSidebar: "components/student-sidebar.html",
         deleteModal: "components/delete-modal.html",
     };
 
@@ -95,7 +96,13 @@
             '<span class="admin-menu-btn-bars" aria-hidden="true">',
             "<span></span><span></span><span></span>",
             '</span><span class="admin-menu-btn-label">Menu</span></button>',
-            '<span class="admin-mobile-title">UniTask Admin</span>',
+            '<span class="admin-mobile-title">' +
+                (document.body.dataset.role === "doctor"
+                    ? "UniTask Doctor"
+                    : document.body.dataset.role === "student"
+                      ? "UniTask Student"
+                      : "UniTask Admin") +
+                "</span>",
         ].join("");
 
         const overlay = document.createElement("div");
@@ -173,6 +180,7 @@
     const INITIALIZERS = {
         sidebar: initSidebar,
         doctorSidebar: initSidebar,
+        studentSidebar: initSidebar,
     };
 
     async function loadComponent(name, host) {
@@ -214,7 +222,7 @@
             }
 
             // Applied before the fetch so the shell column exists on first paint.
-            if (name === "sidebar" || name === "doctorSidebar") {
+            if (name === "sidebar" || name === "doctorSidebar" || name === "studentSidebar") {
                 document.body.classList.add("has-sidebar");
                 createShellControls();
                 initDrawer();
