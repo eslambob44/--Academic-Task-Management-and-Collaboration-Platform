@@ -74,6 +74,16 @@ public interface IAssignmentService
         long actorProfileId,
         CancellationToken cancellationToken = default);
 
+    Task<(OperationResult Result, AssignmentPdfDataDTO? Data)> GetAssignmentPdfDataAsync(
+        long assignmentId,
+        long actorProfileId,
+        CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, SubjectPdfDataDTO? Data)> GetSubjectPdfDataAsync(
+        long enrolledSubjectId,
+        long actorProfileId,
+        CancellationToken cancellationToken = default);
+
     Task<(OperationResult Result, IReadOnlyList<StudentAssignmentListItemDTO>? Assignments)> GetStudentAssignmentsAsync(
         long studentId,
         string? assignmentName,
