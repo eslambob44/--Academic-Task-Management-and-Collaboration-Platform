@@ -2,7 +2,11 @@
 // Every route-specific file (auth-api.js, student-api.js, doctor-api.js,
 // admin-api.js, departments-api.js) builds on apiRequest / apiRequestWithAuth.
 
-const API_BASE_URL = "https://localhost:7062";
+// API_BASE_URL is set by config.js (from meta tag or window.API_BASE_URL)
+// Falls back to localhost if not configured
+function getApiBaseUrl() {
+    return (window.API_BASE_URL || "https://localhost:7062").replace(/\/$/, "");
+}
 
 const DEFAULT_ERROR_CODES = {
     400: "BadRequest",
@@ -82,7 +86,7 @@ async function apiRequest(path, options = {}) {
 
     try {
         const requestBody = isFormData ? body : (body === undefined ? undefined : JSON.stringify(body));
-        response = await fetch(`${API_BASE_URL}${path}`, {
+        response = await fetch(`${getApiBaseUrl()}${path}`, {
             method,
             headers,
             body: requestBody,
@@ -275,7 +279,7 @@ async function apiUpload(path, formData, accessToken) {
 
     let response;
     try {
-        response = await fetch(`${API_BASE_URL}${path}`, {
+        response = await fetch(`${getApiBaseUrl()}${path}`, {
             method: "POST",
             headers,
             body: formData,
@@ -317,7 +321,7 @@ async function apiDownload(path, accessToken) {
 
     let response;
     try {
-        response = await fetch(`${API_BASE_URL}${path}`, {
+        response = await fetch(`${getApiBaseUrl()}${path}`, {
             method: "GET",
             headers,
         });

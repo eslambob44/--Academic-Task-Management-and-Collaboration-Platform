@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  api:
+    build: ./Backend/api-layer
+    # Port 8080 only exposed internally to Caddy
+    expose:
+      - "8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=db;Database=AcademicDb;User=sa;Password=YourStrongPass123;TrustServerCertificate=True
+      - JwtSettings__SigningKey=${JWT_KEY}
+      - JwtSettings__Issuer=AcademicTaskAPI
+      - JwtSettings__Audience=AcademicTaskClient
+      - JwtSettings__ExpiryMinutes=15
+      - JwtSettings__RefreshTokenExpirationDays=7
+      - EmailSettings__Host=${SMTP_HOST}
+      - EmailSettings__Port=587
+      - EmailSettings__UserName=${SMTP_USER}
+      - EmailSettings__Password=${SMTP_PASS}
+      - EmailSettings__FromAddress=${SMTP_FROM}
+      - EmailSettings__FromName=Academic Platform
+      - EmailSettings__Security=StartTLS
+      - GoogleDrive__ClientId=${GDRIVE_CLIENT_ID}
+      - GoogleDrive__ClientSecret=${GDRIVE_CLIENT_SECRET}
+      - GoogleDrive__RefreshToken=${GDRIVE_REFRESH_TOKEN}
+      - GoogleDrive__RootFolderId=${GDRIVE_ROOT_FOLDER}
+      - GoogleDrive__ApplicationName=Academic Task Platform
+      - Admin__AdminEmail=${ADMIN_EMAIL}
+      - PasswordReset__HmacKey=${RESET_HMAC_KEY}
+      - EmailConfirmation__BaseUrl=https://${DOMAIN:-localhost}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrongPass123
+      - MSSQL_PID=Express
+    volumes:
+      - sql_data:/var/opt/mssql
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "YourStrongPass123" -Q "SELECT 1"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  sql_data:
+  caddy_data:
+  caddy_config:

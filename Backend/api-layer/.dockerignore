@@ -1,0 +1,51 @@
+# .dockerignore for Backend/api-layer
+
+# Build outputs
+bin/
+obj/
+
+# IDE/Editor
+.vs/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Test results
+TestResults/
+*.trx
+
+# Logs
+*.log
+logs/
+
+# NuGet
+packages/
+*.nupkg
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Database
+*.mdf
+*.ldf
+
+# Misc
+*.user
+*.suo
+*.cache

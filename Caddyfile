@@ -1,0 +1,46 @@
+# Caddyfile for automatic HTTPS and reverse proxy
+# Replace yourdomain.com with your actual domain
+
+{
+    # Use Let's Encrypt staging for testing (remove for production)
+    # acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
+}
+
+api.yourdomain.com {
+    reverse_proxy api:8080
+    
+    # Enable compression
+    encode zstd gzip
+    
+    # Security headers
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}
+
+yourdomain.com {
+    root * /var/www/frontend
+    file_server
+    try_files {path} /index.html
+    
+    encode zstd gzip
+    
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}
+
+www.yourdomain.com {
+    redir https://yourdomain.com{uri}
+}
+
+# Fallback for direct IP access (HTTP only, no auto-HTTPS)
+:80 {
+    respond "Use https://yourdomain.com or https://api.yourdomain.com" 400
+}

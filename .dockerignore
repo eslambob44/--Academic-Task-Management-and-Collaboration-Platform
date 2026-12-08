@@ -1,0 +1,49 @@
+# Root .dockerignore for docker-compose build context
+
+# Frontend (not needed for API build)
+front-end/
+
+# Backend test layer
+Backend/Test-Layer/
+
+# Git
+.git/
+.gitignore
+
+# IDE/Editor
+.vs/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Database
+*.mdf
+*.ldf
+
+# Misc
+*.user
+*.suo
+*.cache
+
+# Documentation
+README.md
+PROJECT_DOCUMENTATION.md

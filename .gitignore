@@ -34,3 +34,4 @@ Desktop.ini
 .env
 .env.*
 !.env.example
+/Academic-Task-Platform-map.html
