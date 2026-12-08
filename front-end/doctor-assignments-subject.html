@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="./css/assignment-modal.css">
     <link rel="stylesheet" href="./css/assignment-success.css">
     <link rel="stylesheet" href="./css/doctor-assignments-subject.css">
+    <link rel="stylesheet" href="./css/file-viewer-modal.css">
 
     <script src="./js/token-store.js"></script>
     <script src="./js/api-core.js"></script>
@@ -40,10 +41,15 @@
                     <h1 id="subjectHeading"></h1>
                     <p id="subjectStats" class="doctor-assignments-subject-subtitle"></p>
                 </div>
-                <button type="button" id="addAssignmentBtn" class="doctor-assignments-subject-primary-btn">
-                    <img src="./Images/doctor/assignments/assignment-plus.svg" alt="" width="16" height="16">
-                    Add assignment
-                </button>
+                <div class="doctor-assignments-subject-header-actions">
+                    <button type="button" id="generatePdfBtn" class="doctor-assignments-subject-secondary-btn">
+                        Generate PDF
+                    </button>
+                    <button type="button" id="addAssignmentBtn" class="doctor-assignments-subject-primary-btn">
+                        <img src="./Images/doctor/assignments/assignment-plus.svg" alt="" width="16" height="16">
+                        Add assignment
+                    </button>
+                </div>
             </header>
 
             <section class="doctor-assignments-subject-toolbar" id="assignmentToolbar">
@@ -88,6 +94,7 @@
     <script src="./js/confirm-modal.js" defer></script>
     <script src="./js/assignment-modal.js" defer></script>
     <script src="./js/assignment-success.js" defer></script>
+    <script src="./js/file-viewer-modal.js" defer></script>
     <script src="./js/doctor-assignments-subject.js" defer></script>
     <script src="./js/logout.js" defer></script>
 </body>

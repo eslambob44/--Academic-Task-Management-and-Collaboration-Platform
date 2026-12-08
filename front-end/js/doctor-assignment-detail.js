@@ -17,6 +17,7 @@
   const assignmentTitle = document.getElementById("assignmentTitle");
   const assignmentMeta = document.getElementById("assignmentMeta");
   const editButton = document.getElementById("editButton");
+  const generatePdfButton = document.getElementById("generatePdfButton");
   const descriptionContent = document.getElementById("descriptionContent");
   const attachmentsArea = document.getElementById("attachmentsArea");
   const submittedValue = document.getElementById("submittedValue");
@@ -687,6 +688,54 @@
   }
 
   // --- Wiring ----------------------------------------------------------
+
+  async function generateAssignmentPdf() {
+    if (!Number.isInteger(assignmentId) || assignmentId < 1) {
+      return;
+    }
+
+    const originalLabel = generatePdfButton.textContent;
+    generatePdfButton.disabled = true;
+    generatePdfButton.textContent = "Generating...";
+    showNotice("");
+
+    try {
+      const result = await doctorApi.getAssignmentPdf(assignmentId);
+
+      if (!window.fileViewerModal) {
+        showNotice("The PDF preview is unavailable on this page.");
+        return;
+      }
+
+      window.fileViewerModal.show({
+        filename: result.filename,
+        mimeType: "application/pdf",
+        loading: true,
+      });
+
+      const url = URL.createObjectURL(result.blob);
+      window.fileViewerModal
+        .setContent({
+          url: url,
+          filename: result.filename,
+          mimeType: "application/pdf",
+          blob: result.blob,
+        })
+        .finally(function () {
+          URL.revokeObjectURL(url);
+        });
+    } catch (error) {
+      if (window.fileViewerModal) {
+        window.fileViewerModal.hide();
+      }
+      showNotice((error && error.description) || "The PDF could not be generated.");
+    } finally {
+      generatePdfButton.disabled = false;
+      generatePdfButton.textContent = originalLabel;
+    }
+  }
+
+  generatePdfButton.addEventListener("click", generateAssignmentPdf);
 
   editButton.addEventListener("click", () => {
     if (!assignment || !window.assignmentModal) {

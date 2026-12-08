@@ -14,6 +14,7 @@
   const subjectHeading = document.getElementById("subjectHeading");
   const subjectStats = document.getElementById("subjectStats");
   const addAssignmentButton = document.getElementById("addAssignmentBtn");
+  const generatePdfButton = document.getElementById("generatePdfBtn");
   const assignmentToolbar = document.getElementById("assignmentToolbar");
   const assignmentTabs = document.getElementById("assignmentTabs");
   const assignmentSearch = document.getElementById("assignmentSearch");
@@ -488,6 +489,55 @@
   }
 
   // --- Wiring ----------------------------------------------------------
+
+  async function generateSubjectPdf() {
+    if (isMissingSubject()) {
+      showNotice("A valid subject is required. Open this page from the assignments list.");
+      return;
+    }
+
+    const originalLabel = generatePdfButton.textContent;
+    generatePdfButton.disabled = true;
+    generatePdfButton.textContent = "Generating...";
+    showNotice("");
+
+    try {
+      const result = await doctorApi.getSubjectPdf(enrolledSubjectId);
+
+      if (!window.fileViewerModal) {
+        showNotice("The PDF preview is unavailable on this page.");
+        return;
+      }
+
+      window.fileViewerModal.show({
+        filename: result.filename,
+        mimeType: "application/pdf",
+        loading: true,
+      });
+
+      const url = URL.createObjectURL(result.blob);
+      window.fileViewerModal
+        .setContent({
+          url: url,
+          filename: result.filename,
+          mimeType: "application/pdf",
+          blob: result.blob,
+        })
+        .finally(function () {
+          URL.revokeObjectURL(url);
+        });
+    } catch (error) {
+      if (window.fileViewerModal) {
+        window.fileViewerModal.hide();
+      }
+      showNotice((error && error.description) || "The PDF could not be generated.");
+    } finally {
+      generatePdfButton.disabled = false;
+      generatePdfButton.textContent = originalLabel;
+    }
+  }
+
+  generatePdfButton.addEventListener("click", generateSubjectPdf);
 
   addAssignmentButton.addEventListener("click", openAddModal);
 
