@@ -368,6 +368,14 @@
   margin-top: var(--space-16);
 }
 
+.doctor-assignment-detail-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .doctor-assignment-detail-tabs {
   display: flex;
   align-items: center;

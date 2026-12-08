@@ -307,4 +307,22 @@ const doctorApi = {
             method: "DELETE",
         });
     },
+
+    // Download an assignment report PDF (binary response)
+    // assignmentId: number
+    getAssignmentPdf(assignmentId) {
+        return apiDownload(
+            `/api/doctor/assignments/${assignmentId}/pdf`,
+            tokenStore.getAccessToken(),
+        );
+    },
+
+    // Download a subject report PDF (binary response)
+    // enrolledSubjectId: number (enrolled-subject id, not subject id)
+    getSubjectPdf(enrolledSubjectId) {
+        return apiDownload(
+            `/api/doctor/subjects/${enrolledSubjectId}/pdf`,
+            tokenStore.getAccessToken(),
+        );
+    },
 };

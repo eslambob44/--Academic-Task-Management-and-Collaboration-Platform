@@ -76,12 +76,15 @@
 
         <div class="doctor-assignment-detail-toolbar" id="submissionToolbar" aria-label="Submission filters">
           <div class="doctor-assignment-detail-tabs" id="submissionTabs"></div>
-          <label class="doctor-assignment-detail-search" for="submissionSearch">
-            <span class="visually-hidden">Search students</span>
-            <img class="doctor-assignment-detail-search-icon doctor-assignment-detail-search-icon--light" src="./Images/doctor/subjects-search-light.svg" alt="" width="20" height="20" />
-            <img class="doctor-assignment-detail-search-icon doctor-assignment-detail-search-icon--dark" src="./Images/doctor/subjects-search-dark.svg" alt="" width="20" height="20" />
-            <input id="submissionSearch" type="search" placeholder="Search students" autocomplete="off" />
-          </label>
+          <div class="doctor-assignment-detail-toolbar-actions">
+            <label class="doctor-assignment-detail-search" for="submissionSearch">
+              <span class="visually-hidden">Search students</span>
+              <img class="doctor-assignment-detail-search-icon doctor-assignment-detail-search-icon--light" src="./Images/doctor/subjects-search-light.svg" alt="" width="20" height="20" />
+              <img class="doctor-assignment-detail-search-icon doctor-assignment-detail-search-icon--dark" src="./Images/doctor/subjects-search-dark.svg" alt="" width="20" height="20" />
+              <input id="submissionSearch" type="search" placeholder="Search students" autocomplete="off" />
+            </label>
+            <button class="doctor-assignment-detail-edit-button" id="generatePdfButton" type="button">Generate PDF</button>
+          </div>
         </div>
 
         <p class="doctor-assignment-detail-notice" id="tableNotice" role="alert" hidden></p>

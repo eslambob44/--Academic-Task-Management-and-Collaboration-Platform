@@ -78,6 +78,40 @@
     background-color: var(--interactive-primary-hover);
 }
 
+.doctor-assignments-subject-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.doctor-assignments-subject-secondary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-8);
+    background-color: var(--surface-card);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.doctor-assignments-subject-secondary-btn:hover {
+    background-color: var(--surface-secondary);
+}
+
+.doctor-assignments-subject-secondary-btn:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+}
+
 .doctor-assignments-subject-toolbar {
     display: flex;
     align-items: flex-start;
