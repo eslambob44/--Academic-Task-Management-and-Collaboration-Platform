@@ -18,7 +18,7 @@ namespace api_layer.Controllers
         }
 
         [HttpPost("forgot-password")]
-        [EnableRateLimiting("AuthPolicy")]
+
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
@@ -35,7 +35,7 @@ namespace api_layer.Controllers
         }
 
         [HttpPost("verify-code")]
-        [EnableRateLimiting("AuthPolicy")]
+
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
@@ -52,7 +52,7 @@ namespace api_layer.Controllers
         }
 
         [HttpPost("reset-password")]
-        [EnableRateLimiting("AuthPolicy")]
+
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
