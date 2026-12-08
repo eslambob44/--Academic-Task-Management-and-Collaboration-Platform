@@ -153,7 +153,10 @@
   function getFileMimeCategory(fileName) {
     const ext = fileExtension(fileName).toLowerCase();
     if (ext === "pdf") return "pdf";
-    if (["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "ico"].includes(ext)) return "image";
+    if (
+      ["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "ico"].includes(ext)
+    )
+      return "image";
     return "unknown";
   }
 
@@ -179,7 +182,10 @@
     // Determine status
     let status = "To do";
     if (submissionState && submissionState.submissionId) {
-      if (submissionState.grade !== null && submissionState.grade !== undefined) {
+      if (
+        submissionState.grade !== null &&
+        submissionState.grade !== undefined
+      ) {
         status = "Graded";
       } else {
         status = "Submitted";
@@ -201,14 +207,21 @@
     assignmentStatus.textContent = status;
     assignmentMeta.textContent = metaParts.join(" \u00b7 ");
 
-    const description = typeof assignment.description === "string" ? assignment.description.trim() : "";
+    const description =
+      typeof assignment.description === "string"
+        ? assignment.description.trim()
+        : "";
 
     if (description === "") {
       descriptionContent.textContent = "No description.";
-      descriptionContent.classList.add("student-assignment-detail-description--muted");
+      descriptionContent.classList.add(
+        "student-assignment-detail-description--muted",
+      );
     } else {
       descriptionContent.textContent = description;
-      descriptionContent.classList.remove("student-assignment-detail-description--muted");
+      descriptionContent.classList.remove(
+        "student-assignment-detail-description--muted",
+      );
     }
 
     renderAttachments();
@@ -218,7 +231,8 @@
     // Submit button logic
     const deadline = parseUtc(assignment.deadlineUtc);
     const now = new Date();
-    const isOverdue = !Number.isNaN(deadline.getTime()) && deadline.getTime() <= now.getTime();
+    const isOverdue =
+      !Number.isNaN(deadline.getTime()) && deadline.getTime() <= now.getTime();
 
     if (status === "To do") {
       submitButton.hidden = false;
@@ -229,7 +243,9 @@
   }
 
   function renderAttachments() {
-    const files = Array.isArray(assignment.attachments) ? assignment.attachments : [];
+    const files = Array.isArray(assignment.attachments)
+      ? assignment.attachments
+      : [];
 
     attachmentsArea.replaceChildren();
     attachmentsArea.hidden = files.length === 0;
@@ -237,9 +253,15 @@
     files.forEach((file) => {
       const row = make("div", "student-assignment-detail-attachment-row");
       // Filename only, no extension chip
-      const nameButton = make("button", "student-assignment-detail-attachment-name", file.fileName);
+      const nameButton = make(
+        "button",
+        "student-assignment-detail-attachment-name",
+        file.fileName,
+      );
       nameButton.type = "button";
-      nameButton.addEventListener("click", () => handleFileAction(file, "view", true));
+      nameButton.addEventListener("click", () =>
+        handleFileAction(file, "view", true),
+      );
 
       row.append(nameButton);
       attachmentsArea.append(row);
@@ -251,14 +273,20 @@
     // assignment is still to do (the design drops it once submitted/graded).
     const deadlineDate = formatDateTime(assignment.deadlineUtc);
     const isSubmitted = !!(submissionState && submissionState.submissionId);
-    const deadlineRelative = isSubmitted ? "" : getRelativeDeadline(assignment.deadlineUtc);
+    const deadlineRelative = isSubmitted
+      ? ""
+      : getRelativeDeadline(assignment.deadlineUtc);
     deadlineValue.innerHTML =
       deadlineDate +
       (deadlineRelative
-        ? '<br><span class="student-assignment-detail-deadline-relative">' + deadlineRelative + "</span>"
+        ? '<br><span class="student-assignment-detail-deadline-relative">' +
+          deadlineRelative +
+          "</span>"
         : "");
 
-    submissionTypeValue.textContent = submissionTypeLabel(assignment.submissionType);
+    submissionTypeValue.textContent = submissionTypeLabel(
+      assignment.submissionType,
+    );
     maxGradeValue.textContent = assignment.maxGrade.toString();
   }
 
@@ -281,12 +309,21 @@
       gradedRow.hidden = false;
       gradeCard.hidden = false;
       gradeValue.replaceChildren(
-        make("span", "student-assignment-detail-grade-score", String(submissionState.grade)),
-        make("span", "student-assignment-detail-grade-max", "/ " + assignment.maxGrade)
+        make(
+          "span",
+          "student-assignment-detail-grade-score",
+          String(submissionState.grade),
+        ),
+        make(
+          "span",
+          "student-assignment-detail-grade-max",
+          "/ " + assignment.maxGrade,
+        ),
       );
 
       feedbackCard.hidden = false;
-      feedbackContent.textContent = submissionState.feedback || "No feedback provided.";
+      feedbackContent.textContent =
+        submissionState.feedback || "No feedback provided.";
 
       // SUBMITTED FILE as separate full-width card
       gradeSubmissionCard.hidden = false;
@@ -300,12 +337,20 @@
     files.forEach((file) => {
       const row = make("div", "student-assignment-detail-submission-file-row");
       // Filename as button (styled like attachment link)
-      const nameButton = make("button", "student-assignment-detail-submission-file-name", file.fileName);
+      const nameButton = make(
+        "button",
+        "student-assignment-detail-submission-file-name",
+        file.fileName,
+      );
       nameButton.type = "button";
       nameButton.addEventListener("click", () => downloadSubmissionFile(file));
 
       // Grey size text
-      const sizeText = make("span", "student-assignment-detail-submission-file-size", formatSize(file.sizeInBytes));
+      const sizeText = make(
+        "span",
+        "student-assignment-detail-submission-file-size",
+        formatSize(file.sizeInBytes),
+      );
 
       row.append(nameButton, sizeText);
       container.append(row);
@@ -324,7 +369,12 @@
 
         const filename = file.fileName;
         const category = getFileMimeCategory(filename);
-        const mimeType = category === "pdf" ? "application/pdf" : category === "image" ? "image/*" : "";
+        const mimeType =
+          category === "pdf"
+            ? "application/pdf"
+            : category === "image"
+              ? "image/*"
+              : "";
 
         // For non-viewable types, just download directly
         if (category !== "pdf" && category !== "image") {
@@ -342,14 +392,20 @@
               URL.revokeObjectURL(url);
             })
             .catch((error) => {
-              showNotice((error && error.description) || "The file could not be opened.");
+              showNotice(
+                (error && error.description) || "The file could not be opened.",
+              );
             });
           return;
         }
 
         // For viewable types (PDF/image), show loading modal first
         if (window.fileViewerModal) {
-          window.fileViewerModal.show({ filename: filename, mimeType: mimeType, loading: true });
+          window.fileViewerModal.show({
+            filename: filename,
+            mimeType: mimeType,
+            loading: true,
+          });
         }
 
         studentApi
@@ -359,7 +415,13 @@
             const downloadFilename = result.filename || filename;
 
             if (window.fileViewerModal) {
-              window.fileViewerModal.setContent({ url: url, filename: downloadFilename, mimeType: mimeType, blob: result.blob })
+              window.fileViewerModal
+                .setContent({
+                  url: url,
+                  filename: downloadFilename,
+                  mimeType: mimeType,
+                  blob: result.blob,
+                })
                 .finally(function () {
                   URL.revokeObjectURL(url);
                 });
@@ -373,7 +435,9 @@
             if (window.fileViewerModal) {
               window.fileViewerModal.hide();
             }
-            showNotice((error && error.description) || "The file could not be opened.");
+            showNotice(
+              (error && error.description) || "The file could not be opened.",
+            );
           });
       }
     }
@@ -386,7 +450,12 @@
 
     const filename = file.fileName;
     const category = getFileMimeCategory(filename);
-    const mimeType = category === "pdf" ? "application/pdf" : category === "image" ? "image/*" : "";
+    const mimeType =
+      category === "pdf"
+        ? "application/pdf"
+        : category === "image"
+          ? "image/*"
+          : "";
 
     // For non-viewable types, just download directly
     if (category !== "pdf" && category !== "image") {
@@ -404,14 +473,20 @@
           URL.revokeObjectURL(url);
         })
         .catch((error) => {
-          showNotice((error && error.description) || "The file could not be downloaded.");
+          showNotice(
+            (error && error.description) || "The file could not be downloaded.",
+          );
         });
       return;
     }
 
     // For viewable types (PDF/image), show loading modal first
     if (window.fileViewerModal) {
-      window.fileViewerModal.show({ filename: filename, mimeType: mimeType, loading: true });
+      window.fileViewerModal.show({
+        filename: filename,
+        mimeType: mimeType,
+        loading: true,
+      });
     }
 
     studentApi
@@ -421,7 +496,13 @@
         const downloadFilename = result.filename || filename;
 
         if (window.fileViewerModal) {
-          window.fileViewerModal.setContent({ url: url, filename: downloadFilename, mimeType: mimeType, blob: result.blob })
+          window.fileViewerModal
+            .setContent({
+              url: url,
+              filename: downloadFilename,
+              mimeType: mimeType,
+              blob: result.blob,
+            })
             .finally(function () {
               URL.revokeObjectURL(url);
             });
@@ -435,7 +516,9 @@
         if (window.fileViewerModal) {
           window.fileViewerModal.hide();
         }
-        showNotice((error && error.description) || "The file could not be downloaded.");
+        showNotice(
+          (error && error.description) || "The file could not be downloaded.",
+        );
       });
   }
 
@@ -452,12 +535,12 @@
     document.removeEventListener("keydown", submitModalDialog.onKeyDown);
     submitModalDialog.root.hidden = true;
     submitModalDialog.root.replaceChildren();
-    
+
     // Restore focus to submit button
     if (submitButton && typeof submitButton.focus === "function") {
       submitButton.focus();
     }
-    
+
     submitModalDialog = null;
 
     uploadId = null;
@@ -480,7 +563,9 @@
 
     closeSubmitModal();
 
-    uploadId = crypto.randomUUID ? crypto.randomUUID() : "upload-" + Date.now() + "-" + Math.random().toString(36).substr(2, 9);
+    uploadId = crypto.randomUUID
+      ? crypto.randomUUID()
+      : "upload-" + Date.now() + "-" + Math.random().toString(36).substr(2, 9);
 
     const isImageType = assignment.submissionType === "Image";
     const acceptedTypes = isImageType ? ["image/*"] : [];
@@ -507,7 +592,11 @@
 
     // Subtitle: assignment name · Accepted: File/Images
     const acceptedLabel = submissionTypeLabel(assignment.submissionType);
-    const subtitle = make("p", "student-submit-modal-subtitle", assignment.assignmentName + " \u00b7 Accepted: " + acceptedLabel);
+    const subtitle = make(
+      "p",
+      "student-submit-modal-subtitle",
+      assignment.assignmentName + " \u00b7 Accepted: " + acceptedLabel,
+    );
     header.append(subtitle);
 
     // Error banner
@@ -528,28 +617,36 @@
     dropzone.type = "button";
     dropzone.setAttribute("aria-label", "Attach files");
 
-    const dropzoneIconLight = make("img", "student-submit-modal-dropzone-icon student-submit-modal-dropzone-icon--light");
-    dropzoneIconLight.src = "./Images/student/assignments/assignment-attach-light.svg";
-    dropzoneIconLight.alt = "";
-    dropzoneIconLight.width = 24;
-    dropzoneIconLight.height = 24;
+    // const dropzoneIconLight = make("img", "student-submit-modal-dropzone-icon student-submit-modal-dropzone-icon--light");
+    // dropzoneIconLight.src = "./Images/student/assignments/assignment-attach-light.svg";
+    // dropzoneIconLight.alt = "";
+    // dropzoneIconLight.width = 24;
+    // dropzoneIconLight.height = 24;
 
-    const dropzoneIconDark = make("img", "student-submit-modal-dropzone-icon student-submit-modal-dropzone-icon--dark");
-    dropzoneIconDark.src = "./Images/student/assignments/assignment-attach-dark.svg";
-    dropzoneIconDark.alt = "";
-    dropzoneIconDark.width = 24;
-    dropzoneIconDark.height = 24;
+    // const dropzoneIconDark = make("img", "student-submit-modal-dropzone-icon student-submit-modal-dropzone-icon--dark");
+    // dropzoneIconDark.src = "./Images/student/assignments/assignment-attach-dark.svg";
+    // dropzoneIconDark.alt = "";
+    // dropzoneIconDark.width = 24;
+    // dropzoneIconDark.height = 24;
 
     // Drop zone title with "browse" as link-styled text; the whole drop zone
     // is the button, so nested focusable markup is avoided.
-    const dropzoneTitle = make("span", "student-submit-modal-dropzone-title", "Drag & drop or ");
-    const browseLink = make("span", "student-submit-modal-browse-link", "browse");
+    const dropzoneTitle = make(
+      "span",
+      "student-submit-modal-dropzone-title",
+      "Drag & drop or ",
+    );
+    const browseLink = make(
+      "span",
+      "student-submit-modal-browse-link",
+      "browse",
+    );
     dropzoneTitle.appendChild(browseLink);
     dropzoneTitle.append(" to add another file");
 
     // No hint line with extensions/size
 
-    dropzone.append(dropzoneIconLight, dropzoneIconDark, dropzoneTitle);
+    dropzone.append(dropzoneTitle);
 
     const fileList = make("div", "student-submit-modal-files");
     const fileError = make("p", "student-submit-modal-field-error");
@@ -559,12 +656,16 @@
 
     // Footer
     const footer = make("footer", "student-submit-modal-footer");
-    const cancelButton = make("button", "student-submit-modal-button", "Cancel");
+    const cancelButton = make(
+      "button",
+      "student-submit-modal-button",
+      "Cancel",
+    );
     cancelButton.type = "button";
     const submitButtonModal = make(
       "button",
       "student-submit-modal-button student-submit-modal-button--primary",
-      "Submit"
+      "Submit",
     );
     submitButtonModal.type = "button";
     footer.append(cancelButton, submitButtonModal);
@@ -582,8 +683,23 @@
     }
 
     const ALLOWED_EXTENSIONS = [
-      "jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "ico",
-      "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "zip",
+      "jpg",
+      "jpeg",
+      "png",
+      "gif",
+      "webp",
+      "svg",
+      "bmp",
+      "ico",
+      "pdf",
+      "doc",
+      "docx",
+      "xls",
+      "xlsx",
+      "ppt",
+      "pptx",
+      "txt",
+      "zip",
     ];
 
     function totalFiles() {
@@ -600,11 +716,19 @@
         const text = make("div", "student-submit-modal-file-text");
         text.append(
           make("span", "student-submit-modal-file-name", file.name),
-          make("span", "student-submit-modal-file-meta", `${formatSize(file.size)}`),
+          make(
+            "span",
+            "student-submit-modal-file-meta",
+            `${formatSize(file.size)}`,
+          ),
         );
 
         const actions = make("div", "student-submit-modal-file-actions");
-        const remove = make("button", "student-submit-modal-link student-submit-modal-link--danger", "Remove");
+        const remove = make(
+          "button",
+          "student-submit-modal-link student-submit-modal-link--danger",
+          "Remove",
+        );
         remove.type = "button";
         remove.addEventListener("click", () => {
           state.pendingFiles.splice(index, 1);
@@ -649,7 +773,9 @@
         const ext = extensionOf(file.name);
 
         if (isImageType && !file.type.startsWith("image/")) {
-          showFileError(`"${file.name}" is not an image. Only images are allowed.`);
+          showFileError(
+            `"${file.name}" is not an image. Only images are allowed.`,
+          );
           continue;
         }
 
@@ -681,7 +807,9 @@
       fileInput.disabled = busy;
       cancelButton.disabled = busy;
       submitButtonModal.disabled = busy;
-      submitButtonModal.textContent = busy ? (label || "Submitting...") : "Submit";
+      submitButtonModal.textContent = busy
+        ? label || "Submitting..."
+        : "Submit";
     }
 
     function showError(message) {
@@ -703,7 +831,7 @@
       const selector =
         'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
       focusableElements = Array.from(dialog.querySelectorAll(selector)).filter(
-        (element) => !element.hidden && element.getClientRects().length > 0
+        (element) => !element.hidden && element.getClientRects().length > 0,
       );
       firstFocusable = focusableElements[0];
       lastFocusable = focusableElements[focusableElements.length - 1];
@@ -748,7 +876,9 @@
           return;
         }
         if (isImageType && !file.type.startsWith("image/")) {
-          showFileError(`"${file.name}" is not an image. Only images are allowed.`);
+          showFileError(
+            `"${file.name}" is not an image. Only images are allowed.`,
+          );
           return;
         }
       }
@@ -759,19 +889,33 @@
         // Upload each file
         for (let index = 0; index < state.pendingFiles.length; index += 1) {
           const file = state.pendingFiles[index];
-          setBusy(true, `Uploading ${index + 1} of ${state.pendingFiles.length}...`);
-          const result = await studentApi.uploadAssignmentFile(assignmentId, uploadId, file);
+          setBusy(
+            true,
+            `Uploading ${index + 1} of ${state.pendingFiles.length}...`,
+          );
+          const result = await studentApi.uploadAssignmentFile(
+            assignmentId,
+            uploadId,
+            file,
+          );
           if (!result || result.error) {
-            throw new Error(result?.error?.description || `Upload failed for ${file.name}`);
+            throw new Error(
+              result?.error?.description || `Upload failed for ${file.name}`,
+            );
           }
         }
 
         setBusy(true, "Submitting...");
 
         // Submit the assignment
-        const submitResult = await studentApi.submitAssignment(assignmentId, uploadId);
+        const submitResult = await studentApi.submitAssignment(
+          assignmentId,
+          uploadId,
+        );
         if (!submitResult || submitResult.error) {
-          throw new Error(submitResult?.error?.description || "Submission failed");
+          throw new Error(
+            submitResult?.error?.description || "Submission failed",
+          );
         }
 
         closeSubmitModal();
@@ -780,18 +924,25 @@
         if (window.assignmentSuccess) {
           window.assignmentSuccess.show({
             title: "Assignment submitted",
-            message: "Your file was sent to " + createdBy + ". Returning to the assignment...",
+            message:
+              "Your file was sent to " +
+              createdBy +
+              ". Returning to the assignment...",
             duration: 2500,
             onDone: () => {
               loadSubmissionState();
-            }
+            },
           });
         } else {
           loadSubmissionState();
         }
       } catch (error) {
         setBusy(false);
-        showError((error && error.message) || (error && error.description) || "Submission failed. Please try again.");
+        showError(
+          (error && error.message) ||
+            (error && error.description) ||
+            "Submission failed. Please try again.",
+        );
       }
     }
 
@@ -865,7 +1016,11 @@
     hideDetailForError();
     showNotice(message);
 
-    const link = make("a", "student-assignment-detail-back-link", "Back to assignments");
+    const link = make(
+      "a",
+      "student-assignment-detail-back-link",
+      "Back to assignments",
+    );
     link.href = "./student-assignments.html";
     detailNotice.append(document.createElement("br"), link);
   }
@@ -900,7 +1055,10 @@
       }
 
       // enrolledSubjectId from submissionState, not assignment
-      enrolledSubjectId = (submissionState && submissionState.enrolledSubjectId) ? submissionState.enrolledSubjectId : 0;
+      enrolledSubjectId =
+        submissionState && submissionState.enrolledSubjectId
+          ? submissionState.enrolledSubjectId
+          : 0;
 
       // Extract created by
       if (assignment.createdBy) {
@@ -924,22 +1082,28 @@
       }
 
       showFatalError(
-        (error && error.description) || "The assignment could not be loaded."
+        (error && error.description) || "The assignment could not be loaded.",
       );
     }
   }
 
   async function loadSubmissionState() {
     try {
-      const submissionResult = await studentApi.getSubmissionState(assignmentId);
+      const submissionResult =
+        await studentApi.getSubmissionState(assignmentId);
       submissionState = submissionResult;
       if (assignment) {
         // Also update enrolledSubjectId from fresh submission state
-        enrolledSubjectId = (submissionState && submissionState.enrolledSubjectId) ? submissionState.enrolledSubjectId : 0;
+        enrolledSubjectId =
+          submissionState && submissionState.enrolledSubjectId
+            ? submissionState.enrolledSubjectId
+            : 0;
         renderAssignment();
       }
     } catch (error) {
-      showNotice((error && error.description) || "Could not refresh submission status.");
+      showNotice(
+        (error && error.description) || "Could not refresh submission status.",
+      );
     }
   }
 

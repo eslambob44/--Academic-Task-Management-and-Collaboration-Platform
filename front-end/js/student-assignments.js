@@ -239,7 +239,7 @@
       "student-assignments-empty-icon",
       "./Images/student/assignments/assignment-empty-light.svg",
       "./Images/student/assignments/assignment-empty-dark.svg",
-      24
+      22
     );
     iconTile.append(iconLight, iconDark);
 
@@ -278,13 +278,13 @@
       } else {
         renderEmptyState();
       }
-      renderFooter(0, 0, 0);
+      assignmentsFooter.hidden = true;
       return;
     }
 
     if (visibleAssignments.length === 0) {
       renderNoMatches();
-      renderFooter(0, 0, 0);
+      assignmentsFooter.hidden = true;
       return;
     }
 

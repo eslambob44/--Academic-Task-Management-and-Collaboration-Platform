@@ -79,6 +79,7 @@
   /* Shared surfaces and elevation */
   --surface-inset: #f1f5f9;
   --shadow-popover: 0 12px 16px rgba(15, 23, 42, 0.12);
+  --proposed-admin-raised: #ffffff;
   --modal-backdrop: rgba(15, 23, 42, 0.55);
 
   /* Row avatar tones */
@@ -185,6 +186,7 @@
   /* Shared surfaces and elevation */
   --surface-inset: #0f172a;
   --shadow-popover: 0 12px 16px rgba(15, 23, 42, 0.12);
+  --proposed-admin-raised: #12161e;
   --modal-backdrop: rgba(15, 23, 42, 0.55);
 
   /* Row avatar tones */

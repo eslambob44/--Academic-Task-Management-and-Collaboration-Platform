@@ -621,6 +621,16 @@
   border: 0;
 }
 
+.doctor-students-accepted-dot--dark {
+  display: none;
+}
+
+.dark .doctor-students-accepted-dot--dark {
+  display: block;
+}
+.dark .doctor-students-accepted-dot--light {
+  display: none;
+}
 @media (max-width: 1200px) {
   .doctor-students-breadcrumb {
     padding-right: var(--space-24);

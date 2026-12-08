@@ -659,12 +659,12 @@ public class clsAssignmentService : IAssignmentService
             return FailureSubmission("SubmissionNotFound", "The submission could not be found.");
         }
 
-        if (request.Grade <= 0 || request.Grade > detail.MaxGrade ||
+        if (request.Grade < 0 || request.Grade > detail.MaxGrade ||
             decimal.Round(request.Grade, 2) != request.Grade)
         {
             return FailureSubmission(
                 "InvalidGrade",
-                "The grade must be greater than 0, at most the maximum grade, and have at most two decimals.");
+                "The grade must be greater than or equal 0, at most the maximum grade, and have at most two decimals.");
         }
 
         var feedback = string.IsNullOrWhiteSpace(request.Feedback)

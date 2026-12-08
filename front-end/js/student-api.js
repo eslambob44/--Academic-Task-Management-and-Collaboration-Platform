@@ -42,6 +42,16 @@ const studentApi = {
     return apiRequestWithAuth("/api/student/current");
   },
 
+  changePassword(current, next) {
+    return apiRequestWithAuth("/api/student/change-password", {
+      method: "POST",
+      body: {
+        currentPassword: current,
+        newPassword: next,
+      },
+    });
+  },
+
   logout() {
     return apiRequest("/api/student/logout", {
       method: "POST",

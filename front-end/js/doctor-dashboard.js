@@ -77,7 +77,7 @@
     setText("statPendingRequests", String(pendingRequests.length));
 
     const subjectsWithRequests = new Set(
-      pendingRequests.map((request) => request.subjectId)
+      pendingRequests.map((request) => request.subjectId),
     );
     setText("statSubjectsWithRequests", String(subjectsWithRequests.size));
   }
@@ -87,7 +87,7 @@
   function makeSubjectCard(subject) {
     const name = subject.name || "Subject";
     const index = Math.abs(
-      name.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
+      name.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0),
     );
     const tone = toneFor(index);
     const initials = SUBJECT_TILE_INITIALS[name] || initialsOf(name);
@@ -98,7 +98,11 @@
     const card = make("div", "dashboard-subject-card");
 
     const head = make("div", "dashboard-subject-head");
-    const tile = make("div", `dashboard-subject-tile dashboard-subject-tile--${tone}`, initials);
+    const tile = make(
+      "div",
+      `dashboard-subject-tile dashboard-subject-tile--${tone}`,
+      initials,
+    );
     const title = make("h3", "dashboard-subject-title", name);
     const departmentP = make("p", "dashboard-subject-department", department);
     const subjectText = make("div", "dashboard-subject-text");
@@ -115,7 +119,7 @@
       "dashboard-subject-list-value",
       subject.doctors && subject.doctors.length
         ? subject.doctors.map((d) => d.name).join(", ")
-        : "Not assigned"
+        : "Not assigned",
     );
     doctorsRow.append(doctorsRole, doctorsValue);
 
@@ -126,7 +130,7 @@
       "dashboard-subject-list-value",
       subject.tas && subject.tas.length
         ? subject.tas.map((t) => t.name).join(", ")
-        : "Not assigned"
+        : "Not assigned",
     );
     tasRow.append(tasRole, tasValue);
 
@@ -137,7 +141,7 @@
       "dashboard-subject-list-value",
       subject.leaders && subject.leaders.length
         ? subject.leaders.map((l) => l.name).join(", ")
-        : "Not assigned"
+        : "Not assigned",
     );
     leadersRow.append(leadersRole, leadersValue);
 
@@ -150,10 +154,10 @@
       "count",
       typeof subject.acceptedStudentsCount === "number"
         ? subject.acceptedStudentsCount
-        : 0
+        : 0,
     );
-    const openSubject = make("span", "open-subject", "Open subject →");
-    footer.append(acceptedLabel, acceptedCount, openSubject);
+
+    footer.append(acceptedLabel, acceptedCount);
 
     card.append(head, list, footer);
     return card;
@@ -181,14 +185,24 @@
     const tile = make(
       "div",
       "dashboard-request-tile dashboard-request-tile--blue",
-      request.subjectName ? initialsOf(request.subjectName) : "SJ"
+      request.subjectName ? initialsOf(request.subjectName) : "SJ",
     );
 
     const info = make("div", "dashboard-request-info");
-    const subjectP = make("p", "dashboard-request-subject", request.subjectName || "Subject");
-    const departmentP = make("p", "dashboard-request-department", request.departmentName || "—");
+    const subjectP = make(
+      "p",
+      "dashboard-request-subject",
+      request.subjectName || "Subject",
+    );
+    const departmentP = make(
+      "p",
+      "dashboard-request-department",
+      request.departmentName || "—",
+    );
 
-    const count = REQUEST_DOT_COUNT[request.pendingCount] || `${request.pendingCount || 0} requests`;
+    const count =
+      REQUEST_DOT_COUNT[request.pendingCount] ||
+      `${request.pendingCount || 0} requests`;
     const badge = make("div", "dashboard-request-badge");
     badge.innerHTML = [
       `<div class="dashboard-request-badge-dot"></div>`,
@@ -231,11 +245,13 @@
       ]);
 
       const subjects =
-        subjectsResponse.status === "fulfilled" && Array.isArray(subjectsResponse.value)
+        subjectsResponse.status === "fulfilled" &&
+        Array.isArray(subjectsResponse.value)
           ? subjectsResponse.value
           : [];
       const pendingRequests =
-        requestsResponse.status === "fulfilled" && Array.isArray(requestsResponse.value)
+        requestsResponse.status === "fulfilled" &&
+        Array.isArray(requestsResponse.value)
           ? requestsResponse.value
           : [];
 
@@ -248,10 +264,16 @@
       setText("statSubjectsWithRequests", "—");
 
       if (subjectGrid) {
-        showEmpty(subjectGrid, (error && error.description) || "Could not load subjects.");
+        showEmpty(
+          subjectGrid,
+          (error && error.description) || "Could not load subjects.",
+        );
       }
       if (requestList) {
-        showEmpty(requestList, (error && error.description) || "Could not load requests.");
+        showEmpty(
+          requestList,
+          (error && error.description) || "Could not load requests.",
+        );
       }
     }
   }
