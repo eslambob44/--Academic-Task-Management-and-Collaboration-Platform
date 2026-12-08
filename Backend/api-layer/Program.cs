@@ -271,24 +271,13 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-
-    app.UseSwaggerUI(options =>
-    {
-        options.RoutePrefix = "swagger";
-        options.SwaggerEndpoint("/openapi/v1.json", "Academic Task API v1");
-        options.DocumentTitle = "Academic Task API";
-    });
-}
 
 // Trust forwarded headers from reverse proxy (Caddy/nginx)
 app.UseForwardedHeaders(new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
     // In Docker, the proxy is in a private network - trust all internal networks
-    KnownNetworks = { new IPNetwork(IPAddress.Parse("10.0.0.0"), 8), new IPNetwork(IPAddress.Parse("172.16.0.0"), 12), new IPNetwork(IPAddress.Parse("192.168.0.0"), 16) },
+    KnownNetworks = { new Microsoft.AspNetCore.HttpOverrides.IPNetwork(IPAddress.Parse("10.0.0.0"), 8), new Microsoft.AspNetCore.HttpOverrides.IPNetwork(IPAddress.Parse("172.16.0.0"), 12), new Microsoft.AspNetCore.HttpOverrides.IPNetwork(IPAddress.Parse("192.168.0.0"), 16) },
     KnownProxies = { IPAddress.Parse("127.0.0.1") }
 });
 
@@ -304,6 +293,15 @@ app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapOpenApi();
+
+app.UseSwaggerUI(options =>
+{
+    options.RoutePrefix = "swagger";
+    options.SwaggerEndpoint("/openapi/v1.json", "Academic Task API v1");
+    options.DocumentTitle = "Academic Task API";
+});
 
 app.MapControllers();
 

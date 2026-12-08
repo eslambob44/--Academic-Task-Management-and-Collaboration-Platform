@@ -1,0 +1,14 @@
+# Local development override - uses HTTP, mounts frontend for live editing
+version: '3.8'
+
+services:
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+    volumes:
+      - ./Caddyfile.local:/etc/caddy/Caddyfile
+      - ./front-end:/var/www/frontend:ro
+    depends_on:
+      - api
+    restart: unless-stopped

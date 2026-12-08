@@ -1,12 +1,12 @@
 # Caddyfile for automatic HTTPS and reverse proxy
-# Replace yourdomain.com with your actual domain
+# Replace localhost with your actual domain
 
 {
     # Use Let's Encrypt staging for testing (remove for production)
     # acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
 }
 
-api.yourdomain.com {
+api.localhost {
     reverse_proxy api:8080
     
     # Enable compression
@@ -21,7 +21,7 @@ api.yourdomain.com {
     }
 }
 
-yourdomain.com {
+localhost {
     root * /var/www/frontend
     file_server
     try_files {path} /index.html
@@ -36,11 +36,11 @@ yourdomain.com {
     }
 }
 
-www.yourdomain.com {
-    redir https://yourdomain.com{uri}
+www.localhost {
+    redir https://localhost{uri}
 }
 
 # Fallback for direct IP access (HTTP only, no auto-HTTPS)
 :80 {
-    respond "Use https://yourdomain.com or https://api.yourdomain.com" 400
+    respond "Use https://localhost or https://api.localhost" 400
 }

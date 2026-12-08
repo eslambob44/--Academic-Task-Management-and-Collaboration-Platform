@@ -29,9 +29,7 @@
 9. [Key User Workflows](#9-key-user-workflows)
 10. [Testing Strategy](#10-testing-strategy)
 11. [Deployment & Operations](#11-deployment--operations)
-12. [Health & Security Assessment](#12-health--security-assessment)
-13. [Recent Development Activity](#13-recent-development-activity)
-14. [Appendices](#14-appendices)
+12. [Appendices](#12-appendices)
 
 ---
 
@@ -768,99 +766,11 @@ Registered in `Program.cs` via `IRecurringJobManager.AddOrUpdate<IFileService>`.
 
 ---
 
-## 12. Health & Security Assessment
-
-*Automated floorplan health scan (scripts/lib/health.mjs)*
-
-### 12.1 High-Severity Findings (5)
-
-| # | Issue | Location | Assessment |
-|---|-------|----------|------------|
-| 1 | **Password fields in HTML** | `admin-settings.html` (3), `doctor-settings.html` (3), `student-settings.html` (3) | **False positive** — normal `<input type="password">` in change-password forms |
-| 2 | **Test secret in code** | `clsPasswordResetServiceTests.cs` | **Test-only** — HMAC key used by password reset tests; not in production config |
-| 3 | **Open Student auth endpoints** | `POST /api/student/login`, `/refresh`, `/logout`, `/register`, `/resend-confirmation`, `/confirm-email` | **Expected** — authentication endpoints must be public; all rate-limited (5/min/IP) |
-| 4 | **Open Doctor auth endpoints** | `POST /api/doctor/login`, `/refresh`, `/logout` | **Expected** — same rationale |
-| 5 | **Open Admin auth endpoints** | `POST /api/admin/login`, `/refresh`, `/logout` | **Expected** — same rationale |
-
-### 12.2 Checks Passed
-
-- ✅ 83 of 84 endpoints checked for sign-in requirements (1 excluded: `WeatherForecast` demo)
-- ✅ No Supabase tables found
-- ✅ No Firebase rules found
-- ✅ No Stripe webhooks found
-- ✅ Secrets scan: 397 files read; only test secret found
-- ✅ CORS configured for frontend origin only
-- ✅ No hard-coded production secrets in committed code
-
-### 12.3 Recommendations
-
-1. **Remove `WeatherForecastController`** — unused demo endpoint
-2. **Move test HMAC key** to a test-specific settings file (not in committed test code)
-3. **Consider HTTPS enforcement** in production (currently `UseHttpsRedirection` middleware present)
-4. **Audit Google Drive permissions** on the service account — ensure least privilege
-
----
-
-## 13. Recent Development Activity
-
-*From `floorplan/recent-work.json` (last 7 commits)*
-
-### 13.1 Task 1: Grade Reports as PDF
-**Request**: "Make the doctor generate a PDF report about the assignment and the subject; the report has the student and his grades"
-
-| File / Endpoint | Change | Note |
-|-----------------|--------|------|
-| `clsPdfGenerationService.cs` | **New** | Draws both report types (assignment + subject) with QuestPDF |
-| `IPdfGenerationService.cs` | **New** | Interface for report generation |
-| `AssignmentPdfDataDTO.cs` | **New** | Data bundle for assignment report |
-| `clsAssignmentService.cs` | **Changed** | Gathers grades/students for reports |
-| `GET /api/doctor/assignments/{id}/pdf` | **New** | Assignment grade report download |
-| `GET /api/doctor/subjects/{enrolledId}/pdf` | **New** | Subject grade report download |
-| `doctor-api.js` | **Changed** | Added download calls |
-| `doctor-assignment-detail.html` | **Changed** | Report button now functional |
-| `doctor-assignments-subject.html` | **Changed** | Report button now functional |
-
-### 13.2 Task 2: Bulk Accept Student Requests
-**Request**: "Make the doctor bulk accept all students, and send an email to the accepted students"
-
-| File / Endpoint | Change | Note |
-|-----------------|--------|------|
-| `POST /api/doctor/subjects/requests/accept-all` | **New** | Accept all pending requests |
-| `POST /api/doctor/subjects/requests/accept-bulk` | **New** | Accept selected requests |
-| `clsEnrollmentNotificationService.cs` | **New** | Sends combined acceptance email |
-| `clsEnrolledSubject.cs` | **Changed** | Bulk acceptance logic |
-| `BulkAcceptStudentsRequest.cs` | **New** | Request shape (subject + card IDs) |
-| `BulkAcceptResponseDTO.cs` | **New** | Response with counts & per-student outcomes |
-
-### 13.3 Task 3: Student Password Change
-**Request**: "Make the student change his password by giving his old password and providing a new one"
-
-| File / Endpoint | Change | Note |
-|-----------------|--------|------|
-| `PUT /api/student/settings/password` | **New** | Password change endpoint (requires current) |
-| `ChangeStudentPasswordRequest.cs` | **New** | Request DTO (current + new password) |
-| `clsStudent.cs` | **Changed** | Validates current password before update |
-| `clsStudentTests.cs` | **Changed** | Covers wrong-old-password case |
-| `student-settings.html` | **Changed** | Password change form added |
-
-### 13.4 Task 4: Student Screens & CSS Polish
-**Request**: "Implement the student pages, then make some CSS tweaks"
-
-| File | Change | Note |
-|------|--------|------|
-| `student-assignments.html` | **New** | Assignments list grouped by subject |
-| `student-subjects.html` | **New** | Enrolled + open subjects with join request |
-| `student-dashboard.html` | **New** | Subject cards + assignment highlights |
-| `student-assignment-detail.html` | **New** | Detail with upload/submit/grade view |
-| `student-api.js` | **Changed** | All student assignment/submission calls |
-| `student-sidebar.html` | **Changed** | Navigation updated |
-| Multiple CSS files | **Changed** | Light/dark theme fixes across doctor/student |
-
----
-
-## 14. Appendices
+## 12. Appendices
 
 ### Appendix A: Complete Endpoint Inventory (84 routes)
+
+*Renumbered from original Appendix A*
 
 | Controller | Method | Path | Auth | Rate Limit |
 |------------|--------|------|------|------------|

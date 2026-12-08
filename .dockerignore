@@ -47,3 +47,11 @@ docker-compose.yml
 # Documentation
 README.md
 PROJECT_DOCUMENTATION.md
+
+# Backend build outputs (not needed in context)
+Backend/api-layer/bin/
+Backend/api-layer/obj/
+Backend/Business-Layer/bin/
+Backend/Business-Layer/obj/
+Backend/DataAccess-Layer/bin/
+Backend/DataAccess-Layer/obj/

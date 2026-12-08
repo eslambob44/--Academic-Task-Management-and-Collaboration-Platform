@@ -4,10 +4,15 @@ EXPOSE 8080
 
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /src
-COPY ["api-layer.csproj", "./"]
-RUN dotnet restore
+# Copy all project files first for restore
+COPY ["Backend/api-layer/api-layer.csproj", "Backend/api-layer/"]
+COPY ["Backend/Business-Layer/Business-Layer.csproj", "Backend/Business-Layer/"]
+COPY ["Backend/DataAccess-Layer/DataAccess-Layer.csproj", "Backend/DataAccess-Layer/"]
+RUN dotnet restore "Backend/api-layer/api-layer.csproj"
+# Copy all source
 COPY . .
-RUN dotnet publish -c Release -o /app/publish
+WORKDIR "/src/Backend/api-layer"
+RUN dotnet publish "api-layer.csproj" -c Release -o /app/publish
 
 FROM base AS final
 WORKDIR /app

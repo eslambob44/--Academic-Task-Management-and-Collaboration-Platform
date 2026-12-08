@@ -1,0 +1,24 @@
+# Caddyfile for LOCAL DEVELOPMENT (HTTP only, no auto-HTTPS)
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.local.yml up
+
+:80 {
+    # API - forward all /api/* requests to the API container
+    handle /api/* {
+        reverse_proxy api:8080
+    }
+    # Swagger/OpenAPI - forward to API container
+    handle /swagger* {
+        reverse_proxy api:8080
+    }
+    handle /openapi* {
+        reverse_proxy api:8080
+    }
+    # Frontend - serve static files
+    handle {
+        root * /var/www/frontend
+        file_server
+        try_files {path} /index.html
+    }
+    
+    encode zstd gzip
+}
