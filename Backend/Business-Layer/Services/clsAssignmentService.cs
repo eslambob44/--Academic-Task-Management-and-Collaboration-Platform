@@ -286,6 +286,58 @@ public class clsAssignmentService : IAssignmentService
             : OperationResult.Failed("AssignmentNotFound", "The assignment could not be found.");
     }
 
+    public async Task<(OperationResult Result, AssignmentPdfDataDTO? Data)> GetAssignmentPdfDataAsync(
+        long assignmentId,
+        long actorProfileId,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || actorProfileId <= 0)
+        {
+            return FailureAssignmentPdf(
+                "InvalidRequest", "A valid assignment and user profile are required.");
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(assignmentId);
+        if (assignment is null)
+        {
+            return FailureAssignmentPdf("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (!await _assignmentRepository.CanDoctorCreateAsync(assignment.SubjectOwnerId, actorProfileId))
+        {
+            return FailureAssignmentPdf(
+                "NotAllowed", "You are not allowed to generate a PDF for this assignment.");
+        }
+
+        var data = await _assignmentRepository.GetAssignmentPdfDataAsync(assignmentId);
+        return data is null
+            ? FailureAssignmentPdf("AssignmentNotFound", "The assignment could not be found.")
+            : (OperationResult.Success(), data);
+    }
+
+    public async Task<(OperationResult Result, SubjectPdfDataDTO? Data)> GetSubjectPdfDataAsync(
+        long enrolledSubjectId,
+        long actorProfileId,
+        CancellationToken cancellationToken = default)
+    {
+        if (enrolledSubjectId <= 0 || actorProfileId <= 0)
+        {
+            return FailureSubjectPdf(
+                "InvalidRequest", "A valid subject and user profile are required.");
+        }
+
+        if (!await _assignmentRepository.CanDoctorCreateAsync(enrolledSubjectId, actorProfileId))
+        {
+            return FailureSubjectPdf(
+                "NotAllowed", "You are not allowed to generate a PDF for this subject.");
+        }
+
+        var data = await _assignmentRepository.GetSubjectPdfDataAsync(enrolledSubjectId);
+        return data is null
+            ? FailureSubjectPdf("SubjectNotFound", "The subject could not be found.")
+            : (OperationResult.Success(), data);
+    }
+
     public async Task<(OperationResult Result, IReadOnlyList<StudentAssignmentListItemDTO>? Assignments)> GetStudentAssignmentsAsync(
         long studentId,
         string? assignmentName,
@@ -681,6 +733,16 @@ public class clsAssignmentService : IAssignmentService
         (OperationResult.Failed(errorCode, description), null);
 
     private static (OperationResult Result, IReadOnlyList<DoctorAssignmentListItemDTO>? Assignments) FailureList(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+
+    private static (OperationResult Result, AssignmentPdfDataDTO? Data) FailureAssignmentPdf(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+
+    private static (OperationResult Result, SubjectPdfDataDTO? Data) FailureSubjectPdf(
         string errorCode,
         string description) =>
         (OperationResult.Failed(errorCode, description), null);

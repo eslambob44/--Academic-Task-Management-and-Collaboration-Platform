@@ -49,6 +49,9 @@ public interface IAssignmentRepository
         long? enrolledSubjectId,
         StudentAssignmentStatus? status);
 
+    Task<AssignmentPdfDataDTO?> GetAssignmentPdfDataAsync(long assignmentId);
+    Task<SubjectPdfDataDTO?> GetSubjectPdfDataAsync(long enrolledSubjectId);
+
     Task<StudentAssignmentInfoDTO?> GetStudentAssignmentInfoAsync(long assignmentId, long studentId);
     Task<StudentSubmissionStateDTO?> GetStudentSubmissionStateAsync(long assignmentId, long studentId);
 

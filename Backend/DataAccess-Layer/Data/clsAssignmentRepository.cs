@@ -980,6 +980,110 @@ public class clsAssignmentRepository : IAssignmentRepository
             .FirstOrDefaultAsync();
     }
 
+    public async Task<AssignmentPdfDataDTO?> GetAssignmentPdfDataAsync(long assignmentId)
+    {
+        var assignment = await _context.Assignments
+            .Where(x => x.Id == assignmentId &&
+                        !x.IsDeleted &&
+                        !x.EnrolledSubject!.Subject!.IsDeleted)
+            .Select(x => new
+            {
+                x.Name,
+                x.MaxGrade,
+                x.SubjectOwnerId,
+                SubjectName = x.EnrolledSubject!.Subject!.Name
+            })
+            .FirstOrDefaultAsync();
+
+        if (assignment is null)
+        {
+            return null;
+        }
+
+        var rows = await (
+            from enrollment in _context.StudentSubjectEnrollments
+            join submission in _context.AssignmentSubmissions
+                on new { AssignmentId = assignmentId, StudentId = enrollment.StudentId }
+                equals new { submission.AssignmentId, submission.StudentId }
+                into submissions
+            from submission in submissions.DefaultIfEmpty()
+            where enrollment.SubjectOwnerId == assignment.SubjectOwnerId && enrollment.IsAccepted
+            orderby enrollment.Student!.User!.UserName, enrollment.StudentId
+            select new StudentGradeRowDTO
+            {
+                StudentId = enrollment.StudentId,
+                StudentName = enrollment.Student!.User!.UserName ?? string.Empty,
+                Grade = submission == null ? null : submission.Grade,
+                IsGraded = submission != null && submission.Grade != null
+            })
+            .ToListAsync();
+
+        return new AssignmentPdfDataDTO
+        {
+            SubjectName = assignment.SubjectName,
+            AssignmentName = assignment.Name,
+            MaxGrade = assignment.MaxGrade,
+            Rows = rows
+        };
+    }
+
+    public async Task<SubjectPdfDataDTO?> GetSubjectPdfDataAsync(long enrolledSubjectId)
+    {
+        var subjectName = await _context.EnrolledSubjects
+            .Where(x => x.Id == enrolledSubjectId && !x.Subject!.IsDeleted)
+            .Select(x => x.Subject!.Name)
+            .FirstOrDefaultAsync();
+
+        if (subjectName is null)
+        {
+            return null;
+        }
+
+        var totalMax = await _context.Assignments
+            .Where(a => a.SubjectOwnerId == enrolledSubjectId && !a.IsDeleted)
+            .SumAsync(a => (decimal?)a.MaxGrade) ?? 0m;
+
+        var students = await _context.StudentSubjectEnrollments
+            .Where(e => e.SubjectOwnerId == enrolledSubjectId && e.IsAccepted)
+            .Select(e => new
+            {
+                e.StudentId,
+                StudentName = e.Student!.User!.UserName ?? string.Empty
+            })
+            .ToListAsync();
+
+        var earnedByStudent = await _context.AssignmentSubmissions
+            .Where(s => s.Assignment!.SubjectOwnerId == enrolledSubjectId &&
+                        !s.Assignment.IsDeleted &&
+                        s.Grade != null)
+            .GroupBy(s => s.StudentId)
+            .Select(g => new
+            {
+                StudentId = g.Key,
+                Earned = g.Sum(s => s.Grade ?? 0m)
+            })
+            .ToDictionaryAsync(x => x.StudentId, x => x.Earned);
+
+        var rows = students
+            .OrderBy(s => s.StudentName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(s => s.StudentId)
+            .Select(s => new StudentOverallGradeRowDTO
+            {
+                StudentId = s.StudentId,
+                StudentName = s.StudentName,
+                TotalEarned = earnedByStudent.TryGetValue(s.StudentId, out var earned) ? earned : 0m,
+                TotalMax = totalMax,
+                HasAnyGraded = earnedByStudent.ContainsKey(s.StudentId)
+            })
+            .ToList();
+
+        return new SubjectPdfDataDTO
+        {
+            SubjectName = subjectName,
+            Rows = rows
+        };
+    }
+
     private async Task<AssignmentResponseDTO> BuildResponseAsync(Assignment assignment)
     {
         string? driveFolderId = null;

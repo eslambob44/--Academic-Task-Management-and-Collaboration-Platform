@@ -16,13 +16,16 @@ public class DoctorAssignmentController : ControllerBase
 {
     private readonly IFileService _fileService;
     private readonly IAssignmentService _assignmentService;
+    private readonly IPdfGenerationService _pdfGenerationService;
 
     public DoctorAssignmentController(
         IFileService fileService,
-        IAssignmentService assignmentService)
+        IAssignmentService assignmentService,
+        IPdfGenerationService pdfGenerationService)
     {
         _fileService = fileService;
         _assignmentService = assignmentService;
+        _pdfGenerationService = pdfGenerationService;
     }
 
     [HttpPost("files")]
@@ -410,11 +413,73 @@ public class DoctorAssignmentController : ControllerBase
         return result.Succeeded ? Download(file!) : Failure(result);
     }
 
+    [HttpGet("assignments/{assignmentId:long}/pdf")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAssignmentPdf(long assignmentId)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, data) = await _assignmentService.GetAssignmentPdfDataAsync(assignmentId, profileId);
+        if (!result.Succeeded || data is null)
+        {
+            return Failure(result);
+        }
+
+        var pdf = _pdfGenerationService.GenerateAssignmentPdf(data);
+        var fileName = SanitizeFileName(data.SubjectName + "-" + data.AssignmentName) + ".pdf";
+        return File(pdf, "application/pdf", fileName);
+    }
+
+    [HttpGet("subjects/{enrolledSubjectId:long}/pdf")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetSubjectPdf(long enrolledSubjectId)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, data) = await _assignmentService.GetSubjectPdfDataAsync(enrolledSubjectId, profileId);
+        if (!result.Succeeded || data is null)
+        {
+            return Failure(result);
+        }
+
+        var pdf = _pdfGenerationService.GenerateSubjectPdf(data);
+        var fileName = SanitizeFileName(data.SubjectName) + ".pdf";
+        return File(pdf, "application/pdf", fileName);
+    }
+
     private FileContentResult Download(DriveDownloadResult file) =>
         File(
             file.Content,
             string.IsNullOrWhiteSpace(file.MimeType) ? "application/octet-stream" : file.MimeType,
             file.FileName);
+
+    private static string SanitizeFileName(string value)
+    {
+        var trimmed = string.IsNullOrWhiteSpace(value) ? "report" : value.Trim();
+        var invalid = Path.GetInvalidFileNameChars();
+        var builder = new System.Text.StringBuilder(trimmed.Length);
+
+        foreach (var character in trimmed)
+        {
+            builder.Append(Array.IndexOf(invalid, character) >= 0 ? '_' : character);
+        }
+
+        return builder.ToString();
+    }
 
     private bool TryGetProfileId(out long profileId) =>
         long.TryParse(User.FindFirstValue("profileId"), out profileId);
