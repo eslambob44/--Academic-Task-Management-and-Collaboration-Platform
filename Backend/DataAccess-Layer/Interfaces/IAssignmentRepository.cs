@@ -65,4 +65,13 @@ public interface IAssignmentRepository
     Task<bool> UpdateSubmissionTimestampAsync(long submissionId);
 
     Task<string?> GetStudentCardIdAsync(long studentId);
+
+    // AI Grading methods
+    Task<int> CountUngradedSubmissionsAsync(long assignmentId);
+    Task<AiGradingDraftDTO?> GetAiGradingDraftAsync(long assignmentId);
+    Task<bool> SetAiInstructionsAsync(long assignmentId, string? instructions);
+    Task<FileRecord?> GetAiAnswerFileAsync(long assignmentId);
+    Task<bool> SetAiAnswerFileAsync(long assignmentId, long? fileId);
+    Task<bool> AssignAiGradeAsync(long submissionId, long assignmentId, Guid requestId, decimal grade, string? feedback, long doctorId, DateTime gradedAtUtc);
+    Task<bool> DeleteAiAnswerFileAsync(long assignmentId);
 }

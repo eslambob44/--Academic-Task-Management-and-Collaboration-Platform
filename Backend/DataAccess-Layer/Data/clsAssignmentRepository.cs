@@ -1115,4 +1115,144 @@ public class clsAssignmentRepository : IAssignmentRepository
             Files = files.ToList()
         };
     }
+
+    // AI Grading methods
+    public async Task<int> CountUngradedSubmissionsAsync(long assignmentId) =>
+        await _context.AssignmentSubmissions
+            .Where(s => s.AssignmentId == assignmentId && s.Grade == null && !s.Assignment!.IsDeleted)
+            .CountAsync();
+
+    public async Task<AiGradingDraftDTO?> GetAiGradingDraftAsync(long assignmentId)
+    {
+        var assignment = await _context.Assignments
+            .Where(x => x.Id == assignmentId && !x.IsDeleted && !x.EnrolledSubject!.Subject!.IsDeleted)
+            .Select(x => new { x.AiInstructions, x.AiAnswerFileId })
+            .FirstOrDefaultAsync();
+
+        if (assignment is null)
+        {
+            return null;
+        }
+
+        var dto = new AiGradingDraftDTO
+        {
+            Instructions = assignment.AiInstructions
+        };
+
+        if (assignment.AiAnswerFileId.HasValue)
+        {
+            var file = await _context.FileRecords
+                .Where(f => f.Id == assignment.AiAnswerFileId.Value)
+                .Select(f => new
+                {
+                    f.Id,
+                    f.FileName,
+                    f.MimeType,
+                    f.SizeInBytes,
+                    f.WebViewLink,
+                    f.DriveFileId
+                })
+                .FirstOrDefaultAsync();
+
+            if (file != null)
+            {
+                // Note: ContentBase64 would require downloading the file from Drive
+                // For draft purposes, we don't include the content
+                dto.AnswerFile = new AiAnswerFileDTO
+                {
+                    FileId = file.Id,
+                    FileName = file.FileName,
+                    MimeType = file.MimeType,
+                    SizeInBytes = file.SizeInBytes,
+                    WebViewLink = file.WebViewLink,
+                    ContentBase64 = string.Empty
+                };
+            }
+        }
+
+        return dto;
+    }
+
+    public async Task<bool> SetAiInstructionsAsync(long assignmentId, string? instructions) =>
+        await _context.Assignments
+            .Where(x => x.Id == assignmentId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.AiInstructions, instructions)) > 0;
+
+    public async Task<FileRecord?> GetAiAnswerFileAsync(long assignmentId)
+    {
+        var assignment = await _context.Assignments
+            .Where(x => x.Id == assignmentId && !x.IsDeleted)
+            .Select(x => x.AiAnswerFileId)
+            .FirstOrDefaultAsync();
+
+        if (!assignment.HasValue)
+        {
+            return null;
+        }
+
+        return await _context.FileRecords
+            .Where(f => f.Id == assignment.Value)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<bool> SetAiAnswerFileAsync(long assignmentId, long? fileId) =>
+        await _context.Assignments
+            .Where(x => x.Id == assignmentId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.AiAnswerFileId, fileId)) > 0;
+
+    public async Task<bool> AssignAiGradeAsync(
+        long submissionId, 
+        long assignmentId, 
+        Guid requestId, 
+        decimal grade, 
+        string? feedback, 
+        long doctorId, 
+        DateTime gradedAtUtc) =>
+        await _context.AssignmentSubmissions
+            .Where(x => x.Id == submissionId && x.AssignmentId == assignmentId && x.Grade == null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.Grade, grade)
+                .SetProperty(x => x.Feedback, feedback)
+                .SetProperty(x => x.DoctorId, doctorId)
+                .SetProperty(x => x.AiGradingRequestId, requestId)
+                .SetProperty(x => x.AiGradedAtUtc, gradedAtUtc)) > 0;
+
+    public async Task<bool> DeleteAiAnswerFileAsync(long assignmentId)
+    {
+        var assignment = await _context.Assignments
+            .Where(x => x.Id == assignmentId && !x.IsDeleted)
+            .Select(x => x.AiAnswerFileId)
+            .FirstOrDefaultAsync();
+
+        if (!assignment.HasValue)
+        {
+            return true;
+        }
+
+        var fileRecord = await _context.FileRecords
+            .Where(f => f.Id == assignment.Value)
+            .FirstOrDefaultAsync();
+
+        if (fileRecord == null)
+        {
+            await _context.Assignments
+                .Where(x => x.Id == assignmentId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.AiAnswerFileId, (long?)null));
+            return true;
+        }
+
+        // Note: We don't delete from Drive here - that's handled by the FileService
+        // The FileService will call this after successful Drive deletion
+
+        await _context.Assignments
+            .Where(x => x.Id == assignmentId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.AiAnswerFileId, (long?)null));
+
+        _context.FileRecords.Remove(fileRecord);
+        await _context.SaveChangesAsync();
+
+        return true;
+    }
 }

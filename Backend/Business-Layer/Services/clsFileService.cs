@@ -811,6 +811,222 @@ public class clsFileService : IFileService
     private int GetMaxFilesPerFolder() =>
         _settings.MaxFilesPerFolder > 0 ? _settings.MaxFilesPerFolder : 10;
 
+    public async Task<(OperationResult Result, AssignmentFileResponseDTO? File)> SaveAiAnswerFileAsync(
+        long assignmentId,
+        long actorProfileId,
+        DriveUploadFile file,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || actorProfileId <= 0)
+        {
+            return (OperationResult.Failed("InvalidRequest", "A valid assignment and user profile are required."), null);
+        }
+
+        if (file is null || string.IsNullOrWhiteSpace(file.FileName) ||
+            file.Content is null || !file.Content.CanRead)
+        {
+            return (OperationResult.Failed("InvalidRequest", "A valid file is required."), null);
+        }
+
+        if (!file.Content.CanSeek)
+        {
+            return (OperationResult.Failed("InvalidRequest", "The file size could not be determined."), null);
+        }
+
+        if (file.Content.Length > clsFileLimits.MaxFileSizeBytes)
+        {
+            return (OperationResult.Failed("FileTooLarge", "The file exceeds the 25 MB limit."), null);
+        }
+
+        if (!AllowedExtensions.Contains(Path.GetExtension(file.FileName)))
+        {
+            return (OperationResult.Failed("UnsupportedFileType", "This file type is not allowed."), null);
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(assignmentId);
+        if (assignment is null)
+        {
+            return (OperationResult.Failed("AssignmentNotFound", "The assignment could not be found."), null);
+        }
+
+        if (!await _assignmentRepository.CanDoctorCreateAsync(assignment.SubjectOwnerId, actorProfileId))
+        {
+            return (OperationResult.Failed("NotAllowed", "You are not allowed to edit this assignment."), null);
+        }
+
+        if (!await _assignmentRepository.IsEnrolledSubjectActiveAsync(assignment.SubjectOwnerId))
+        {
+            return (OperationResult.Failed("SubjectNotFound", "The subject could not be found."), null);
+        }
+
+        DriveFolder? folder;
+        var createdFolder = false;
+
+        if (assignment.DriveFolderId is null)
+        {
+            var subjectName = await _assignmentRepository.GetSubjectNameAsync(assignment.SubjectOwnerId);
+            if (subjectName is null)
+            {
+                return (OperationResult.Failed("SubjectNotFound", "The subject could not be found."), null);
+            }
+
+            try
+            {
+                var driveFolderId = await _driveService.EnsureFolderPathAsync(
+                    new[] { subjectName, "Assignments", assignment.Name },
+                    cancellationToken);
+
+                folder = await _driveFolderRepository.CreateAsync(new DriveFolder
+                {
+                    UploadId = Guid.NewGuid().ToString(),
+                    DriveFolderId = driveFolderId,
+                    EnrolledSubjectId = assignment.SubjectOwnerId,
+                    Purpose = FolderPurpose.AssignmentAttachment,
+                    Name = assignment.Name,
+                    IsUsed = true,
+                    CreatedAtUtc = DateTime.UtcNow
+                });
+            }
+            catch (Exception)
+            {
+                return (OperationResult.Failed("UploadFailed", "The file could not be uploaded."), null);
+            }
+
+            try
+            {
+                await _assignmentRepository.SetDriveFolderAsync(assignment.Id, folder.Id);
+            }
+            catch (Exception)
+            {
+                await CleanupCreatedFolderAsync(folder);
+                return (OperationResult.Failed("UploadFailed", "The file could not be uploaded."), null);
+            }
+
+            createdFolder = true;
+        }
+        else
+        {
+            folder = await _driveFolderRepository.GetByIdAsync(assignment.DriveFolderId.Value);
+            if (folder is null || folder.Purpose != FolderPurpose.AssignmentAttachment)
+            {
+                return (OperationResult.Failed("AssignmentNotFound", "The assignment could not be found."), null);
+            }
+        }
+
+        // Ensure stream is at position 0 before upload
+        file.Content.Position = 0;
+
+        DriveUploadResult upload;
+        try
+        {
+            upload = await _driveService.UploadToFolderAsync(
+                new[] { file },
+                folder.DriveFolderId,
+                cancellationToken);
+        }
+        catch (Exception)
+        {
+            await CleanupCreatedFolderForAssignmentAsync(assignment.Id, folder, createdFolder);
+            return (OperationResult.Failed("UploadFailed", "The file could not be uploaded."), null);
+        }
+
+        var metadata = upload.Files.FirstOrDefault();
+        if (metadata is null)
+        {
+            await CleanupCreatedFolderForAssignmentAsync(assignment.Id, folder, createdFolder);
+            return (OperationResult.Failed("UploadFailed", "The file could not be uploaded."), null);
+        }
+
+        FileRecord fileRecord;
+        try
+        {
+            fileRecord = await _fileRecordRepository.AddAsync(new FileRecord
+            {
+                DriveFileId = metadata.DriveFileId,
+                FileName = metadata.FileName,
+                MimeType = metadata.MimeType,
+                SizeInBytes = metadata.SizeInBytes,
+                WebViewLink = metadata.WebViewLink,
+                UploadedAtUtc = metadata.UploadedAtUtc,
+                Used = true,
+                DriveFolderId = folder.Id
+            });
+        }
+        catch (Exception)
+        {
+            try
+            {
+                await _driveService.DeleteAsync(metadata.DriveFileId, cancellationToken);
+            }
+            catch (Exception)
+            {
+            }
+
+            await CleanupCreatedFolderForAssignmentAsync(assignment.Id, folder, createdFolder);
+            return (OperationResult.Failed("UploadFailed", "The file could not be uploaded."), null);
+        }
+
+        await _assignmentRepository.SetAiAnswerFileAsync(assignmentId, fileRecord.Id);
+
+        return (OperationResult.Success(), new AssignmentFileResponseDTO
+        {
+            FileId = fileRecord.Id,
+            FileName = fileRecord.FileName,
+            SizeInBytes = fileRecord.SizeInBytes,
+            WebViewLink = fileRecord.WebViewLink
+        });
+    }
+
+    public async Task<OperationResult> DeleteAiAnswerFileAsync(
+        long assignmentId,
+        long actorProfileId,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || actorProfileId <= 0)
+        {
+            return OperationResult.Failed("InvalidRequest", "A valid assignment and user profile are required.");
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(assignmentId);
+        if (assignment is null)
+        {
+            return OperationResult.Failed("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (!await _assignmentRepository.CanDoctorCreateAsync(assignment.SubjectOwnerId, actorProfileId))
+        {
+            return OperationResult.Failed("NotAllowed", "You are not allowed to edit this assignment.");
+        }
+
+        if (!await _assignmentRepository.IsEnrolledSubjectActiveAsync(assignment.SubjectOwnerId))
+        {
+            return OperationResult.Failed("SubjectNotFound", "The subject could not be found.");
+        }
+
+        var fileRecord = await _assignmentRepository.GetAiAnswerFileAsync(assignmentId);
+        if (fileRecord is null)
+        {
+            return OperationResult.Success();
+        }
+
+        try
+        {
+            await _driveService.DeleteAsync(fileRecord.DriveFileId, cancellationToken);
+        }
+        catch (Exception)
+        {
+            return OperationResult.Failed("UploadFailed", "The file could not be removed.");
+        }
+
+        var deleted = await _assignmentRepository.DeleteAiAnswerFileAsync(assignmentId);
+        if (!deleted)
+        {
+            return OperationResult.Failed("UploadFailed", "The file could not be removed.");
+        }
+
+        return OperationResult.Success();
+    }
+
     private static (OperationResult Result, FileUploadResponseDTO? File) Failure(
         string errorCode,
         string description) =>

@@ -11,6 +11,9 @@ public class AssignmentSubmission
     public string? Feedback { get; set; }
     public long? DoctorId { get; set; }
 
+    public Guid? AiGradingRequestId { get; set; }
+    public DateTime? AiGradedAtUtc { get; set; }
+
     public Assignment? Assignment { get; set; }
     public Student? Student { get; set; }
     public Doctor? Doctor { get; set; }

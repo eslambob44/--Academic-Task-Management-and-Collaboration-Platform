@@ -73,6 +73,31 @@ public class clsMailKitEmailSender : IEmailSender
         await client.DisconnectAsync(true, cancellationToken);
     }
 
+    public async Task SendWithAttachmentAsync(
+        string toAddress,
+        string subject,
+        string body,
+        string attachmentFileName,
+        byte[] attachmentContent,
+        CancellationToken cancellationToken = default)
+    {
+        var message = new MimeMessage();
+        message.From.Add(new MailboxAddress(_settings.FromName, _settings.FromAddress));
+        message.To.Add(MailboxAddress.Parse(toAddress));
+        message.Subject = subject;
+
+        var builder = new BodyBuilder { HtmlBody = body };
+        builder.Attachments.Add(attachmentFileName, attachmentContent, ContentType.Parse("application/pdf"));
+        message.Body = builder.ToMessageBody();
+
+        using var client = new SmtpClient();
+
+        await client.ConnectAsync(_settings.Host, _settings.Port, ResolveSecurity(), cancellationToken);
+        await client.AuthenticateAsync(_settings.UserName, _settings.Password, cancellationToken);
+        await client.SendAsync(new SendRequest(message), cancellationToken);
+        await client.DisconnectAsync(true, cancellationToken);
+    }
+
     private SecureSocketOptions ResolveSecurity() =>
         _settings.Security switch
         {

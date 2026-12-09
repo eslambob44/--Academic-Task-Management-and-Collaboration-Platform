@@ -126,6 +126,63 @@ public class clsPdfGenerationService : IPdfGenerationService
             });
         }).GeneratePdf();
 
+    public byte[] GenerateAiGradingPdf(AiGradingPdfDataDTO data) =>
+        Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4);
+                page.Margin(30);
+                page.DefaultTextStyle(style => style.FontSize(11));
+
+                page.Header().Column(column =>
+                {
+                    column.Item().Text("AI grading report").FontSize(18).Bold();
+                    column.Item().PaddingTop(8).Text("Subject: " + data.SubjectName);
+                    column.Item().Text("Assignment: " + data.AssignmentName);
+                    column.Item().Text("Max grade: " + FormatNumber(data.MaxGrade));
+                    column.Item().PaddingBottom(4).Text("Generated: " + GeneratedAt());
+                });
+
+                page.Content().PaddingTop(16).Table(table =>
+                {
+                    table.ColumnsDefinition(columns =>
+                    {
+                        columns.ConstantColumn(40);
+                        columns.RelativeColumn();
+                        columns.ConstantColumn(100);
+                    });
+
+                    table.Header(header =>
+                    {
+                        header.Cell().Element(HeaderCell).Text("#").SemiBold();
+                        header.Cell().Element(HeaderCell).Text("Student name").SemiBold();
+                        header.Cell().Element(HeaderCell).AlignRight().Text("AI grade").SemiBold();
+                    });
+
+                    var index = 0;
+                    foreach (var row in data.Rows)
+                    {
+                        index += 1;
+                        table.Cell().Element(BodyCell).Text(Index(index));
+                        table.Cell().Element(BodyCell).Text(row.StudentName);
+                        table.Cell().Element(BodyCell).AlignRight()
+                            .Text(row.IsGraded && row.Grade.HasValue
+                                ? FormatNumber(row.Grade.Value) + " / " + FormatNumber(data.MaxGrade)
+                                : "-");
+                    }
+                });
+
+                page.Footer().AlignCenter().Text(text =>
+                {
+                    text.DefaultTextStyle(style => style.FontSize(9).FontColor(Colors.Grey.Darken1));
+                    text.CurrentPageNumber();
+                    text.Span(" / ");
+                    text.TotalPages();
+                });
+            });
+        }).GeneratePdf();
+
     private static IContainer HeaderCell(IContainer container) =>
         container
             .Background(Colors.Grey.Lighten3)

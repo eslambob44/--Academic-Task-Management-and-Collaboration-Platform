@@ -9,4 +9,12 @@ public interface IEmailSender
         string subject,
         string body,
         CancellationToken cancellationToken = default);
+
+    Task SendWithAttachmentAsync(
+        string toAddress,
+        string subject,
+        string body,
+        string attachmentFileName,
+        byte[] attachmentContent,
+        CancellationToken cancellationToken = default);
 }

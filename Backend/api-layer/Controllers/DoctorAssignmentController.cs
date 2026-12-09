@@ -17,15 +17,81 @@ public class DoctorAssignmentController : ControllerBase
     private readonly IFileService _fileService;
     private readonly IAssignmentService _assignmentService;
     private readonly IPdfGenerationService _pdfGenerationService;
+    private readonly IAiGradingService _aiGradingService;
 
     public DoctorAssignmentController(
         IFileService fileService,
         IAssignmentService assignmentService,
-        IPdfGenerationService pdfGenerationService)
+        IPdfGenerationService pdfGenerationService,
+        IAiGradingService aiGradingService)
     {
         _fileService = fileService;
         _assignmentService = assignmentService;
         _pdfGenerationService = pdfGenerationService;
+        _aiGradingService = aiGradingService;
+    }
+
+    [HttpGet("assignments/{assignmentId:long}/ai-grade")]
+    [ProducesResponseType(typeof(AiGradingDraftDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAiGradingDraft(long assignmentId)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, draft) = await _aiGradingService.GetDraftAsync(assignmentId, profileId);
+
+        return result.Succeeded ? Ok(draft) : Failure(result);
+    }
+
+    [HttpPost("assignments/{assignmentId:long}/ai-grade")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RequestAiGrading(
+        long assignmentId,
+        [FromForm] string? instructions,
+        IFormFile? answerFile)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        DriveUploadFile? driveFile = null;
+        if (answerFile is not null)
+        {
+            if (answerFile.Length <= 0)
+            {
+                return BadRequest(new { ErrorCode = "InvalidRequest", Description = "The file is empty." });
+            }
+
+            if (answerFile.Length > clsFileLimits.MaxFileSizeBytes)
+            {
+                return BadRequest(new { ErrorCode = "FileTooLarge", Description = "The file exceeds the 25 MB limit." });
+            }
+
+            using var stream = answerFile.OpenReadStream();
+            driveFile = new DriveUploadFile
+            {
+                FileName = answerFile.FileName,
+                MimeType = answerFile.ContentType,
+                Content = stream
+            };
+        }
+
+        var (result, message) = await _aiGradingService.RequestGradingAsync(
+            assignmentId, profileId, instructions, driveFile);
+
+        return result.Succeeded ? Ok(new { message }) : Failure(result);
     }
 
     [HttpPost("files")]
@@ -497,6 +563,12 @@ public class DoctorAssignmentController : ControllerBase
         "SubjectNotFound" or "UploadNotFound" or "AssignmentNotFound" or "FileNotFound" or
             "SubmissionNotFound" or "StudentNotFound" =>
             NotFound(new { result.ErrorCode, result.Description }),
+        "AiGradingInProgress" =>
+            StatusCode(StatusCodes.Status409Conflict, new { result.ErrorCode, result.Description }),
+        "GradingStartFailed" =>
+            StatusCode(StatusCodes.Status500InternalServerError, new { result.ErrorCode, result.Description }),
+        "NothingToGrade" or "DownloadFailed" or "UploadFailed" or "InvalidGrade" or "InvalidRequest" =>
+            BadRequest(new { result.ErrorCode, result.Description }),
         _ => BadRequest(new { result.ErrorCode, result.Description })
     };
 }

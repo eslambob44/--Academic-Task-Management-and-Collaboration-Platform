@@ -29,6 +29,7 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser<long>, Identi
     public DbSet<DriveFolder> DriveFolders => Set<DriveFolder>();
     public DbSet<Assignment> Assignments => Set<Assignment>();
     public DbSet<AssignmentSubmission> AssignmentSubmissions => Set<AssignmentSubmission>();
+    public DbSet<AiGradingSession> AiGradingSessions => Set<AiGradingSession>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -49,5 +50,6 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser<long>, Identi
         builder.ApplyConfiguration(new clsDriveFolderConfiguration());
         builder.ApplyConfiguration(new clsAssignmentConfiguration());
         builder.ApplyConfiguration(new clsAssignmentSubmissionConfiguration());
+        builder.ApplyConfiguration(new clsAiGradingSessionConfiguration());
     }
 }

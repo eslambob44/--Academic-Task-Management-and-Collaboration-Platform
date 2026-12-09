@@ -7,4 +7,5 @@ public interface IPdfGenerationService
     byte[] GenerateAssignmentPdf(AssignmentPdfDataDTO data);
 
     byte[] GenerateSubjectPdf(SubjectPdfDataDTO data);
+    byte[] GenerateAiGradingPdf(AiGradingPdfDataDTO data);
 }
