@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Add Subject | UniTask Admin</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/admin.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/admin-api.js"></script>
+    <script src="./js/departments-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="admin">
+    <div id="sidebar" data-active="subjects"></div>
+
+    <main class="admin-content">
+      <header class="admin-page-header admin-page-header--subjects">
+        <div>
+          <p class="admin-breadcrumb">UniTask Admin / Subjects / Add Subject</p>
+          <h1 class="admin-title">Add Subject</h1>
+          <p class="admin-subtitle">
+            Create a new subject and assign it to one or more departments
+          </p>
+        </div>
+      </header>
+
+      <p class="admin-notice" id="formNotice" role="status" hidden></p>
+
+      <div class="admin-form-layout admin-form-layout--subject">
+        <form class="admin-form-card" id="addSubjectForm" novalidate>
+          <h2 class="admin-form-title">Subject details</h2>
+
+          <div class="admin-field">
+            <label for="subjectName">Subject name</label>
+            <div class="admin-input-wrap">
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/form-username-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/form-username-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <input
+                class="admin-input"
+                id="subjectName"
+                name="subjectName"
+                type="text"
+                placeholder="e.g. Embedded Systems"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label id="departmentIdsLabel">Departments</label>
+            <div class="admin-multiselect" id="departmentMultiSelect">
+              <div
+                class="admin-multiselect-control"
+                id="departmentSelectBtn"
+                role="button"
+                tabindex="0"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-labelledby="departmentIdsLabel"
+              >
+                <span
+                  class="admin-multiselect-values"
+                  id="departmentChips"
+                ></span>
+                <span
+                  class="admin-multiselect-placeholder"
+                  id="departmentPlaceholder"
+                  >Select departments</span
+                >
+                <span class="admin-multiselect-chevron">
+                  <img
+                    class="theme-icon theme-icon--light"
+                    src="./Images/admin/form-chevron-light.svg"
+                    alt=""
+                    width="20"
+                    height="20"
+                  />
+                  <img
+                    class="theme-icon theme-icon--dark"
+                    src="./Images/admin/form-chevron-dark.svg"
+                    alt=""
+                    width="20"
+                    height="20"
+                  />
+                </span>
+              </div>
+
+              <div
+                class="admin-multiselect-menu"
+                id="departmentMenu"
+                hidden
+              >
+                <div
+                  class="admin-multiselect-options"
+                  id="departmentCheckboxes"
+                  role="group"
+                  aria-labelledby="departmentIdsLabel"
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label for="subjectStatus">Status</label>
+            <div class="admin-input-wrap">
+              <select class="admin-input" id="subjectStatus" name="status">
+                <option value="open" selected>Open</option>
+                <option value="closed">Closed</option>
+              </select>
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/form-chevron-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/form-chevron-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+            </div>
+          </div>
+
+          <div class="admin-form-actions">
+            <a class="admin-btn admin-btn--outline" href="admin-subjects.html">
+              Cancel
+            </a>
+            <button
+              type="submit"
+              class="admin-btn admin-btn--primary"
+              id="saveSubjectBtn"
+            >
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/form-save-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/form-save-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <span class="admin-action-label">Save</span>
+            </button>
+          </div>
+        </form>
+
+        <aside
+          class="admin-preview-card admin-preview-card--subject"
+          aria-labelledby="previewTitle"
+        >
+          <p class="admin-preview-title" id="previewTitle">Preview</p>
+
+          <div class="subject-preview">
+            <span class="subject-preview-tile" id="previewInitials">SM</span>
+
+            <div class="subject-preview-heading">
+              <p class="subject-preview-name" id="previewName">
+                Soil Mechanics
+              </p>
+              <div class="subject-preview-department">
+                <img
+                  class="theme-icon theme-icon--light"
+                  src="./Images/admin/subject-department-light.svg"
+                  alt=""
+                  width="14"
+                  height="14"
+                />
+                <img
+                  class="theme-icon theme-icon--dark"
+                  src="./Images/admin/subject-department-dark.svg"
+                  alt=""
+                  width="14"
+                  height="14"
+                />
+                <p id="previewDepartments">Civil</p>
+              </div>
+            </div>
+
+            <span class="subject-preview-divider"></span>
+
+            <span
+              class="subject-preview-status subject-preview-status--open"
+              id="previewStatus"
+            >
+              <span class="subject-preview-status-dot"></span>
+              <span id="previewStatusText">Open</span>
+            </span>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <script src="./js/admin-add-subject.js" defer></script>
+  </body>
+</html>

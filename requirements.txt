@@ -1,4 +1,5 @@
-1-Studends , Doctor ,leader
+1-Studends , Doctor ,leader,Admin
+2- Admins can add doctors,change there passwords
 2- leader and doctors can add assignments , projects 
 3- read tasks and get notification when new task added and when the deadline is near
 4-when doctors or team leaders post new project , students can create project team and invite other students to join

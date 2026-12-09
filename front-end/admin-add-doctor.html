@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Add Doctor | UniTask Admin</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/admin.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/admin-api.js"></script>
+    <script src="./js/departments-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="admin">
+    <div id="sidebar" data-active="doctors"></div>
+
+    <main class="admin-content">
+      <header class="admin-page-header admin-page-header--doctors">
+        <div>
+          <p class="admin-breadcrumb">UniTask Admin / Doctors / Add Doctor</p>
+          <h1 class="admin-title">Add Doctor</h1>
+          <p class="admin-subtitle">
+            Create a doctor account and send an activation link
+          </p>
+        </div>
+      </header>
+
+      <p class="admin-notice" id="formNotice" role="status" hidden></p>
+
+      <div class="admin-form-layout">
+        <form class="admin-form-card" id="doctorForm" novalidate>
+          <h2 class="admin-form-title">Doctor details</h2>
+
+          <div class="admin-field">
+            <label for="doctorUsername">Username</label>
+            <div class="admin-input-wrap">
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/form-username-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/form-username-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <input
+                class="admin-input"
+                type="text"
+                id="doctorUsername"
+                name="userName"
+                placeholder="mostafa.adel"
+                autocomplete="username"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label for="doctorEmail">Email</label>
+            <div class="admin-input-wrap">
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/form-email-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/form-email-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <input
+                class="admin-input"
+                type="email"
+                id="doctorEmail"
+                name="email"
+                placeholder="mostafa.adel@eng.suez.edu.eg"
+                autocomplete="email"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label for="doctorDepartment">Department</label>
+            <div class="admin-input-wrap">
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/form-department-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/form-department-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <select class="admin-input" id="doctorDepartment" name="departmentId" required>
+                <option value="" selected disabled>Select your department</option>
+              </select>
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/form-chevron-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/form-chevron-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label for="doctorPassword">Password</label>
+            <div class="admin-input-wrap">
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/form-password-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/form-password-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <input
+                class="admin-input"
+                type="password"
+                id="doctorPassword"
+                name="password"
+                placeholder="••••••••••••"
+                autocomplete="new-password"
+                required
+              />
+              <button
+                class="admin-password-toggle"
+                type="button"
+                data-password-toggle="doctorPassword"
+                aria-label="Show password"
+              >
+                <img
+                  class="theme-icon theme-icon--light"
+                  src="./Images/admin/form-eye-light.svg"
+                  alt=""
+                  width="20"
+                  height="20"
+                />
+                <img
+                  class="theme-icon theme-icon--dark"
+                  src="./Images/admin/form-eye-dark.svg"
+                  alt=""
+                  width="20"
+                  height="20"
+                />
+              </button>
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label for="doctorConfirmPassword">Confirm password</label>
+            <div class="admin-input-wrap">
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/form-password-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/form-password-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <input
+                class="admin-input"
+                type="password"
+                id="doctorConfirmPassword"
+                name="confirmPassword"
+                placeholder="••••••••••••"
+                autocomplete="new-password"
+                required
+              />
+              <button
+                class="admin-password-toggle"
+                type="button"
+                data-password-toggle="doctorConfirmPassword"
+                aria-label="Show password"
+              >
+                <img
+                  class="theme-icon theme-icon--light"
+                  src="./Images/admin/form-eye-light.svg"
+                  alt=""
+                  width="20"
+                  height="20"
+                />
+                <img
+                  class="theme-icon theme-icon--dark"
+                  src="./Images/admin/form-eye-dark.svg"
+                  alt=""
+                  width="20"
+                  height="20"
+                />
+              </button>
+            </div>
+          </div>
+
+          <div class="admin-form-actions">
+            <a class="admin-btn admin-btn--outline" href="admin-doctors.html">Cancel</a>
+            <button class="admin-btn admin-btn--primary" type="submit" id="saveDoctorBtn">
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/form-save-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/form-save-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <span>Save</span>
+            </button>
+          </div>
+        </form>
+
+        <aside class="admin-preview-card" aria-labelledby="previewTitle">
+          <p class="admin-preview-title" id="previewTitle">Preview</p>
+
+          <div class="admin-preview-person">
+            <span class="admin-avatar admin-avatar--teal" id="previewInitials">MA</span>
+            <span class="admin-preview-text">
+              <span class="admin-preview-name" id="previewName">Dr. Mostafa Adel</span>
+              <span class="admin-preview-email" id="previewEmail"
+                >mostafa.adel@eng.suez.edu.eg</span
+              >
+            </span>
+          </div>
+
+          <p class="admin-preview-department" id="previewDepartment">
+            Computer &amp; Control
+          </p>
+
+          <span class="admin-preview-status admin-preview-status--pending">Pending</span>
+        </aside>
+      </div>
+    </main>
+
+    <script src="./js/admin-add-doctor.js" defer></script>
+  </body>
+</html>

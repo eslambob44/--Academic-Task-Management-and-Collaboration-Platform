@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Frame">
+<path id="Board" d="M5.8 4.5H14.2C15.1941 4.5 16 5.30586 16 6.3V15.7C16 16.6941 15.1941 17.5 14.2 17.5H5.8C4.80586 17.5 4 16.6941 4 15.7V6.3C4 5.30586 4.80586 4.5 5.8 4.5Z" stroke-width="1.8" stroke-linecap="round" stroke="#CBD5E1"/>
+<path id="Clip" d="M8.5 2.5H11.5C12.0523 2.5 12.5 2.9477 12.5 3.5V4.5C12.5 5.0523 12.0523 5.5 11.5 5.5H8.5C7.9477 5.5 7.5 5.0523 7.5 4.5V3.5C7.5 2.9477 7.9477 2.5 8.5 2.5Z" stroke-width="1.8" stroke-linecap="round" stroke="#CBD5E1"/>
+<path id="Check" d="M7.5 11.2L9.4 13.1L12.7 9.4" stroke-width="1.8" stroke="#CBD5E1"/>
+</g>
+</svg>

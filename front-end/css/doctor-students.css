@@ -1,0 +1,685 @@
+.doctor-students-page [hidden] {
+  display: none !important;
+}
+
+.doctor-students-page {
+  min-height: 100vh;
+  margin-left: 248px;
+  padding: 0;
+  background-color: var(--admin-content);
+}
+
+.dark .doctor-students-page {
+  background-color: var(--admin-content);
+}
+
+.doctor-students-breadcrumb {
+  box-sizing: border-box;
+  height: 64px;
+  margin: 0;
+  padding: 22px var(--space-32) 0;
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.doctor-students-inner {
+  padding: 0 var(--space-32) var(--space-32);
+}
+
+.doctor-students-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-24);
+  height: 56px;
+  margin-top: var(--space-32);
+}
+
+.doctor-students-heading-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.doctor-students-heading h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.doctor-students-heading p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.doctor-students-accept-all {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--status-success);
+  border-radius: var(--radius-8);
+  background-color: var(--status-success);
+  color: var(--interactive-on-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.doctor-students-accept-all:hover {
+  border-color: var(--status-success);
+  background-color: var(--status-success);
+  opacity: 0.88;
+}
+
+.doctor-students-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-24);
+  min-height: 48px;
+  margin-top: var(--space-24);
+}
+
+.doctor-students-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding-top: 6px;
+}
+
+.doctor-students-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-20);
+  background-color: var(--admin-control-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.doctor-students-tab.is-selected {
+  border-color: var(--text-primary);
+  background-color: var(--text-primary);
+  color: var(--interactive-on-primary);
+}
+
+.doctor-students-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.doctor-students-subject-filter {
+  position: relative;
+  flex: 0 0 220px;
+  width: 220px;
+}
+
+.doctor-students-subject-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  box-sizing: border-box;
+  width: 220px;
+  height: 48px;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-8);
+  background-color: var(--admin-control-surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.doctor-students-subject-button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doctor-students-subject-menu {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  left: 0;
+  box-sizing: border-box;
+  width: 220px;
+  max-height: 198px;
+  padding: var(--space-4) 0 var(--space-8);
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-8);
+  background-color: var(--admin-control-surface);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+}
+
+.doctor-students-subject-option {
+  display: block;
+  width: 100%;
+  padding: var(--space-12) var(--space-16);
+  border: 0;
+  background-color: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.doctor-students-search {
+  display: flex;
+  flex: 0 0 320px;
+  align-items: center;
+  gap: var(--space-12);
+  box-sizing: border-box;
+  width: 320px;
+  height: 48px;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-8);
+  background-color: var(--admin-control-surface);
+}
+
+.doctor-students-search input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.doctor-students-search input::placeholder {
+  color: var(--text-secondary);
+}
+
+.doctor-students-search input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.doctor-students-icon {
+  display: block;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.doctor-students-accepted-dot {
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+}
+
+.doctor-students-icon--dark {
+  display: none;
+}
+
+.dark .doctor-students-icon--light {
+  display: none;
+}
+
+.dark .doctor-students-icon--dark {
+  display: block;
+}
+
+.doctor-students-tab:focus-visible,
+.doctor-students-accept-all:focus-visible,
+.doctor-students-subject-button:focus-visible,
+.doctor-students-subject-option:focus-visible,
+.doctor-students-search:focus-within,
+.doctor-students-action:focus-visible,
+.doctor-students-page-button:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+}
+
+.doctor-students-notice {
+  margin: 0 0 var(--space-16);
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--status-error-surface);
+  border-radius: var(--radius-8);
+  background-color: var(--status-error-surface);
+  color: var(--status-error);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.doctor-students-notice--info {
+  border-color: var(--brand-accent-surface);
+  background-color: var(--brand-accent-surface);
+  color: var(--text-primary);
+}
+
+.doctor-students-viewport {
+  width: 100%;
+  height: 620px;
+  margin-top: var(--space-24);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.doctor-students-results {
+  width: 100%;
+  margin-top: 0;
+}
+
+.doctor-students-loading {
+  margin: 0;
+  padding: var(--space-24);
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.doctor-students-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-12);
+  background-color: var(--admin-raised);
+}
+
+.doctor-students-table {
+  width: 100%;
+  min-width: 1128px;
+}
+
+.doctor-students-table-head,
+.doctor-students-row {
+  display: grid;
+  grid-template-columns: 330px 160px 220px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+}
+
+.doctor-students-table-head {
+  box-sizing: border-box;
+  height: 41px;
+  padding: 0 var(--space-16);
+  background-color: var(--surface-inset);
+}
+
+.doctor-students-table-heading {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  text-transform: uppercase;
+}
+
+.doctor-students-row {
+  box-sizing: border-box;
+  height: 64px;
+  padding: var(--space-12) var(--space-16);
+  border-top: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.doctor-students-student-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+  padding-right: var(--space-12);
+}
+
+.doctor-students-avatar {
+  display: flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-24);
+  color: var(--avatar-initials);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.doctor-students-avatar--blue {
+  background-color: var(--avatar-blue);
+}
+
+.doctor-students-avatar--teal {
+  background-color: var(--avatar-teal);
+}
+
+.doctor-students-avatar--purple {
+  background-color: var(--avatar-purple);
+}
+
+.doctor-students-avatar--red {
+  background-color: var(--avatar-red);
+}
+
+.doctor-students-avatar--orange {
+  background-color: var(--avatar-orange);
+}
+
+.doctor-students-avatar--cyan {
+  background-color: var(--avatar-cyan);
+}
+
+.doctor-students-student-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doctor-students-id-cell {
+  min-width: 0;
+  padding-right: var(--space-12);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.doctor-students-subject-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 var(--space-8);
+}
+
+.doctor-students-subject-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: var(--space-4) var(--space-12);
+  overflow: hidden;
+  border-radius: var(--radius-12);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doctor-students-actions-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.doctor-students-actions-cell--accepted {
+  gap: var(--space-16);
+}
+
+.doctor-students-accepted-date {
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 22px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.doctor-students-action {
+  display: inline-flex;
+  flex: 0 0 120px;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 36px;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-8);
+  background-color: var(--admin-control-surface);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.doctor-students-action--reject {
+  border-color: var(--status-error);
+  color: var(--status-error);
+}
+
+.doctor-students-action--accept {
+  border-color: var(--status-success);
+  color: var(--status-success);
+}
+
+.doctor-students-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.doctor-students-accepted-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-12);
+  background-color: var(--status-success-surface);
+  color: var(--status-success);
+}
+
+.doctor-students-accepted-label {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.doctor-students-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+  box-sizing: border-box;
+  min-height: 254px;
+  padding: 64px var(--space-24);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-12);
+  background-color: var(--admin-raised);
+  text-align: center;
+}
+
+.doctor-students-empty-icon-tile {
+  display: flex;
+  flex: 0 0 56px;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-14);
+  background-color: var(--surface-inset);
+}
+
+.doctor-students-empty-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.doctor-students-empty-description {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.doctor-students-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  margin-top: var(--space-24);
+  padding-bottom: 0;
+}
+
+.doctor-students-range {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.doctor-students-pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.doctor-students-page-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-8);
+  background-color: var(--admin-control-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.doctor-students-page-button.is-current {
+  border-color: var(--interactive-primary);
+  background-color: var(--interactive-primary);
+  color: var(--interactive-on-primary);
+}
+
+.doctor-students-page-button:disabled {
+  background-color: transparent;
+  cursor: not-allowed;
+}
+
+.doctor-students-page-button--previous .doctor-students-icon {
+  transform: rotate(90deg);
+}
+
+.doctor-students-page-button--next .doctor-students-icon {
+  transform: rotate(-90deg);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.doctor-students-accepted-dot--dark {
+  display: none;
+}
+
+.dark .doctor-students-accepted-dot--dark {
+  display: block;
+}
+.dark .doctor-students-accepted-dot--light {
+  display: none;
+}
+@media (max-width: 1200px) {
+  .doctor-students-breadcrumb {
+    padding-right: var(--space-24);
+    padding-left: var(--space-24);
+  }
+
+  .doctor-students-inner {
+    padding-right: var(--space-24);
+    padding-left: var(--space-24);
+  }
+}
+
+@media (max-width: 900px) {
+  .doctor-students-page {
+    margin-left: 0;
+  }
+
+  .doctor-students-viewport {
+    height: auto;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 760px) {
+  .doctor-students-breadcrumb {
+    padding-right: var(--space-16);
+    padding-left: var(--space-16);
+  }
+
+  .doctor-students-inner {
+    padding-right: var(--space-16);
+    padding-left: var(--space-16);
+  }
+
+  .doctor-students-heading {
+    height: auto;
+  }
+
+  .doctor-students-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .doctor-students-controls {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .doctor-students-search {
+    flex: 1 1 260px;
+    width: auto;
+  }
+}

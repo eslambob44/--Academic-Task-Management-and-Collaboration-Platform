@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UniTask - Student Registration</title>
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <style>
+      @media (max-width: 1450px) {
+        .auth-container {
+          grid-template-columns: 1fr;
+          width: 90%;
+          justify-content: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="auth-container">
+      <!-- Left Branding Panel -->
+      <div class="branding-panel">
+        <div class="logo">
+          <div class="logo-icon">🎓</div>
+          <h1>UniTask</h1>
+        </div>
+
+        <div class="brand-content">
+          <span class="tagline">YOUR ACADEMIC LIFE, ORGANIZED</span>
+          <h2>Learn. Organize. Achieve.</h2>
+          <p>
+            Manage your academic tasks, collaborate with your teams, and stay on
+            top of every deadline with UniTask.
+          </p>
+        </div>
+        <img src="./Images/Academic illustration.png" alt="" />
+        <p class="footer-note">Built for focus. Made for university life.</p>
+      </div>
+
+      <!-- Right Authentication Column -->
+      <div class="auth-column">
+        <!-- Theme Toolbar -->
+        <div class="theme-toolbar">
+          <button id="themeToggleBtn" class="theme-switch" type="button">
+            <span id="themeIcon">🌙</span>
+            <span id="themeLabel">Dark mode</span>
+          </button>
+        </div>
+
+        <!-- Form Alignment Container -->
+        <div class="form-alignment">
+          
+          <!-- Registration Form View -->
+          <div id="formContainer">
+            <div class="login-heading">
+              <h1>Create Student Account</h1>
+              <p>Join UniTask and manage your academic journey.</p>
+            </div>
+
+            <form id="registerForm" style="margin-top: 24px;">
+              <div class="form-group">
+                <label for="fullName">Full Name</label>
+                <div class="input-surface">
+                  <span>👤</span>
+                  <input
+                    type="text"
+                    id="fullName"
+                    placeholder="Enter your full name (e.g. John Doe)"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="email">University Email</label>
+                <div class="input-surface">
+                  <span>📧</span>
+                  <input
+                    type="email"
+                    id="email"
+                    placeholder="you@university.edu"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="password">Password</label>
+                <div class="input-surface">
+                  <span>🔒</span>
+                  <input
+                    type="password"
+                    id="password"
+                    placeholder="Create a password (10+ chars)"
+                    required
+                  />
+                  <button
+                    type="button"
+                    id="togglePassword"
+                    class="password-toggle"
+                  >
+                    👁️
+                  </button>
+                </div>
+                
+                <!-- Password Strength Meter Bar -->
+                <div class="password-strength-container" style="margin-top: 8px;">
+                  <div class="strength-bar-bg" style="background: var(--border-default); height: 4px; border-radius: 2px; overflow: hidden;">
+                    <div id="strengthBarFill" style="height: 100%; width: 0%; transition: width 0.3s ease, background-color 0.3s ease;"></div>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+                    <small id="strengthText" style="color: var(--text-secondary); font-size: 12px;">Password strength</small>
+                    <small style="color: var(--text-secondary); font-size: 11px;">10+ chars, upper, lower, digit, special</small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-top: 16px;">
+                <label for="confirmPassword">Confirm Password</label>
+                <div class="input-surface">
+                  <span>🔒</span>
+                  <input
+                    type="password"
+                    id="confirmPassword"
+                    placeholder="Re-enter your password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    id="toggleConfirmPassword"
+                    class="password-toggle"
+                  >
+                    👁️
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="studentCardId">Student Card ID</label>
+                <div class="input-surface">
+                  <span>🔢</span>
+                  <input
+                    type="text"
+                    id="studentCardId"
+                    placeholder="9-digit student card ID (e.g. 231600348)"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="departmentId">Department</label>
+                <div class="input-surface">
+                  <span>🏛️</span>
+                  <select id="departmentId" required style="width: 100%; border: none; background: transparent; color: inherit; font-family: inherit; font-size: inherit; outline: none; appearance: none; cursor: pointer;">
+                    <option value="" disabled selected>Select your department</option>
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                class="btn-primary"
+                style="width: 100%; margin-top: 24px;"
+              >
+                Create Account
+              </button>
+            </form>
+
+            <div
+              id="errorMessage"
+              class="error-message"
+              style="display: none; margin-top: 16px;"
+            ></div>
+
+            <div class="student-registration" style="margin-top: 24px;">
+              <p>Already have an account?</p>
+              <a href="index.html">Sign In</a>
+            </div>
+          </div>
+
+          <!-- Email Verification Sent View (Initially Hidden) -->
+          <div id="verificationContainer" style="display: none; text-align: center; padding: 40px 0;">
+            <div style="font-size: 48px; margin-bottom: 16px;">✉️</div>
+            <h1 style="font-size: 28px; font-weight: 700; margin-bottom: 12px; color: var(--text-primary);">
+              Check Your Email
+            </h1>
+            <p style="font-size: 14px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 24px;">
+              We have sent an activation link to <strong id="sentEmail" style="color: var(--text-primary);"></strong>.<br />
+              Please click the link within 20 minutes to activate your account.
+            </p>
+            
+            <button
+              type="button"
+              id="resendBtn"
+              class="btn-primary"
+              style="width: 100%; margin-bottom: 16px;"
+            >
+              Resend Confirmation Email
+            </button>
+
+            <div class="student-registration">
+              <p>Back to</p>
+              <a href="index.html">Sign In</a>
+            </div>
+          </div>
+
+          <div class="secure-note" style="margin-top: 32px;">
+            🔒 Your academic world, securely connected.
+          </div>
+        </div>
+
+        <div class="auth-footer">
+          <span>© UniTask 2026</span>
+          <span>Made for your next milestone.</span>
+        </div>
+      </div>
+    </div>
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/departments-api.js"></script>
+    <script src="./js/student-api.js"></script>
+    <script src="./js/register.js"></script>
+  </body>
+</html>

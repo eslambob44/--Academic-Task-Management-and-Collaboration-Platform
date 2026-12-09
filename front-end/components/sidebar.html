@@ -1,0 +1,96 @@
+<!--
+  Shared admin sidebar.
+  Injected by js/layout.js into a page placeholder:
+
+    <div id="sidebar" data-active="doctors"></div>
+
+  data-active is optional and takes a data-nav value: overview | doctors |
+  subjects | settings. Asset paths are relative to the page, so admin pages
+  must sit in front-end/ next to this folder.
+-->
+<aside class="app-sidebar" aria-label="Admin panel">
+  <button
+    class="sidebar-close"
+    type="button"
+    id="sidebarClose"
+    aria-label="Close menu"
+  >
+    <span aria-hidden="true">&times;</span>
+  </button>
+
+  <div class="sidebar-brand">
+    <div class="sidebar-brand-row">
+      <img
+        class="sidebar-mark"
+        src="./Images/admin/logo-mark.svg"
+        alt=""
+        width="44"
+        height="44"
+      />
+      <span class="sidebar-wordmark">UniTask</span>
+    </div>
+    <p class="sidebar-brand-note">Admin panel</p>
+  </div>
+
+  <div class="sidebar-divider" role="presentation"></div>
+
+  <nav class="sidebar-menu" aria-label="Main menu">
+    <p class="sidebar-menu-label">Menu</p>
+
+    <a class="sidebar-nav" href="admin-overview.html" data-nav="overview">
+      <img
+        class="sidebar-nav-icon"
+        src="./Images/admin/nav-overview.svg"
+        alt=""
+        width="20"
+        height="20"
+      />
+      <span>Overview</span>
+    </a>
+
+    <a class="sidebar-nav" href="admin-doctors.html" data-nav="doctors">
+      <img
+        class="sidebar-nav-icon"
+        src="./Images/admin/nav-doctors.svg"
+        alt=""
+        width="20"
+        height="20"
+      />
+      <span>Doctors</span>
+    </a>
+
+    <a class="sidebar-nav" href="admin-subjects.html" data-nav="subjects">
+      <img
+        class="sidebar-nav-icon"
+        src="./Images/admin/nav-subjects.svg"
+        alt=""
+        width="20"
+        height="20"
+      />
+      <span>Subjects</span>
+    </a>
+
+    <a class="sidebar-nav" href="admin-settings.html" data-nav="settings">
+      <img
+        class="sidebar-nav-icon"
+        src="./Images/admin/nav-settings.svg"
+        alt=""
+        width="20"
+        height="20"
+      />
+      <span>Settings</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-spacer"></div>
+
+  <div class="sidebar-profile">
+    <span class="sidebar-avatar" id="sidebarProfileInitials">A</span>
+    <span class="sidebar-profile-text">
+      <span class="sidebar-profile-name" id="sidebarProfileName">Admin</span>
+      <span class="sidebar-profile-email" id="sidebarProfileEmail"
+        >admin@unitask.example</span
+      >
+    </span>
+  </div>
+</aside>

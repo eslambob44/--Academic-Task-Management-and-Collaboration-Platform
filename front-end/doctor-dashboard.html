@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard | UniTask Doctor</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/doctor.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/doctor-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="doctor">
+    <div id="doctorSidebar" data-active="dashboard"></div>
+
+    <main class="dashboard-page">
+      <p class="dashboard-breadcrumb">Doctor / Dashboard</p>
+
+      <div class="dashboard-inner">
+        <header class="dashboard-header">
+          <h1 class="dashboard-title">Dashboard</h1>
+          <p class="dashboard-subtitle">Your subjects and requests, ready for your next step.</p>
+        </header>
+
+        <section class="dashboard-stat-grid" aria-label="Doctor statistics">
+          <article class="dashboard-stat-card">
+            <div class="dashboard-stat-head">
+              <p class="dashboard-stat-label">My subjects</p>
+              <div class="dashboard-stat-icon">
+                <img class="dashboard-stat-icon--light" src="./Images/doctor/stat-subjects-light.svg" alt="" width="20" height="20" />
+                <img class="dashboard-stat-icon--dark" src="./Images/doctor/stat-subjects-dark.svg" alt="" width="20" height="20" />
+              </div>
+            </div>
+            <p class="dashboard-stat-value" id="statMySubjects">—</p>
+            <p class="dashboard-stat-sub">Subjects you teach</p>
+          </article>
+
+          <article class="dashboard-stat-card">
+            <div class="dashboard-stat-head">
+              <p class="dashboard-stat-label">Pending requests</p>
+              <div class="dashboard-stat-icon dashboard-stat-icon--warning">
+                <img class="dashboard-stat-icon--light" src="./Images/doctor/stat-requests-light.svg" alt="" width="20" height="20" />
+                <img class="dashboard-stat-icon--dark" src="./Images/doctor/stat-requests-dark.svg" alt="" width="20" height="20" />
+              </div>
+            </div>
+            <p class="dashboard-stat-value" id="statPendingRequests">—</p>
+            <p class="dashboard-stat-sub">Student requests awaiting review</p>
+          </article>
+
+          <article class="dashboard-stat-card">
+            <div class="dashboard-stat-head">
+              <p class="dashboard-stat-label">Subjects with requests</p>
+              <div class="dashboard-stat-icon dashboard-stat-icon--success">
+                <img class="dashboard-stat-icon--light" src="./Images/doctor/stat-subjects-with-requests-light.svg" alt="" width="20" height="20" />
+                <img class="dashboard-stat-icon--dark" src="./Images/doctor/stat-subjects-with-requests-dark.svg" alt="" width="20" height="20" />
+              </div>
+            </div>
+            <p class="dashboard-stat-value" id="statSubjectsWithRequests">—</p>
+            <p class="dashboard-stat-sub">Review requests by subject</p>
+          </article>
+        </section>
+
+        <section class="dashboard-section">
+          <div class="dashboard-section-header">
+            <h2 class="dashboard-section-title">My subjects</h2>
+            <a class="dashboard-section-link" href="doctor-subjects.html">View all subjects →</a>
+          </div>
+          <div class="dashboard-subject-grid" id="subjectGrid">
+            <p class="dashboard-empty">Loading subjects…</p>
+          </div>
+        </section>
+
+        <section class="dashboard-section">
+          <div class="dashboard-requests">
+            <div class="dashboard-requests-header">
+              <h2 class="dashboard-requests-title">Needs your review</h2>
+              <p class="dashboard-requests-subtitle">Student join requests, grouped by subject.</p>
+            </div>
+            <div class="dashboard-requests-toolbar">
+              <button class="dashboard-review-all" type="button">Review all requests</button>
+            </div>
+            <div class="dashboard-request-list" id="requestList">
+              <p class="dashboard-empty">Loading requests…</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script src="./js/doctor-dashboard.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>

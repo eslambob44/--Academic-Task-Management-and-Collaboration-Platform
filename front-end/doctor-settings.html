@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings | UniTask Doctor</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/doctor.css" />
+    <link rel="stylesheet" href="./css/doctor-settings.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/doctor-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="doctor">
+    <div id="doctorSidebar" data-active="settings"></div>
+
+    <main class="doctor-settings-page">
+      <p class="doctor-settings-breadcrumb">Doctor / Settings</p>
+
+      <div class="doctor-settings-inner">
+        <header class="doctor-settings-heading">
+          <h1>Settings</h1>
+          <p>Update your name, password and appearance.</p>
+        </header>
+
+        <div class="doctor-settings-stack">
+          <section class="doctor-settings-card" aria-labelledby="profileTitle">
+            <h2 class="doctor-settings-card-title" id="profileTitle">
+              Profile
+            </h2>
+
+            <div class="doctor-settings-field">
+              <label for="doctorName">Full name</label>
+              <div class="doctor-settings-input-wrap">
+                <img
+                  class="doctor-settings-icon doctor-settings-icon--light"
+                  src="./Images/admin/form-username-light.svg"
+                  alt=""
+                  width="20"
+                  height="20"
+                />
+                <img
+                  class="doctor-settings-icon doctor-settings-icon--dark"
+                  src="./Images/admin/form-username-dark.svg"
+                  alt=""
+                  width="20"
+                  height="20"
+                />
+                <input
+                  id="doctorName"
+                  type="text"
+                  value=""
+                  maxlength="256"
+                  autocomplete="name"
+                />
+              </div>
+            </div>
+
+            <div class="doctor-settings-actions">
+              <div
+                class="doctor-settings-toast"
+                id="nameToast"
+                role="status"
+                aria-live="polite"
+                hidden
+              >
+                <span class="doctor-settings-toast-chip">
+                  <img
+                    class="doctor-settings-icon doctor-settings-icon--light"
+                    src="./Images/doctor/settings-check-light.svg"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                  <img
+                    class="doctor-settings-icon doctor-settings-icon--dark"
+                    src="./Images/doctor/settings-check-dark.svg"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                </span>
+                <div class="doctor-settings-toast-text">
+                  <p class="doctor-settings-toast-title"></p>
+                  <p class="doctor-settings-toast-desc"></p>
+                </div>
+                <button
+                  type="button"
+                  class="doctor-settings-toast-dismiss"
+                  aria-label="Dismiss message"
+                >
+                  <img
+                    class="doctor-settings-icon doctor-settings-icon--light"
+                    src="./Images/doctor/settings-dismiss-light.svg"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                  <img
+                    class="doctor-settings-icon doctor-settings-icon--dark"
+                    src="./Images/doctor/settings-dismiss-dark.svg"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                class="doctor-settings-button"
+                id="updateNameButton"
+              >
+                Update name
+              </button>
+            </div>
+          </section>
+
+          <section class="doctor-settings-card" aria-labelledby="securityTitle">
+            <h2 class="doctor-settings-card-title" id="securityTitle">
+              Security
+            </h2>
+
+            <form
+              class="doctor-settings-password-form"
+              id="passwordForm"
+              novalidate
+            >
+              <div class="doctor-settings-password-row">
+                <div class="doctor-settings-field">
+                  <label for="currentPassword">Current password</label>
+                  <div class="doctor-settings-input-wrap">
+                    <img
+                      class="doctor-settings-icon doctor-settings-icon--light"
+                      src="./Images/admin/form-password-light.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <img
+                      class="doctor-settings-icon doctor-settings-icon--dark"
+                      src="./Images/admin/form-password-dark.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <input
+                      id="currentPassword"
+                      name="currentPassword"
+                      type="password"
+                      autocomplete="current-password"
+                      placeholder="Enter current password"
+                    />
+                    <button
+                      type="button"
+                      class="doctor-settings-toggle"
+                      data-toggle-password="currentPassword"
+                      aria-label="Show password"
+                    >
+                      <img
+                        class="doctor-settings-icon doctor-settings-icon--light"
+                        src="./Images/admin/form-eye-light.svg"
+                        alt=""
+                        width="20"
+                        height="20"
+                      />
+                      <img
+                        class="doctor-settings-icon doctor-settings-icon--dark"
+                        src="./Images/admin/form-eye-dark.svg"
+                        alt=""
+                        width="20"
+                        height="20"
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="doctor-settings-field">
+                  <label for="newPassword">New password</label>
+                  <div class="doctor-settings-input-wrap">
+                    <img
+                      class="doctor-settings-icon doctor-settings-icon--light"
+                      src="./Images/admin/form-password-light.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <img
+                      class="doctor-settings-icon doctor-settings-icon--dark"
+                      src="./Images/admin/form-password-dark.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <input
+                      id="newPassword"
+                      name="newPassword"
+                      type="password"
+                      autocomplete="new-password"
+                      placeholder="10+ chars, upper, lower, digit, special"
+                    />
+                    <button
+                      type="button"
+                      class="doctor-settings-toggle"
+                      data-toggle-password="newPassword"
+                      aria-label="Show password"
+                    >
+                      <img
+                        class="doctor-settings-icon doctor-settings-icon--light"
+                        src="./Images/admin/form-eye-light.svg"
+                        alt=""
+                        width="20"
+                        height="20"
+                      />
+                      <img
+                        class="doctor-settings-icon doctor-settings-icon--dark"
+                        src="./Images/admin/form-eye-dark.svg"
+                        alt=""
+                        width="20"
+                        height="20"
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="doctor-settings-field">
+                  <label for="confirmPassword">Confirm password</label>
+                  <div class="doctor-settings-input-wrap">
+                    <img
+                      class="doctor-settings-icon doctor-settings-icon--light"
+                      src="./Images/admin/form-password-light.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <img
+                      class="doctor-settings-icon doctor-settings-icon--dark"
+                      src="./Images/admin/form-password-dark.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <input
+                      id="confirmPassword"
+                      name="confirmPassword"
+                      type="password"
+                      autocomplete="new-password"
+                      placeholder="Re-enter new password"
+                    />
+                    <button
+                      type="button"
+                      class="doctor-settings-toggle"
+                      data-toggle-password="confirmPassword"
+                      aria-label="Show password"
+                    >
+                      <img
+                        class="doctor-settings-icon doctor-settings-icon--light"
+                        src="./Images/admin/form-eye-light.svg"
+                        alt=""
+                        width="20"
+                        height="20"
+                      />
+                      <img
+                        class="doctor-settings-icon doctor-settings-icon--dark"
+                        src="./Images/admin/form-eye-dark.svg"
+                        alt=""
+                        width="20"
+                        height="20"
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="doctor-settings-actions">
+                <div
+                  class="doctor-settings-toast"
+                  id="passwordToast"
+                  role="status"
+                  aria-live="polite"
+                  hidden
+                >
+                  <span class="doctor-settings-toast-chip">
+                    <img
+                      class="doctor-settings-icon doctor-settings-icon--light"
+                      src="./Images/doctor/settings-check-light.svg"
+                      alt=""
+                      width="16"
+                      height="16"
+                    />
+                    <img
+                      class="doctor-settings-icon doctor-settings-icon--dark"
+                      src="./Images/doctor/settings-check-dark.svg"
+                      alt=""
+                      width="16"
+                      height="16"
+                    />
+                  </span>
+                  <div class="doctor-settings-toast-text">
+                    <p class="doctor-settings-toast-title"></p>
+                    <p class="doctor-settings-toast-desc"></p>
+                  </div>
+                  <button
+                    type="button"
+                    class="doctor-settings-toast-dismiss"
+                    aria-label="Dismiss message"
+                  >
+                    <img
+                      class="doctor-settings-icon doctor-settings-icon--light"
+                      src="./Images/doctor/settings-dismiss-light.svg"
+                      alt=""
+                      width="16"
+                      height="16"
+                    />
+                    <img
+                      class="doctor-settings-icon doctor-settings-icon--dark"
+                      src="./Images/doctor/settings-dismiss-dark.svg"
+                      alt=""
+                      width="16"
+                      height="16"
+                    />
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  class="doctor-settings-button"
+                  id="savePasswordButton"
+                >
+                  Save changes
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section
+            class="doctor-settings-card"
+            aria-labelledby="appearanceTitle"
+          >
+            <h2 class="doctor-settings-card-title" id="appearanceTitle">
+              Appearance
+            </h2>
+
+            <div class="doctor-settings-toggle-row">
+              <div class="doctor-settings-toggle-text">
+                <p class="doctor-settings-toggle-title">Dark mode</p>
+                <p class="doctor-settings-toggle-desc">
+                  Use a dark theme across the app.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="doctor-settings-switch"
+                id="themeToggleBtn"
+                role="switch"
+                aria-checked="false"
+                aria-label="Dark mode"
+              >
+                <span class="doctor-settings-switch-track"></span>
+              </button>
+            </div>
+          </section>
+
+          <button type="button" class="doctor-settings-signout" data-logout>
+            <img
+              class="doctor-settings-icon doctor-settings-icon--light"
+              src="./Images/doctor/settings-signout-light.svg"
+              alt=""
+              width="16"
+              height="16"
+            />
+            <img
+              class="doctor-settings-icon doctor-settings-icon--dark"
+              src="./Images/doctor/settings-signout-dark.svg"
+              alt=""
+              width="16"
+              height="16"
+            />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <script src="./js/doctor-settings.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>

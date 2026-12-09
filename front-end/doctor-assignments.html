@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Assignments | UniTask Doctor</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/doctor.css" />
+    <link rel="stylesheet" href="./css/doctor-assignments.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/doctor-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="doctor">
+    <div id="doctorSidebar" data-active="assignments"></div>
+
+    <main class="doctor-assignments-page">
+      <p class="doctor-assignments-breadcrumb">Doctor / Assignments</p>
+
+      <div class="doctor-assignments-inner">
+        <header class="doctor-assignments-heading">
+          <div class="doctor-assignments-heading-copy">
+            <h1>Assignments</h1>
+            <p>Choose a subject to see and manage its assignments.</p>
+          </div>
+        </header>
+
+        <section class="doctor-assignments-toolbar" aria-label="Assignment filters">
+          <div
+            class="doctor-assignments-filters"
+            id="departmentFilters"
+            aria-label="Filter by department"
+          ></div>
+
+          <label class="doctor-assignments-search">
+            <span class="visually-hidden">Search assignments</span>
+            <img
+              class="doctor-assignments-search-icon doctor-assignments-search-icon--light"
+              src="./Images/doctor/subjects-search-light.svg"
+              alt=""
+              width="20"
+              height="20"
+            />
+            <img
+              class="doctor-assignments-search-icon doctor-assignments-search-icon--dark"
+              src="./Images/doctor/subjects-search-dark.svg"
+              alt=""
+              width="20"
+              height="20"
+            />
+            <input
+              id="assignmentSearch"
+              type="search"
+              placeholder="Search by subject name"
+              autocomplete="off"
+            />
+          </label>
+        </section>
+
+        <p class="doctor-assignments-notice" id="assignmentsNotice" role="alert" hidden></p>
+
+        <section
+          class="doctor-assignments-results"
+          id="assignmentResults"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <p class="doctor-assignments-loading">Loading subjects…</p>
+        </section>
+
+        <footer class="doctor-assignments-footer" id="assignmentsFooter" hidden>
+          <p class="doctor-assignments-range" id="assignmentRange"></p>
+          <nav
+            class="doctor-assignments-pagination"
+            id="assignmentPagination"
+            aria-label="Assignment pages"
+          ></nav>
+        </footer>
+      </div>
+    </main>
+
+    <script src="./js/doctor-assignments.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>

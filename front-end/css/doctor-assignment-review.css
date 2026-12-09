@@ -1,0 +1,671 @@
+.doctor-assignment-review-page [hidden] {
+  display: none !important;
+}
+
+.doctor-assignment-review-page {
+  min-height: 100vh;
+  margin-left: 248px;
+  padding: 0;
+  background-color: var(--admin-content);
+}
+
+.dark .doctor-assignment-review-page {
+  background-color: var(--admin-content);
+}
+
+.doctor-assignment-review-breadcrumb {
+  box-sizing: border-box;
+  height: 64px;
+  margin: 0;
+  padding: 22px var(--space-32) 0;
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.doctor-assignment-review-back {
+  display: inline-block;
+  margin: var(--space-32) 0 var(--space-8) var(--space-32);
+  color: var(--interactive-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.doctor-assignment-review-back:hover {
+  text-decoration: underline;
+}
+
+.doctor-assignment-review-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-24);
+  margin: 0 var(--space-32) var(--space-32);
+}
+
+.doctor-assignment-review-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.doctor-assignment-review-eyebrow {
+  display: none !important;
+}
+
+.doctor-assignment-review-student-name {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.doctor-assignment-review-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.doctor-assignment-review-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.doctor-assignment-review-badge::before {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.doctor-assignment-review-badge--to-grade {
+  color: var(--status-warning);
+}
+
+.doctor-assignment-review-badge--graded {
+  color: var(--status-success);
+}
+
+.doctor-assignment-review-badge--not-submitted {
+  color: var(--status-error);
+}
+
+.doctor-assignment-review-meta-text {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.doctor-assignment-review-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  flex: 0 0 auto;
+}
+
+.doctor-assignment-review-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 var(--space-12);
+  border: 0;
+  background-color: transparent;
+  color: var(--interactive-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.doctor-assignment-review-nav-btn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.doctor-assignment-review-nav-btn:disabled,
+.doctor-assignment-review-nav-btn[aria-disabled="true"] {
+  color: var(--text-secondary);
+  opacity: 0.5;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.doctor-assignment-review-nav-counter {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.doctor-assignment-review-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 412px;
+  gap: var(--space-16);
+  margin: 0 var(--space-32) var(--space-16);
+}
+
+.doctor-assignment-review-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.doctor-assignment-review-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.doctor-assignment-review-card {
+  box-sizing: border-box;
+  padding: 18px 20px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-12);
+  background-color: var(--admin-raised);
+}
+
+.doctor-assignment-review-card-label {
+  margin: 0 0 var(--space-12);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.doctor-assignment-review-submitted-file-card {
+  min-height: 116px;
+}
+
+.doctor-assignment-review-feedback-card {
+  min-height: 272px;
+  display: flex;
+  flex-direction: column;
+}
+
+.doctor-assignment-review-grade-card {
+  min-height: 168px;
+}
+
+.doctor-assignment-review-assignment-card {
+  min-height: 168px;
+}
+
+.doctor-assignment-review-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.doctor-assignment-review-file-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  height: 56px;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-12);
+  background-color: var(--admin-raised);
+}
+
+.doctor-assignment-review-file-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background-color: var(--surface-secondary);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.doctor-assignment-review-file-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.doctor-assignment-review-file-name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--interactive-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.doctor-assignment-review-file-name:hover {
+  text-decoration: underline;
+}
+
+.doctor-assignment-review-file-name:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+}
+
+.doctor-assignment-review-file-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-8);
+  background-color: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.doctor-assignment-review-file-delete:hover {
+  background-color: var(--surface-secondary);
+  color: var(--status-error);
+}
+
+.doctor-assignment-review-file-delete:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+}
+
+.doctor-assignment-review-file-size {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.doctor-assignment-review-no-file {
+  display: flex;
+  flex-direction: column;
+  height: 56px;
+  padding: 8px 19px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-12);
+  background-color: var(--admin-raised);
+}
+
+.doctor-assignment-review-no-file-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.doctor-assignment-review-no-file-text {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.doctor-assignment-review-grade-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-bottom: var(--space-8);
+}
+
+.doctor-assignment-review-grade-input {
+  box-sizing: border-box;
+  width: 120px;
+  height: 40px;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--border-focus);
+  border-radius: var(--radius-8);
+  background-color: var(--surface-card);
+  box-shadow: 0px 0px 0px 4px rgba(37, 99, 235, 0.28);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: left;
+}
+
+.doctor-assignment-review-grade-input:focus {
+  outline: 0;
+}
+
+.doctor-assignment-review-grade-input:disabled {
+  box-shadow: none;
+  border-color: var(--border-default);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.doctor-assignment-review-grade-suffix {
+  color: var(--text-secondary);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.doctor-assignment-review-helper {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.doctor-assignment-review-error {
+  margin: var(--space-8) 0 0;
+  color: var(--status-error);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.doctor-assignment-review-error:not([hidden]) {
+  display: block;
+}
+
+.doctor-assignment-review-textarea {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 180px;
+  padding: var(--space-12);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-8);
+  background-color: var(--surface-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  resize: vertical;
+}
+
+.doctor-assignment-review-textarea:focus {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+}
+
+.doctor-assignment-review-textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.doctor-assignment-review-textarea::placeholder {
+  color: var(--text-secondary);
+}
+
+.doctor-assignment-review-assignment-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.doctor-assignment-review-row {
+  display: flex;
+  align-items: center;
+  height: 20px;
+}
+
+.doctor-assignment-review-row-label {
+  flex: 0 0 160px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+@media (max-width: 1100px) {
+  .doctor-assignment-review-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.doctor-assignment-review-row-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.doctor-assignment-review-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-12);
+  margin: 0 var(--space-32) var(--space-32);
+  padding-top: var(--space-16);
+}
+
+#cancelBtn {
+  width: 120px;
+}
+
+#saveBtn {
+  width: 280px;
+}
+
+.doctor-assignment-review-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 var(--space-16);
+  border-radius: var(--radius-8);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.doctor-assignment-review-btn:focus-visible {
+  outline: 2px solid var(--interactive-primary);
+  outline-offset: 2px;
+}
+
+.doctor-assignment-review-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.doctor-assignment-review-btn--outline {
+  border: 1px solid var(--border-default);
+  background-color: var(--surface-primary);
+  color: var(--text-primary);
+}
+
+.doctor-assignment-review-btn--outline:hover:not(:disabled) {
+  background-color: var(--surface-secondary);
+}
+
+.doctor-assignment-review-btn--primary {
+  border: 0;
+  background-color: var(--interactive-primary);
+  color: var(--interactive-on-primary);
+}
+
+.doctor-assignment-review-btn--primary:hover:not(:disabled) {
+  background-color: var(--interactive-primary-hover);
+}
+
+.doctor-assignment-review-notice {
+  margin: var(--space-16) var(--space-32) 0;
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--status-error-surface);
+  border-radius: var(--radius-8);
+  background-color: var(--status-error-surface);
+  color: var(--status-error);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.doctor-assignment-review-notice-link {
+  display: inline-block;
+  margin-top: var(--space-8);
+  color: var(--interactive-primary);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.doctor-assignment-review-notice-link:hover {
+  text-decoration: underline;
+}
+
+.doctor-assignment-review-notice--info {
+  border-color: var(--brand-accent-surface);
+  background-color: var(--brand-accent-surface);
+  color: var(--text-primary);
+}
+
+@media (max-width: 1200px) {
+  .doctor-assignment-review-breadcrumb {
+    padding-right: var(--space-24);
+    padding-left: var(--space-24);
+  }
+
+  .doctor-assignment-review-back {
+    margin-right: var(--space-24);
+    margin-left: var(--space-24);
+  }
+
+  .doctor-assignment-review-header {
+    margin-right: var(--space-24);
+    margin-left: var(--space-24);
+  }
+
+  .doctor-assignment-review-cards {
+    margin-right: var(--space-24);
+    margin-left: var(--space-24);
+  }
+
+  .doctor-assignment-review-footer {
+    margin-right: var(--space-24);
+    margin-left: var(--space-24);
+  }
+
+  .doctor-assignment-review-notice {
+    margin-right: var(--space-24);
+    margin-left: var(--space-24);
+  }
+}
+
+@media (max-width: 1100px) {
+  .doctor-assignment-review-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .doctor-assignment-review-left-col,
+  .doctor-assignment-review-right-col {
+    width: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .doctor-assignment-review-page {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .doctor-assignment-review-breadcrumb {
+    padding-right: var(--space-16);
+    padding-left: var(--space-16);
+  }
+
+  .doctor-assignment-review-back {
+    margin-right: var(--space-16);
+    margin-left: var(--space-16);
+  }
+
+  .doctor-assignment-review-header {
+    margin-right: var(--space-16);
+    margin-left: var(--space-16);
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .doctor-assignment-review-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .doctor-assignment-review-cards {
+    margin-right: var(--space-16);
+    margin-left: var(--space-16);
+  }
+
+  .doctor-assignment-review-footer {
+    margin-right: var(--space-16);
+    margin-left: var(--space-16);
+    flex-direction: column-reverse;
+  }
+
+  .doctor-assignment-review-btn {
+    width: 100%;
+  }
+
+  .doctor-assignment-review-notice {
+    margin-right: var(--space-16);
+    margin-left: var(--space-16);
+  }
+
+  .doctor-assignment-review-grade-input {
+    width: 100%;
+    max-width: 120px;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Students | UniTask Doctor</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/doctor.css" />
+    <link rel="stylesheet" href="./css/doctor-students.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/doctor-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="doctor">
+    <div id="doctorSidebar" data-active="students"></div>
+
+    <main class="doctor-students-page">
+      <p class="doctor-students-breadcrumb">Doctor / Students</p>
+
+      <div class="doctor-students-inner">
+        <header class="doctor-students-heading">
+          <div class="doctor-students-heading-copy">
+            <h1>Students</h1>
+            <p>Review who asked to join your subjects. A student gets access only after you accept.</p>
+          </div>
+          <button
+            class="doctor-students-accept-all"
+            id="acceptAllButton"
+            type="button"
+            hidden
+          >
+            Accept all (0)
+          </button>
+        </header>
+
+        <section class="doctor-students-toolbar" aria-label="Student filters">
+          <div class="doctor-students-tabs" id="studentTabs" aria-label="Request status"></div>
+
+          <div class="doctor-students-controls">
+            <div class="doctor-students-subject-filter" id="subjectFilter">
+              <button
+                class="doctor-students-subject-button"
+                id="subjectFilterButton"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                aria-controls="subjectMenu"
+              >
+                <span id="subjectFilterLabel">All subjects</span>
+                <img
+                  class="doctor-students-icon doctor-students-icon--light"
+                  src="./Images/doctor/subjects-chevron-muted-light.svg"
+                  alt=""
+                  width="20"
+                  height="20"
+                />
+                <img
+                  class="doctor-students-icon doctor-students-icon--dark"
+                  src="./Images/doctor/subjects-chevron-muted-dark.svg"
+                  alt=""
+                  width="20"
+                  height="20"
+                />
+              </button>
+              <div
+                class="doctor-students-subject-menu"
+                id="subjectMenu"
+                role="menu"
+                aria-label="Filter by subject"
+                hidden
+              ></div>
+            </div>
+
+            <label class="doctor-students-search">
+              <span class="visually-hidden">Search students</span>
+              <img
+                class="doctor-students-icon doctor-students-icon--light"
+                src="./Images/doctor/subjects-search-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="doctor-students-icon doctor-students-icon--dark"
+                src="./Images/doctor/subjects-search-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <input
+                id="studentSearch"
+                type="search"
+                placeholder="Search by name or Student ID"
+                autocomplete="off"
+              />
+            </label>
+          </div>
+        </section>
+
+        <p class="doctor-students-notice" id="studentsNotice" role="alert" hidden></p>
+
+        <div class="doctor-students-viewport" id="studentsViewport">
+          <section
+            class="doctor-students-results"
+            id="studentResults"
+            aria-live="polite"
+            aria-busy="true"
+          >
+            <p class="doctor-students-loading">Loading students…</p>
+          </section>
+
+          <footer class="doctor-students-footer" id="studentsFooter" hidden>
+            <p class="doctor-students-range" id="studentRange"></p>
+            <nav
+              class="doctor-students-pagination"
+              id="studentPagination"
+              aria-label="Student pages"
+            ></nav>
+          </footer>
+        </div>
+      </div>
+    </main>
+
+    <script src="./js/doctor-students.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>

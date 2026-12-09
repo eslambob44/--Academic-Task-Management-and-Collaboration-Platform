@@ -1,0 +1,128 @@
+<!--
+  Shared doctor sidebar.
+  Injected by js/layout.js into a page placeholder:
+
+    <div id="doctorSidebar" data-active="dashboard"></div>
+
+  data-active takes a data-nav value: dashboard | subjects | my-subjects |
+  students | assignments | projects | settings.
+  Asset paths are relative to the page, so doctor pages must sit in front-end/.
+-->
+<aside class="app-sidebar" aria-label="Doctor panel">
+  <button
+    class="sidebar-close"
+    type="button"
+    id="sidebarClose"
+    aria-label="Close menu"
+  >
+    <span aria-hidden="true">&times;</span>
+  </button>
+
+  <div class="sidebar-brand">
+    <div class="sidebar-brand-row">
+      <img
+        class="sidebar-mark"
+        src="./Images/doctor/logo-mark.svg"
+        alt=""
+        width="44"
+        height="44"
+      />
+      <span class="sidebar-wordmark">UniTask</span>
+    </div>
+    <p class="sidebar-brand-note">Doctor panel</p>
+  </div>
+
+  <div class="sidebar-divider" role="presentation"></div>
+
+  <nav class="sidebar-menu" aria-label="Main menu">
+    <p class="sidebar-menu-label">MENU</p>
+
+    <a class="sidebar-nav" href="doctor-dashboard.html" data-nav="dashboard">
+      <img
+        class="sidebar-nav-icon"
+        src="./Images/doctor/nav-dashboard.svg"
+        alt=""
+        width="20"
+        height="20"
+      />
+      <span>Dashboard</span>
+    </a>
+
+    <a class="sidebar-nav" href="doctor-subjects.html" data-nav="subjects">
+      <img
+        class="sidebar-nav-icon"
+        src="./Images/doctor/nav-subjects.svg"
+        alt=""
+        width="20"
+        height="20"
+      />
+      <span>Subjects</span>
+    </a>
+
+    <a
+      class="sidebar-nav"
+      href="doctor-my-subjects.html"
+      data-nav="my-subjects"
+    >
+      <img
+        class="sidebar-nav-icon"
+        src="./Images/doctor/nav-my-subjects.svg"
+        alt=""
+        width="20"
+        height="20"
+      />
+      <span>My Subjects</span>
+    </a>
+
+    <a class="sidebar-nav" href="doctor-students.html" data-nav="students">
+      <img
+        class="sidebar-nav-icon"
+        src="./Images/doctor/nav-students.svg"
+        alt=""
+        width="20"
+        height="20"
+      />
+      <span>Students</span>
+    </a>
+
+    <a
+      class="sidebar-nav"
+      href="doctor-assignments.html"
+      data-nav="assignments"
+    >
+      <img
+        class="sidebar-nav-icon"
+        src="./Images/doctor/nav-assignments.svg"
+        alt=""
+        width="20"
+        height="20"
+      />
+      <span>Assignments</span>
+    </a>
+
+    <a class="sidebar-nav" href="doctor-settings.html" data-nav="settings">
+      <img
+        class="sidebar-nav-icon"
+        src="./Images/doctor/nav-settings.svg"
+        alt=""
+        width="20"
+        height="20"
+      />
+      <span>Settings</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-spacer"></div>
+
+  <div class="sidebar-profile">
+    <span class="sidebar-avatar" id="sidebarProfileInitials">AH</span>
+    <span class="sidebar-profile-text">
+      <span class="sidebar-profile-name" id="sidebarProfileName"
+        >Dr. Ahmed Hassan</span
+      >
+      <span class="sidebar-profile-email" id="sidebarProfileEmail"
+        >ahmed@unitask.example</span
+      >
+    </span>
+  </div>
+</aside>

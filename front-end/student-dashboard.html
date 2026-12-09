@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard | UniTask Student</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/student-dashboard.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/student-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+  </head>
+  <body data-role="student">
+    <div id="studentSidebar" data-active="dashboard"></div>
+
+    <main class="student-dashboard-page">
+      <p class="student-dashboard-breadcrumb">Student / Dashboard</p>
+
+      <div class="student-dashboard-inner">
+        <header class="student-dashboard-header">
+          <h1 class="student-dashboard-title">Dashboard</h1>
+          <p class="student-dashboard-subtitle">Welcome back! Here's an overview of your academic progress.</p>
+        </header>
+
+        <!-- KPI Row (3 cards) -->
+        <section class="student-dashboard-stat-grid" aria-label="Key metrics">
+          <article class="student-dashboard-stat-card">
+            <div class="student-dashboard-stat-head">
+              <p class="student-dashboard-stat-label">Active subjects</p>
+              <div class="student-dashboard-stat-icon student-dashboard-stat-icon--book">
+                <img class="student-dashboard-stat-icon--light" src="./Images/doctor/stat-subjects-light.svg" alt="" width="20" height="20" />
+                <img class="student-dashboard-stat-icon--dark" src="./Images/doctor/stat-subjects-dark.svg" alt="" width="20" height="20" />
+              </div>
+            </div>
+            <p class="student-dashboard-stat-value" id="statActiveSubjects">—</p>
+            <p class="student-dashboard-stat-sub" id="statActiveSubjectsSub">Spring 2027</p>
+          </article>
+
+          <article class="student-dashboard-stat-card">
+            <div class="student-dashboard-stat-head">
+              <p class="student-dashboard-stat-label">Average grade</p>
+              <div class="student-dashboard-stat-icon student-dashboard-stat-icon--chart">
+                <img class="student-dashboard-stat-icon--light" src="./Images/doctor/stat-requests-light.svg" alt="" width="20" height="20" />
+                <img class="student-dashboard-stat-icon--dark" src="./Images/doctor/stat-requests-dark.svg" alt="" width="20" height="20" />
+              </div>
+            </div>
+            <p class="student-dashboard-stat-value" id="statAverageGrade">—</p>
+            <p class="student-dashboard-stat-sub" id="statAverageGradeSub">Across 0 graded assignments</p>
+          </article>
+
+          <article class="student-dashboard-stat-card">
+            <div class="student-dashboard-stat-head">
+              <p class="student-dashboard-stat-label">Assignments submitted</p>
+              <div class="student-dashboard-stat-icon student-dashboard-stat-icon--check">
+                <img class="student-dashboard-stat-icon--light" src="./Images/doctor/settings-check-light.svg" alt="" width="20" height="20" />
+                <img class="student-dashboard-stat-icon--dark" src="./Images/doctor/settings-check-dark.svg" alt="" width="20" height="20" />
+              </div>
+            </div>
+            <p class="student-dashboard-stat-value" id="statAssignmentsSubmitted">—</p>
+            <p class="student-dashboard-stat-sub" id="statAssignmentsSubmittedSub">of 0 this term</p>
+          </article>
+        </section>
+
+        <!-- Upcoming Assignments Card -->
+        <section class="student-dashboard-section" aria-labelledby="upcomingTitle">
+          <header class="student-dashboard-section-header">
+            <h2 class="student-dashboard-section-title" id="upcomingTitle">Upcoming</h2>
+            <a class="student-dashboard-section-link" href="student-assignments.html" data-filter="todo">All assignments</a>
+          </header>
+
+          <div class="student-dashboard-upcoming" role="list" aria-label="Upcoming assignments">
+            <p class="student-dashboard-loading" id="upcomingLoading">Loading upcoming assignments…</p>
+            <p class="student-dashboard-empty" id="upcomingEmpty" hidden>No upcoming assignments.</p>
+          </div>
+        </section>
+
+        <!-- My Subjects Card -->
+        <section class="student-dashboard-section" aria-labelledby="mySubjectsTitle">
+          <header class="student-dashboard-section-header">
+            <h2 class="student-dashboard-section-title" id="mySubjectsTitle">My subjects</h2>
+            <a class="student-dashboard-section-link" href="student-subjects.html" data-tab="joined">View all</a>
+          </header>
+
+          <div class="student-dashboard-subjects" role="list" aria-label="My subjects">
+            <p class="student-dashboard-loading" id="subjectsLoading">Loading subjects…</p>
+            <p class="student-dashboard-empty" id="subjectsEmpty" hidden>No subjects joined yet.</p>
+          </div>
+        </section>
+
+        <!-- Latest Grades Card -->
+        <section class="student-dashboard-section" aria-labelledby="latestGradesTitle">
+          <header class="student-dashboard-section-header">
+            <h2 class="student-dashboard-section-title" id="latestGradesTitle">Latest grades</h2>
+          </header>
+
+          <div class="student-dashboard-grades" role="table" aria-label="Latest grades">
+            <div class="student-dashboard-grades-head" role="row">
+              <div class="student-dashboard-grades-heading" role="columnheader">Subject</div>
+              <div class="student-dashboard-grades-heading" role="columnheader">Assignment</div>
+              <div class="student-dashboard-grades-heading" role="columnheader" style="text-align: right;">Grade</div>
+              <div class="student-dashboard-grades-heading" role="columnheader" style="text-align: right;">Graded</div>
+            </div>
+
+            <div class="student-dashboard-grades-body" role="rowgroup" id="gradesBody">
+              <p class="student-dashboard-loading">Loading grades…</p>
+            </div>
+
+            <div class="student-dashboard-grades-empty" id="gradesEmpty" hidden>
+              No grades yet.
+            </div>
+          </div>
+
+          <nav class="student-dashboard-pagination" id="gradesPagination" aria-label="Grade pages" hidden>
+            <p class="student-dashboard-grades-range" id="gradesRange"></p>
+            <button type="button" class="student-dashboard-page-btn student-dashboard-page-btn--prev" id="gradesPrev" aria-label="Previous page" disabled>
+              <img class="student-dashboard-page-icon student-dashboard-page-icon--light" src="./Images/student/subjects-chevron-light.svg" alt="" width="20" height="20" />
+              <img class="student-dashboard-page-icon student-dashboard-page-icon--dark" src="./Images/student/subjects-chevron-dark.svg" alt="" width="20" height="20" />
+            </button>
+            <div class="student-dashboard-page-numbers" id="gradesPageNumbers"></div>
+            <button type="button" class="student-dashboard-page-btn student-dashboard-page-btn--next" id="gradesNext" aria-label="Next page" disabled>
+              <img class="student-dashboard-page-icon student-dashboard-page-icon--light" src="./Images/student/subjects-chevron-light.svg" alt="" width="20" height="20" />
+              <img class="student-dashboard-page-icon student-dashboard-page-icon--dark" src="./Images/student/subjects-chevron-dark.svg" alt="" width="20" height="20" />
+            </button>
+          </nav>
+        </section>
+      </div>
+    </main>
+
+    <script src="./js/layout.js" defer></script>
+    <script src="./js/student-dashboard.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>

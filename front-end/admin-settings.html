@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings | UniTask Admin</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/admin.css" />
+    <link rel="stylesheet" href="./css/doctor-settings.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/admin-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="admin">
+    <div id="sidebar" data-active="settings"></div>
+
+    <main class="admin-content">
+      <div class="settings-breadcrumb">
+        <p>Admin / Settings</p>
+      </div>
+
+      <header class="admin-page-header admin-page-header--settings">
+        <div>
+          <h1 class="admin-title">Settings</h1>
+          <p class="admin-subtitle" style="margin-top: 5px">
+            Security and notification preferences.
+          </p>
+        </div>
+      </header>
+
+      <div class="settings-stack">
+        <section class="settings-section" aria-labelledby="securityTitle">
+          <h2 class="settings-section-title" id="securityTitle">Security</h2>
+
+          <p class="admin-notice" id="settingsNotice" role="status" hidden></p>
+
+          <form class="settings-password-form" id="settingsForm" novalidate>
+            <div class="settings-field-row">
+              <div class="settings-field">
+                <label for="currentPassword">Current password</label>
+                <div class="admin-input-wrap">
+                  <img
+                    class="theme-icon theme-icon--light"
+                    src="./Images/admin/form-password-light.svg"
+                    alt=""
+                    width="20"
+                    height="20"
+                  />
+                  <img
+                    class="theme-icon theme-icon--dark"
+                    src="./Images/admin/form-password-dark.svg"
+                    alt=""
+                    width="20"
+                    height="20"
+                  />
+                  <input
+                    class="admin-input"
+                    id="currentPassword"
+                    name="currentPassword"
+                    type="password"
+                    placeholder="Enter current password"
+                    autocomplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    class="admin-password-toggle"
+                    data-toggle-password="currentPassword"
+                    aria-label="Show password"
+                  >
+                    <img
+                      class="theme-icon theme-icon--light"
+                      src="./Images/admin/form-eye-light.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <img
+                      class="theme-icon theme-icon--dark"
+                      src="./Images/admin/form-eye-dark.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                  </button>
+                </div>
+              </div>
+
+              <div class="settings-field">
+                <label for="newPassword">New password</label>
+                <div class="admin-input-wrap">
+                  <img
+                    class="theme-icon theme-icon--light"
+                    src="./Images/admin/form-password-light.svg"
+                    alt=""
+                    width="20"
+                    height="20"
+                  />
+                  <img
+                    class="theme-icon theme-icon--dark"
+                    src="./Images/admin/form-password-dark.svg"
+                    alt=""
+                    width="20"
+                    height="20"
+                  />
+                  <input
+                    class="admin-input"
+                    id="newPassword"
+                    name="newPassword"
+                    type="password"
+                    placeholder="10+ chars, upper, lower, digit, special"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    class="admin-password-toggle"
+                    data-toggle-password="newPassword"
+                    aria-label="Show password"
+                  >
+                    <img
+                      class="theme-icon theme-icon--light"
+                      src="./Images/admin/form-eye-light.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <img
+                      class="theme-icon theme-icon--dark"
+                      src="./Images/admin/form-eye-dark.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-confirm-row">
+              <div class="settings-field settings-field--confirm">
+                <label for="confirmPassword">Confirm password</label>
+                <div class="admin-input-wrap">
+                  <img
+                    class="theme-icon theme-icon--light"
+                    src="./Images/admin/form-password-light.svg"
+                    alt=""
+                    width="20"
+                    height="20"
+                  />
+                  <img
+                    class="theme-icon theme-icon--dark"
+                    src="./Images/admin/form-password-dark.svg"
+                    alt=""
+                    width="20"
+                    height="20"
+                  />
+                  <input
+                    class="admin-input"
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    type="password"
+                    placeholder="Re-enter new password"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    class="admin-password-toggle"
+                    data-toggle-password="confirmPassword"
+                    aria-label="Show password"
+                  >
+                    <img
+                      class="theme-icon theme-icon--light"
+                      src="./Images/admin/form-eye-light.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                    <img
+                      class="theme-icon theme-icon--dark"
+                      src="./Images/admin/form-eye-dark.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                class="admin-btn admin-btn--primary settings-save"
+                id="changePasswordBtn"
+              >
+                <span class="admin-action-label">Change password</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="settings-section" aria-labelledby="notificationsTitle">
+          <h2 class="settings-section-title" id="notificationsTitle">
+            Notifications
+          </h2>
+
+          <div class="settings-toggle-row">
+            <div class="settings-toggle-text">
+              <p class="settings-toggle-title">New doctor requests</p>
+              <p class="settings-toggle-desc">
+                Email me when a doctor account needs approval.
+              </p>
+            </div>
+            <button
+              class="settings-switch"
+              type="button"
+              role="switch"
+              aria-checked="true"
+              aria-label="New doctor requests"
+              data-setting-switch
+            >
+              <span class="settings-switch-track"></span>
+            </button>
+          </div>
+
+          <div class="settings-toggle-row">
+            <div class="settings-toggle-text">
+              <p class="settings-toggle-title">Weekly platform summary</p>
+              <p class="settings-toggle-desc">
+                A digest of subjects, doctors and student activity.
+              </p>
+            </div>
+            <button
+              class="settings-switch"
+              type="button"
+              role="switch"
+              aria-checked="false"
+              aria-label="Weekly platform summary"
+              data-setting-switch
+            >
+              <span class="settings-switch-track"></span>
+            </button>
+          </div>
+        </section>
+
+        <section class="settings-section" aria-labelledby="appearanceTitle">
+          <h2 class="settings-section-title" id="appearanceTitle">
+            Appearance
+          </h2>
+
+          <div class="settings-toggle-row">
+            <div class="settings-toggle-text">
+              <p class="settings-toggle-title">Dark mode</p>
+              <p class="settings-toggle-desc">
+                Use a dark theme across the app.
+              </p>
+            </div>
+            <button
+              class="settings-switch"
+              type="button"
+              id="themeToggleBtn"
+              role="switch"
+              aria-checked="false"
+              aria-label="Dark mode"
+            >
+              <span class="settings-switch-track"></span>
+            </button>
+          </div>
+        </section>
+        <button
+          type="button"
+          class="doctor-settings-signout"
+          data-logout
+          style="width: fit-content"
+        >
+          <img
+            class="doctor-settings-icon doctor-settings-icon--light"
+            src="./Images/doctor/settings-signout-light.svg"
+            alt=""
+            width="16"
+            height="16"
+          />
+          <img
+            class="doctor-settings-icon doctor-settings-icon--dark"
+            src="./Images/doctor/settings-signout-dark.svg"
+            alt=""
+            width="16"
+            height="16"
+          />
+          <span>Sign out</span>
+        </button>
+      </div>
+    </main>
+
+    <script src="./js/admin-settings.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>

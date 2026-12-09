@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Overview | UniTask Admin</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/admin.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/admin-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="admin">
+    <div id="sidebar" data-active="overview"></div>
+
+    <main class="admin-content overview-page">
+      <div class="overview-breadcrumb-bar">
+        <p class="overview-breadcrumb">Admin / Overview</p>
+      </div>
+
+      <div class="overview-inner">
+        <header class="overview-header">
+          <h1 class="admin-title">Overview</h1>
+          <p class="admin-subtitle">Faculty at a glance</p>
+        </header>
+
+        <section class="stat-grid overview-stat-grid" aria-label="Faculty statistics">
+          <article class="stat-card">
+            <span class="stat-icon stat-icon--blue">
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/stat-doctors-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/stat-doctors-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+            </span>
+            <p class="stat-value" id="statTotalDoctors">—</p>
+            <p class="stat-label">Total Doctors</p>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-icon stat-icon--green">
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/stat-active-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/stat-active-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+            </span>
+            <p class="stat-value" id="statActiveDoctors">—</p>
+            <p class="stat-label">Active</p>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-icon stat-icon--amber">
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/stat-pending-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/stat-pending-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+            </span>
+            <p class="stat-value" id="statPendingDoctors">—</p>
+            <p class="stat-label">Pending</p>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-icon stat-icon--purple">
+              <img
+                class="theme-icon theme-icon--light"
+                src="./Images/admin/stat-subjects-light.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+              <img
+                class="theme-icon theme-icon--dark"
+                src="./Images/admin/stat-subjects-dark.svg"
+                alt=""
+                width="20"
+                height="20"
+              />
+            </span>
+            <p class="stat-value" id="statSubjects">—</p>
+            <p class="stat-label">Subjects</p>
+          </article>
+        </section>
+
+        <div class="admin-two-col overview-two-col">
+          <section
+            class="admin-card admin-card--overview overview-card"
+            aria-labelledby="pendingTitle"
+          >
+            <div class="admin-card-header overview-card-header">
+              <h2 class="admin-card-title overview-card-title" id="pendingTitle">
+                Pending activations
+              </h2>
+              <a
+                class="admin-card-link overview-card-link"
+                href="admin-doctors.html?filter=pending"
+                >View all</a
+              >
+            </div>
+            <div class="overview-pending-list" id="pendingDoctors">
+              <p class="admin-empty">Loading pending doctors…</p>
+            </div>
+          </section>
+
+          <section
+            class="admin-card admin-card--overview overview-card"
+            aria-labelledby="subjectsTitle"
+          >
+            <div class="admin-card-header overview-card-header">
+              <h2 class="admin-card-title overview-card-title" id="subjectsTitle">
+                Subjects
+              </h2>
+              <a class="admin-card-link overview-card-link" href="admin-subjects.html"
+                >View all</a
+              >
+            </div>
+            <div class="overview-subject-list" id="subjectsList">
+              <p class="admin-empty">Loading subjects…</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <script src="./js/admin-overview.js"></script>
+  </body>
+</html>

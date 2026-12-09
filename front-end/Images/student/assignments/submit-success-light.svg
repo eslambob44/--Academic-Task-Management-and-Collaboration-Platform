@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Check circle" clip-path="url(#clip0_2193_5140)">
+<circle id="Ellipse" cx="36" cy="36" r="36" fill="#DCFCE7"/>
+<g id="Frame">
+<path id="Vector" d="M48 27L31.5 43.5L24 36" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke="#15803D"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_2193_5140">
+<rect width="72" height="72" fill="white"/>
+</clipPath>
+</defs>
+</svg>

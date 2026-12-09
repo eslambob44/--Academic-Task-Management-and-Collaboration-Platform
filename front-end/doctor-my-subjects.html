@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Subjects | UniTask Doctor</title>
+
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/global.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/doctor.css" />
+    <link rel="stylesheet" href="./css/doctor-my-subjects.css" />
+
+    <script src="./js/token-store.js"></script>
+    <script src="./js/api-core.js"></script>
+    <script src="./js/doctor-api.js"></script>
+    <script src="./js/role-guard.js"></script>
+    <script src="./js/layout.js" defer></script>
+  </head>
+  <body data-role="doctor">
+    <div id="doctorSidebar" data-active="my-subjects"></div>
+
+    <main class="doctor-my-subjects-page">
+      <p class="doctor-my-subjects-breadcrumb">Doctor / My Subjects</p>
+
+      <div class="doctor-my-subjects-inner">
+        <header class="doctor-my-subjects-heading">
+          <div>
+            <h1>My Subjects</h1>
+            <p>Your teaching subjects, students and teaching team.</p>
+          </div>
+        </header>
+
+        <section class="doctor-my-subjects-toolbar" aria-label="My subjects actions">
+          <a class="doctor-my-subjects-catalog" href="doctor-subjects.html">
+            Subject catalog
+          </a>
+          <label class="doctor-my-subjects-search">
+            <span class="visually-hidden">Search my subjects</span>
+            <img
+              class="doctor-my-subjects-search-icon doctor-my-subjects-search-icon--light"
+              src="./Images/doctor/subjects-search-light.svg"
+              alt=""
+              width="20"
+              height="20"
+            />
+            <img
+              class="doctor-my-subjects-search-icon doctor-my-subjects-search-icon--dark"
+              src="./Images/doctor/subjects-search-dark.svg"
+              alt=""
+              width="20"
+              height="20"
+            />
+            <input id="mySubjectsSearch" type="search" placeholder="Search my subjects..." />
+          </label>
+        </section>
+
+        <p class="doctor-my-subjects-notice" id="mySubjectsNotice" role="alert" hidden></p>
+
+        <section
+          class="doctor-my-subjects-results"
+          id="mySubjectsResults"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <p class="doctor-my-subjects-loading">Loading your subjects…</p>
+        </section>
+
+        <footer class="doctor-my-subjects-footer" id="mySubjectsFooter" hidden>
+          <p class="doctor-my-subjects-range" id="mySubjectsRange"></p>
+          <nav
+            class="doctor-my-subjects-pagination"
+            id="mySubjectsPagination"
+            aria-label="My subject pages"
+          ></nav>
+        </footer>
+      </div>
+    </main>
+
+    <div id="teamModalRoot" hidden></div>
+
+    <script src="./js/doctor-my-subjects.js" defer></script>
+    <script src="./js/logout.js" defer></script>
+  </body>
+</html>
