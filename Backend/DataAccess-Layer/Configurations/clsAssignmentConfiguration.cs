@@ -46,6 +46,12 @@ public class clsAssignmentConfiguration : IEntityTypeConfiguration<Assignment>
             .IsRequired()
             .HasDefaultValue(false);
 
+        builder.Property(x => x.AiInstructions)
+            .HasMaxLength(2000);
+
+        builder.Property(x => x.AiAnswerFileId)
+            .IsRequired(false);
+
         builder.HasOne(x => x.EnrolledSubject)
             .WithMany()
             .HasForeignKey(x => x.SubjectOwnerId)
@@ -64,6 +70,11 @@ public class clsAssignmentConfiguration : IEntityTypeConfiguration<Assignment>
         builder.HasOne(x => x.AddedLeader)
             .WithMany()
             .HasForeignKey(x => x.AddedLeaderId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.AiAnswerFile)
+            .WithMany()
+            .HasForeignKey(x => x.AiAnswerFileId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

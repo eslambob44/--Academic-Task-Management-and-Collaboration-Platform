@@ -46,6 +46,76 @@ namespace DataAccess_Layer.Migrations
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
+            modelBuilder.Entity("DataAccess_Layer.Entities.AiGradingSession", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AssignmentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<long>("DoctorId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("GradedCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("Instructions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("StartedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("TotalSubmissions")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignmentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AiGradingSessions_ActiveAssignment")
+                        .HasFilter("[Status] IN (0,1)");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("RequestId");
+
+                    b.HasIndex("AssignmentId", "Status");
+
+                    b.ToTable("AiGradingSessions", (string)null);
+                });
+
             modelBuilder.Entity("DataAccess_Layer.Entities.Assignment", b =>
                 {
                     b.Property<long>("Id")
@@ -59,6 +129,13 @@ namespace DataAccess_Layer.Migrations
 
                     b.Property<long?>("AddedLeaderId")
                         .HasColumnType("bigint");
+
+                    b.Property<long?>("AiAnswerFileId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("AiInstructions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .ValueGeneratedOnAdd()
@@ -101,6 +178,8 @@ namespace DataAccess_Layer.Migrations
 
                     b.HasIndex("AddedLeaderId");
 
+                    b.HasIndex("AiAnswerFileId");
+
                     b.HasIndex("DriveFolderId");
 
                     b.HasIndex("SubjectOwnerId");
@@ -122,6 +201,12 @@ namespace DataAccess_Layer.Migrations
                         .HasColumnType("bigint");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("AiGradedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("AiGradingRequestId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<long>("AssignmentId")
                         .HasColumnType("bigint");
@@ -151,6 +236,8 @@ namespace DataAccess_Layer.Migrations
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AiGradingRequestId");
 
                     b.HasIndex("AssignmentId");
 
@@ -835,6 +922,25 @@ namespace DataAccess_Layer.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("DataAccess_Layer.Entities.AiGradingSession", b =>
+                {
+                    b.HasOne("DataAccess_Layer.Entities.Assignment", "Assignment")
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DataAccess_Layer.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Assignment");
+
+                    b.Navigation("Doctor");
+                });
+
             modelBuilder.Entity("DataAccess_Layer.Entities.Assignment", b =>
                 {
                     b.HasOne("DataAccess_Layer.Entities.Doctor", "AddedDoctor")
@@ -845,6 +951,11 @@ namespace DataAccess_Layer.Migrations
                     b.HasOne("DataAccess_Layer.Entities.Student", "AddedLeader")
                         .WithMany()
                         .HasForeignKey("AddedLeaderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DataAccess_Layer.Entities.FileRecord", "AiAnswerFile")
+                        .WithMany()
+                        .HasForeignKey("AiAnswerFileId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("DataAccess_Layer.Entities.DriveFolder", "DriveFolder")
@@ -861,6 +972,8 @@ namespace DataAccess_Layer.Migrations
                     b.Navigation("AddedDoctor");
 
                     b.Navigation("AddedLeader");
+
+                    b.Navigation("AiAnswerFile");
 
                     b.Navigation("DriveFolder");
 

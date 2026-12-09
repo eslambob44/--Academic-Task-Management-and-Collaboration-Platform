@@ -20,6 +20,7 @@ public class clsAssignmentSubmissionConfiguration : IEntityTypeConfiguration<Ass
         builder.HasIndex(x => x.DoctorId);
         builder.HasIndex(x => x.FolderId)
             .IsUnique();
+        builder.HasIndex(x => x.AiGradingRequestId);
 
         builder.Property(x => x.FolderId)
             .IsRequired()

@@ -37,6 +37,17 @@ public interface IFileService
         long fileId,
         CancellationToken cancellationToken = default);
 
+    Task<(OperationResult Result, AssignmentFileResponseDTO? File)> SaveAiAnswerFileAsync(
+        long assignmentId,
+        long actorProfileId,
+        DriveUploadFile file,
+        CancellationToken cancellationToken = default);
+
+    Task<OperationResult> DeleteAiAnswerFileAsync(
+        long assignmentId,
+        long actorProfileId,
+        CancellationToken cancellationToken = default);
+
     Task<(OperationResult Result, DriveDownloadResult? File)> DownloadAssignmentAttachmentAsync(
         long enrolledSubjectId,
         long fileId,

@@ -15,6 +15,10 @@ public class Assignment
     public DateTime CreatedAtUtc { get; set; }
     public bool IsDeleted { get; set; } = false;
 
+    public string? AiInstructions { get; set; }
+    public long? AiAnswerFileId { get; set; }
+    public FileRecord? AiAnswerFile { get; set; }
+
     public EnrolledSubject? EnrolledSubject { get; set; }
     public DriveFolder? DriveFolder { get; set; }
     public Doctor? AddedDoctor { get; set; }

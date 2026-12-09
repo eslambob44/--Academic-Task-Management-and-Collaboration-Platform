@@ -4,6 +4,7 @@ using Business_Layer.Constants;
 using Business_Layer.Interfaces;
 using Business_Layer.Options;
 using Business_Layer.Services;
+using Business_Layer.Utilities;
 using DataAccess_Layer;
 using DataAccess_Layer.Constants;
 using DataAccess_Layer.Data;
@@ -109,6 +110,7 @@ builder.Services.Configure<clsEmailSettings>(builder.Configuration.GetSection("E
 builder.Services.Configure<clsPasswordResetSettings>(builder.Configuration.GetSection("PasswordReset"));
 builder.Services.Configure<clsEmailConfirmationSettings>(builder.Configuration.GetSection("EmailConfirmation"));
 builder.Services.Configure<clsAdminSeedSettings>(builder.Configuration.GetSection("Admin"));
+builder.Services.Configure<clsAiGradingSettings>(builder.Configuration.GetSection("AiGrading"));
 builder.Services.Configure<clsGoogleDriveSettings>(builder.Configuration.GetSection("GoogleDrive"));
 builder.Services.Configure<clsFileSettings>(builder.Configuration.GetSection("FileSettings"));
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(
@@ -148,6 +150,11 @@ builder.Services.AddScoped<IAssignmentRepository, clsAssignmentRepository>();
 builder.Services.AddScoped<IFileRecordRepository, clsFileRecordRepository>();
 builder.Services.AddScoped<IAssignmentService, clsAssignmentService>();
 builder.Services.AddScoped<IAssignmentNotificationService, clsAssignmentNotificationService>();
+builder.Services.AddScoped<IAiGradingRepository, clsAiGradingRepository>();
+builder.Services.AddScoped<IAiGradingService, clsAiGradingService>();
+builder.Services.AddScoped<IAssignmentGrader, clsStubAssignmentGrader>();
+builder.Services.AddScoped<IAiGradingJob, clsAiGradingJob>();
+builder.Services.AddScoped<clsTimeProvider>();
 builder.Services.AddScoped<IPdfGenerationService, clsPdfGenerationService>();
 builder.Services.AddScoped<IEnrollmentNotificationService, clsEnrollmentNotificationService>();
 builder.Services.AddScoped<IFileService, clsFileService>();
