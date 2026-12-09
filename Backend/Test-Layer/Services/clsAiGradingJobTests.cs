@@ -465,4 +465,53 @@ public class clsAiGradingJobTests
             Arg.Any<string>(),
             Arg.Any<byte[]>());
     }
+
+    [Fact]
+    public async Task RunAsync_StopsSessionWithQuotaReason_WhenGraderThrowsQuotaException()
+    {
+        var requestId = Guid.NewGuid();
+        var fixedNow = new DateTime(2025, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var session = new AiGradingSession
+        {
+            Id = 1, RequestId = requestId, AssignmentId = 10, Status = AiGradingSessionStatus.Pending,
+            ExpiresAtUtc = fixedNow.AddMinutes(60), DoctorId = 1, TotalSubmissions = 1
+        };
+        _aiGradingRepository.GetActiveSessionAsync(requestId).Returns(session);
+        _aiGradingRepository.TryStartSessionAsync(1, Arg.Any<DateTime>()).Returns(true);
+        _assignmentRepository.GetByIdAsync(10).Returns(new Assignment { Id = 10, Name = "A1", MaxGrade = 20, SubjectOwnerId = 5 });
+        _assignmentRepository.GetSubjectNameAsync(5).Returns("S1");
+        _aiGradingRepository.GetUngradedTargetsAsync(10, 100).Returns(new[] { new AiSubmissionTargetDTO { SubmissionId = 101, StudentName = "S1" } });
+        _assignmentRepository.GetSubmissionFilesAsync(101).Returns(new[] { new FileRecord { FileName = "f1.pdf", DriveFileId = "drive1", MimeType = "application/pdf" } });
+        _driveService.DownloadAsync("drive1").Returns(new DriveDownloadResult { Content = new byte[] { 1 } });
+        _assignmentRepository.GetAiAnswerFileAsync(10).Returns((FileRecord?)null);
+        _grader.GradeAsync(Arg.Any<GraderGradeRequest>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<GraderGradeResult>(new clsAiQuotaExceededException("AI provider daily quota reached.")));
+        _aiGradingRepository.CountRemainingUngradedAsync(10).Returns(0);
+        _aiGradingRepository.GetDoctorEmailAsync(1).Returns("doc@example.com");
+
+        // Return PDF data with 0 graded rows
+        _aiGradingRepository.GetAiGradingPdfDataAsync(requestId).Returns(new AiGradingPdfDataDTO
+        {
+            Rows = new List<StudentGradeRowDTO>()
+        });
+        _pdfService.GenerateAiGradingPdf(Arg.Any<AiGradingPdfDataDTO>()).Returns(new byte[] { 1, 2, 3 });
+
+        _timeProvider.GetUtcNow().Returns(fixedNow);
+
+        await _job.RunAsync(requestId);
+
+        // Should stop session exactly once with quota reason
+        await _aiGradingRepository.Received(1).StopSessionAsync(1, Arg.Any<DateTime>(), "AI provider daily quota reached");
+
+        // Should not create a next session
+        await _aiGradingRepository.DidNotReceive().CompleteAndCreateNextSessionAsync(Arg.Any<long>(), Arg.Any<AiGradingSession>(), Arg.Any<DateTime>());
+
+        // Should send report email with quota message
+        await _emailSender.Received(1).SendWithAttachmentAsync(
+            "doc@example.com",
+            Arg.Any<string>(),
+            Arg.Is<string>(s => s.Contains("daily quota")),
+            Arg.Any<string>(),
+            Arg.Any<byte[]>());
+    }
 }

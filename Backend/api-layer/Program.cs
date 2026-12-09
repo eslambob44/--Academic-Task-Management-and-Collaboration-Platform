@@ -152,7 +152,22 @@ builder.Services.AddScoped<IAssignmentService, clsAssignmentService>();
 builder.Services.AddScoped<IAssignmentNotificationService, clsAssignmentNotificationService>();
 builder.Services.AddScoped<IAiGradingRepository, clsAiGradingRepository>();
 builder.Services.AddScoped<IAiGradingService, clsAiGradingService>();
-builder.Services.AddScoped<IAssignmentGrader, clsStubAssignmentGrader>();
+builder.Services.AddHttpClient<clsOpenRouterAssignmentGrader>((sp, client) =>
+    {
+        var aiSettings = sp.GetRequiredService<IOptions<clsAiGradingSettings>>().Value;
+        if (!string.IsNullOrWhiteSpace(aiSettings.BaseUrl))
+            client.BaseAddress = new Uri(aiSettings.BaseUrl.TrimEnd('/') + "/");
+        var timeoutSeconds = aiSettings.RequestTimeoutSeconds > 0 ? aiSettings.RequestTimeoutSeconds : 150;
+        client.Timeout = TimeSpan.FromSeconds(timeoutSeconds + 30);
+    });
+
+builder.Services.AddScoped<IAssignmentGrader>(sp =>
+    {
+        var aiSettings = sp.GetRequiredService<IOptions<clsAiGradingSettings>>().Value;
+        return string.Equals(aiSettings.Provider, "OpenRouter", StringComparison.OrdinalIgnoreCase)
+            ? sp.GetRequiredService<clsOpenRouterAssignmentGrader>()
+            : new clsStubAssignmentGrader();
+    });
 builder.Services.AddScoped<IAiGradingJob, clsAiGradingJob>();
 builder.Services.AddScoped<clsTimeProvider>();
 builder.Services.AddScoped<IPdfGenerationService, clsPdfGenerationService>();

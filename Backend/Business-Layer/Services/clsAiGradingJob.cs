@@ -112,6 +112,7 @@ public class clsAiGradingJob : IAiGradingJob
             var batchHadTargets = targets.Count > 0;
             var batchSuccessfulGrades = 0;
             var deadlineHit = false;
+            var quotaHit = false;
 
             foreach (var target in targets)
             {
@@ -182,6 +183,12 @@ public class clsAiGradingJob : IAiGradingJob
                         batchSuccessfulGrades++;
                     }
                 }
+                catch (clsAiQuotaExceededException)
+                {
+                    await _aiGradingRepository.StopSessionAsync(session.Id, _timeProvider.GetUtcNow(), "AI provider daily quota reached");
+                    quotaHit = true;
+                    break;
+                }
                 catch (Exception)
                 {
                     continue;
@@ -190,6 +197,12 @@ public class clsAiGradingJob : IAiGradingJob
 
             if (deadlineHit)
                 break; // exactly one stop per session
+
+            if (quotaHit)
+            {
+                stopReason = "quota";
+                break;
+            }
 
             // Infinite-churn guard: if batch had targets but zero successful grades, stop
             if (batchHadTargets && batchSuccessfulGrades == 0)
@@ -251,6 +264,7 @@ public class clsAiGradingJob : IAiGradingJob
                 "deadline" => "The process was stopped by the 1-hour deadline.",
                 "no-progress" => "The process was stopped before completing all submissions.",
                 "handoff-failed" => "The process was stopped before completing all submissions.",
+                "quota" => "The process was stopped because the AI provider's daily quota was reached.",
                 _ => "The process completed successfully."
             };
             body += $"<p>{statusMessage}</p>";
