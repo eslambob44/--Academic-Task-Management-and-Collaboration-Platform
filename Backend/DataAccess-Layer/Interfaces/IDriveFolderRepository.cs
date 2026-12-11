@@ -5,6 +5,7 @@ namespace DataAccess_Layer.Interfaces;
 public interface IDriveFolderRepository
 {
     Task<DriveFolder?> GetByUploadIdAsync(string uploadId);
+    Task<DriveFolder?> GetByDriveFolderIdAsync(string driveFolderId);
     Task<DriveFolder?> GetByIdAsync(long id);
     Task<DriveFolder> CreateAsync(DriveFolder folder);
     Task<bool> DeleteAsync(long id);

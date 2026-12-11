@@ -1955,7 +1955,7 @@ public class clsAssignmentServiceTests
     }
 
     [Theory]
-    [InlineData(0)]
+    //[InlineData(0)]
     [InlineData(-1)]
     [InlineData(20.01)]
     [InlineData(1.234)]

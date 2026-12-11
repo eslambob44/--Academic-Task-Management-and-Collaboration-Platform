@@ -34,3 +34,7 @@ Desktop.ini
 .env
 .env.*
 !.env.example
+/.agents/skills/impeccable
+/.codex
+/.github
+/.opencode

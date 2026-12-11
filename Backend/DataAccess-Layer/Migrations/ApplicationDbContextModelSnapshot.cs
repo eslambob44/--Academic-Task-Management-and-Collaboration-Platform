@@ -115,6 +115,71 @@ namespace DataAccess_Layer.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DataAccess_Layer.Entities.AssignmentAiGradingJob", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AssignmentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SubmissionGradesCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignmentId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("AssignmentAiGradingJobs");
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.AssignmentAiGradingPreference", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AssignmentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DoctorInstructions")
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long?>("ModelAnswerFileId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignmentId")
+                        .IsUnique();
+
+                    b.HasIndex("ModelAnswerFileId");
+
+                    b.ToTable("AssignmentAiGradingPreferences");
+                });
+
             modelBuilder.Entity("DataAccess_Layer.Entities.AssignmentSubmission", b =>
                 {
                     b.Property<long>("Id")
@@ -865,6 +930,35 @@ namespace DataAccess_Layer.Migrations
                     b.Navigation("DriveFolder");
 
                     b.Navigation("EnrolledSubject");
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.AssignmentAiGradingJob", b =>
+                {
+                    b.HasOne("DataAccess_Layer.Entities.Assignment", "Assignment")
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Assignment");
+                });
+
+            modelBuilder.Entity("DataAccess_Layer.Entities.AssignmentAiGradingPreference", b =>
+                {
+                    b.HasOne("DataAccess_Layer.Entities.Assignment", "Assignment")
+                        .WithOne()
+                        .HasForeignKey("DataAccess_Layer.Entities.AssignmentAiGradingPreference", "AssignmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DataAccess_Layer.Entities.FileRecord", "ModelAnswerFile")
+                        .WithMany()
+                        .HasForeignKey("ModelAnswerFileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Assignment");
+
+                    b.Navigation("ModelAnswerFile");
                 });
 
             modelBuilder.Entity("DataAccess_Layer.Entities.AssignmentSubmission", b =>

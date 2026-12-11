@@ -1090,4 +1090,287 @@ public class clsAssignmentService : IAssignmentService
         string errorCode,
         string description) =>
         (OperationResult.Failed(errorCode, description), null);
+
+    public async Task<(OperationResult Result, AssignmentAiGradingPreferenceResponseDTO? Preference)> GetAiGradingPreferenceAsync(
+        long assignmentId,
+        long doctorId,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || doctorId <= 0)
+        {
+            return FailurePreference("InvalidRequest", "A valid assignment and doctor ID are required.");
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(assignmentId);
+        if (assignment is null)
+        {
+            return FailurePreference("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (!await _assignmentRepository.CanDoctorCreateAsync(assignment.SubjectOwnerId, doctorId))
+        {
+            return FailurePreference("NotAllowed", "You are not allowed to view AI grading preferences for this assignment.");
+        }
+
+        var preference = await _assignmentRepository.GetByAssignmentIdAsync(assignmentId);
+        if (preference is null)
+        {
+            return FailurePreference("NotFound", "No AI grading preference found for this assignment.");
+        }
+
+        var dto = new AssignmentAiGradingPreferenceResponseDTO
+        {
+            Id = preference.Id,
+            AssignmentId = preference.AssignmentId,
+            DoctorInstructions = preference.DoctorInstructions,
+            ModelAnswerFileId = preference.ModelAnswerFileId
+        };
+
+        return (OperationResult.Success(), dto);
+    }
+
+    public async Task<(OperationResult Result, AssignmentAiGradingPreferenceResponseDTO? Preference)> CreateOrUpdateAiGradingPreferenceAsync(
+        long assignmentId,
+        long doctorId,
+        CreateAiGradingPreferenceRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || doctorId <= 0 || request is null)
+        {
+            return FailurePreference("InvalidRequest", "A valid assignment, doctor ID, and request are required.");
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(assignmentId);
+        if (assignment is null)
+        {
+            return FailurePreference("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (!await _assignmentRepository.CanDoctorCreateAsync(assignment.SubjectOwnerId, doctorId))
+        {
+            return FailurePreference("NotAllowed", "You are not allowed to manage AI grading preferences for this assignment.");
+        }
+
+        // Validate ModelAnswerFileId if provided
+        if (request.ModelAnswerFileId.HasValue)
+        {
+            var fileExists = await _assignmentRepository.FileExistsAsync(request.ModelAnswerFileId.Value);
+            if (!fileExists)
+            {
+                return FailurePreference("FileNotFound", "The specified model answer file does not exist.");
+            }
+        }
+
+        // Validate DoctorInstructions length
+        if (request.DoctorInstructions?.Length > 5000)
+        {
+            return FailurePreference("InvalidRequest", "Doctor instructions must be at most 5000 characters.");
+        }
+
+        var existing = await _assignmentRepository.GetByAssignmentIdAsync(assignmentId);
+        AssignmentAiGradingPreference? saved;
+
+        if (existing is null)
+        {
+            var preference = new AssignmentAiGradingPreference
+            {
+                AssignmentId = assignmentId,
+                DoctorInstructions = string.IsNullOrWhiteSpace(request.DoctorInstructions) ? null : request.DoctorInstructions.Trim(),
+                ModelAnswerFileId = request.ModelAnswerFileId
+            };
+            saved = await _assignmentRepository.CreateAsync(preference);
+        }
+        else
+        {
+            existing.DoctorInstructions = string.IsNullOrWhiteSpace(request.DoctorInstructions) ? null : request.DoctorInstructions.Trim();
+            existing.ModelAnswerFileId = request.ModelAnswerFileId;
+            saved = await _assignmentRepository.UpdateAsync(existing);
+        }
+
+        if (saved is null)
+        {
+            return FailurePreference("Error", "Failed to save AI grading preference.");
+        }
+
+        var dto = new AssignmentAiGradingPreferenceResponseDTO
+        {
+            Id = saved.Id,
+            AssignmentId = saved.AssignmentId,
+            DoctorInstructions = saved.DoctorInstructions,
+            ModelAnswerFileId = saved.ModelAnswerFileId
+        };
+
+        return (OperationResult.Success(), dto);
+    }
+
+    public async Task<OperationResult> DeleteAiGradingPreferenceAsync(
+        long assignmentId,
+        long doctorId,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || doctorId <= 0)
+        {
+            return OperationResult.Failed("InvalidRequest", "A valid assignment and doctor ID are required.");
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(assignmentId);
+        if (assignment is null)
+        {
+            return OperationResult.Failed("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (!await _assignmentRepository.CanDoctorCreateAsync(assignment.SubjectOwnerId, doctorId))
+        {
+            return OperationResult.Failed("NotAllowed", "You are not allowed to delete AI grading preferences for this assignment.");
+        }
+
+        var deleted = await _assignmentRepository.DeleteAsync(assignmentId);
+        if (!deleted)
+        {
+            return OperationResult.Failed("NotFound", "No AI grading preference found for this assignment.");
+        }
+
+        return OperationResult.Success();
+    }
+
+    // AI Grading Job methods (internal + API)
+    public async Task<AssignmentAiGradingJob?> CreateJobAsync(long assignmentId)
+    {
+        if (assignmentId <= 0)
+        {
+            throw new ArgumentException("A valid assignment ID is required.", nameof(assignmentId));
+        }
+
+        var hasIncompleteJob = await _assignmentRepository.HasIncompleteJobAsync(assignmentId);
+        if (hasIncompleteJob)
+        {
+            return null;
+        }
+
+        return await _assignmentRepository.CreateJobAsync(assignmentId);
+    }
+
+    public async Task<bool> UpdateJobAsync(long jobId, int status, int submissionGradesCount, string? errorMessage)
+    {
+        if (jobId <= 0)
+        {
+            return false;
+        }
+
+        var job = await _assignmentRepository.GetJobAsync(jobId);
+        if (job is null)
+        {
+            return false;
+        }
+
+        job.Status = (AiGradingJobStatus)status;
+        job.SubmissionGradesCount = submissionGradesCount;
+        job.ErrorMessage = errorMessage;
+
+        return await _assignmentRepository.UpdateJobAsync(job);
+    }
+
+    public async Task<(OperationResult Result, AssignmentAiGradingJobResponseDTO? Job)> GetJobStatusAsync(
+        long jobId,
+        long doctorId,
+        CancellationToken cancellationToken = default)
+    {
+        if (jobId <= 0 || doctorId <= 0)
+        {
+            return FailureJob("InvalidRequest", "A valid job ID and doctor ID are required.");
+        }
+
+        var job = await _assignmentRepository.GetJobAsync(jobId);
+        if (job is null)
+        {
+            return FailureJob("JobNotFound", "The grading job could not be found.");
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(job.AssignmentId);
+        if (assignment is null)
+        {
+            return FailureJob("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (!await _assignmentRepository.CanDoctorCreateAsync(assignment.SubjectOwnerId, doctorId))
+        {
+            return FailureJob("NotAllowed", "You are not allowed to view this grading job.");
+        }
+
+        var dto = new AssignmentAiGradingJobResponseDTO
+        {
+            Id = job.Id,
+            AssignmentId = job.AssignmentId,
+            Status = (int)job.Status,
+            CreatedAtUtc = job.CreatedAtUtc,
+            SubmissionGradesCount = job.SubmissionGradesCount,
+            ErrorMessage = job.ErrorMessage
+        };
+
+        return (OperationResult.Success(), dto);
+    }
+
+    private static (OperationResult Result, AssignmentAiGradingPreferenceResponseDTO? Preference) FailurePreference(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+
+    private static (OperationResult Result, AssignmentAiGradingJobResponseDTO? Job) FailureJob(
+        string errorCode,
+        string description) =>
+        (OperationResult.Failed(errorCode, description), null);
+
+    // AI Grading Job internal wrappers
+    public async Task<bool> ClaimJobAsync(long jobId)
+    {
+        if (jobId <= 0)
+        {
+            return false;
+        }
+
+        var job = await _assignmentRepository.GetJobAsync(jobId);
+        if (job is null)
+        {
+            return false;
+        }
+
+        job.Status = AiGradingJobStatus.Pending;
+        return await _assignmentRepository.UpdateJobAsync(job);
+    }
+
+    public async Task<bool> CompleteJobAsync(long jobId, int count)
+    {
+        if (jobId <= 0)
+        {
+            return false;
+        }
+
+        var job = await _assignmentRepository.GetJobAsync(jobId);
+        if (job is null)
+        {
+            return false;
+        }
+
+        job.Status = AiGradingJobStatus.Completed;
+        job.SubmissionGradesCount = count;
+        return await _assignmentRepository.UpdateJobAsync(job);
+    }
+
+    public async Task<bool> FailJobAsync(long jobId, string errorMessage)
+    {
+        if (jobId <= 0)
+        {
+            return false;
+        }
+
+        var job = await _assignmentRepository.GetJobAsync(jobId);
+        if (job is null)
+        {
+            return false;
+        }
+
+        job.Status = AiGradingJobStatus.Failed;
+        job.ErrorMessage = errorMessage;
+        return await _assignmentRepository.UpdateJobAsync(job);
+    }
 }

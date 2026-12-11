@@ -485,6 +485,9 @@ public class clsAssignmentRepository : IAssignmentRepository
                                                       a.DriveFolderId == f.DriveFolderId))
             .FirstOrDefaultAsync();
 
+    public Task<bool> FileExistsAsync(long fileId) =>
+        _context.FileRecords.AnyAsync(f => f.Id == fileId);
+
     public async Task<bool> SetDriveFolderAsync(long assignmentId, long? driveFolderId) =>
         await _context.Assignments
             .Where(x => x.Id == assignmentId)
@@ -980,6 +983,85 @@ public class clsAssignmentRepository : IAssignmentRepository
             .FirstOrDefaultAsync();
     }
 
+    public async Task<AssignmentAiGradingPreference?> GetByAssignmentIdAsync(long assignmentId) =>
+        await _context.AssignmentAiGradingPreferences
+            .Include(x => x.ModelAnswerFile)
+            .FirstOrDefaultAsync(x => x.AssignmentId == assignmentId);
+
+    public async Task<AssignmentAiGradingPreference> CreateAsync(AssignmentAiGradingPreference preference)
+    {
+        _context.AssignmentAiGradingPreferences.Add(preference);
+        
+        await _context.SaveChangesAsync();
+        await _context.FileRecords.Where(x => x.Id == preference.ModelAnswerFileId).ExecuteUpdateAsync
+            (x => x.SetProperty(x=>x.Used,true));
+        return preference;
+    }
+
+    public async Task<AssignmentAiGradingPreference?> UpdateAsync(AssignmentAiGradingPreference preference)
+    {
+        var existing = await _context.AssignmentAiGradingPreferences
+            .FirstOrDefaultAsync(x => x.AssignmentId == preference.AssignmentId);
+
+        if (existing is null)
+        {
+            return null;
+        }
+
+        existing.DoctorInstructions = preference.DoctorInstructions;
+        existing.ModelAnswerFileId = preference.ModelAnswerFileId;
+
+        await _context.SaveChangesAsync();
+        await _context.FileRecords.Where(x => x.Id == preference.ModelAnswerFileId).ExecuteUpdateAsync
+    (x => x.SetProperty(x => x.Used, true));
+        return existing;
+    }
+
+    public async Task<bool> HasIncompleteJobAsync(long assignmentId) =>
+        await _context.AssignmentAiGradingJobs
+            .AnyAsync(x => x.AssignmentId == assignmentId &&
+                           (x.Status == AiGradingJobStatus.Created || x.Status == AiGradingJobStatus.Pending));
+
+    public async Task<AssignmentAiGradingJob> CreateJobAsync(long assignmentId)
+    {
+        var job = new AssignmentAiGradingJob
+        {
+            AssignmentId = assignmentId,
+            Status = AiGradingJobStatus.Created,
+            CreatedAtUtc = DateTime.UtcNow,
+            SubmissionGradesCount = 0
+        };
+
+        _context.AssignmentAiGradingJobs.Add(job);
+        await _context.SaveChangesAsync();
+        return job;
+    }
+
+    public async Task<AssignmentAiGradingJob?> GetJobAsync(long jobId) =>
+        await _context.AssignmentAiGradingJobs
+            .FirstOrDefaultAsync(x => x.Id == jobId);
+
+    public async Task<bool> UpdateJobAsync(AssignmentAiGradingJob job)
+    {
+        _context.AssignmentAiGradingJobs.Update(job);
+        return await _context.SaveChangesAsync() > 0;
+    }
+
+    public async Task<bool> DeleteAsync(long assignmentId)
+    {
+        var preference = await _context.AssignmentAiGradingPreferences
+            .FirstOrDefaultAsync(x => x.AssignmentId == assignmentId);
+
+        if (preference is null)
+        {
+            return false;
+        }
+
+        _context.AssignmentAiGradingPreferences.Remove(preference);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<AssignmentPdfDataDTO?> GetAssignmentPdfDataAsync(long assignmentId)
     {
         var assignment = await _context.Assignments
@@ -1115,4 +1197,74 @@ public class clsAssignmentRepository : IAssignmentRepository
             Files = files.ToList()
         };
     }
+
+    public async Task<AssignmentAiGradingJob?> GetPendingJobAsync(long assignmentId) =>
+        await _context.AssignmentAiGradingJobs
+            .FirstOrDefaultAsync(x => x.AssignmentId == assignmentId && x.Status == AiGradingJobStatus.Created);
+
+    public async Task<IReadOnlyList<UngradedSubmissionDTO>> GetUngradedSubmissionsAsync(long assignmentId)
+    {
+        var assignment = await _context.Assignments
+            .Where(x => x.Id == assignmentId && !x.IsDeleted)
+            .Select(x => new { x.SubjectOwnerId, x.MaxGrade })
+            .FirstOrDefaultAsync();
+
+        if (assignment is null)
+        {
+            return Array.Empty<UngradedSubmissionDTO>();
+        }
+
+        return await (
+            from enrollment in _context.StudentSubjectEnrollments
+            join submission in _context.AssignmentSubmissions
+                on new { AssignmentId = assignmentId, StudentId = enrollment.StudentId }
+                equals new { submission.AssignmentId, submission.StudentId }
+                into submissions
+            from submission in submissions.DefaultIfEmpty()
+            where enrollment.SubjectOwnerId == assignment.SubjectOwnerId
+                  && enrollment.IsAccepted
+                  && submission != null
+                  && submission.Grade == null
+            orderby enrollment.Student!.User!.UserName, enrollment.StudentId
+            select new UngradedSubmissionDTO
+            {
+                SubmissionId = submission.Id,
+                StudentId = enrollment.StudentId,
+                StudentName = enrollment.Student!.User!.UserName ?? string.Empty,
+                FolderId = submission.FolderId
+            })
+            .ToListAsync();
+    }
+
+    public Task<AssignmentSubmission?> GetSubmissionAsync(long submissionId) =>
+        _context.AssignmentSubmissions
+            .FirstOrDefaultAsync(x => x.Id == submissionId);
+
+    public async Task<Assignment?> GetAssignmentWithDetailsAsync(long assignmentId) =>
+        await _context.Assignments
+            .Where(x => x.Id == assignmentId && !x.IsDeleted)
+            .Include(x => x.EnrolledSubject)
+                .ThenInclude(es => es.Subject)
+            .Include(x => x.Submissions)
+            .FirstOrDefaultAsync();
+
+    public async Task<AssignmentAiGradingPreference?> GetAiGradingPreferenceWithModelAnswerAsync(long assignmentId) =>
+        await _context.AssignmentAiGradingPreferences
+            .Include(x => x.ModelAnswerFile).Include(x=>x.Assignment)
+        .Select(x => new AssignmentAiGradingPreference
+        {
+            AssignmentId = assignmentId,
+            Id = x.Id,
+            DoctorInstructions = x.DoctorInstructions,
+            ModelAnswerFileId = x.ModelAnswerFileId,
+            Assignment = x.Assignment,
+            ModelAnswerFile = x.ModelAnswerFile
+        })
+            .FirstOrDefaultAsync(x => x.AssignmentId == assignmentId);
+
+    public async Task<bool> HasOtherIncompleteJobAsync(long assignmentId, long excludeJobId) =>
+        await _context.AssignmentAiGradingJobs
+            .AnyAsync(x => x.AssignmentId == assignmentId
+                && x.Id != excludeJobId
+                && (x.Status == AiGradingJobStatus.Created || x.Status == AiGradingJobStatus.Pending));
 }

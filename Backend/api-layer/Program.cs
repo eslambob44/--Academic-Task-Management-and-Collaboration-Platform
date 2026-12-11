@@ -111,6 +111,7 @@ builder.Services.Configure<clsEmailConfirmationSettings>(builder.Configuration.G
 builder.Services.Configure<clsAdminSeedSettings>(builder.Configuration.GetSection("Admin"));
 builder.Services.Configure<clsGoogleDriveSettings>(builder.Configuration.GetSection("GoogleDrive"));
 builder.Services.Configure<clsFileSettings>(builder.Configuration.GetSection("FileSettings"));
+builder.Services.Configure<clsGeminiSettings>(builder.Configuration.GetSection("Ai"));
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(
     o => o.MultipartBodyLengthLimit = 26_214_400 + 1_048_576);
 
@@ -153,7 +154,9 @@ builder.Services.AddScoped<IEnrollmentNotificationService, clsEnrollmentNotifica
 builder.Services.AddScoped<IFileService, clsFileService>();
 builder.Services.AddScoped<IDoctorManagementService, clsDoctorManagementService>();
 builder.Services.AddScoped<IAdminAccountService, clsAdminAccountService>();
+builder.Services.AddScoped<IAiService, clsGeminiService>();
 builder.Services.AddScoped<IBackgroundJobClient,BackgroundJobClient>();
+builder.Services.AddScoped<clsGradingAiGradingJob>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
