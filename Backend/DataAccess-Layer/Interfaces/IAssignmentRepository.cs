@@ -75,4 +75,14 @@ public interface IAssignmentRepository
     Task<AssignmentAiGradingJob> CreateJobAsync(long assignmentId);
     Task<AssignmentAiGradingJob?> GetJobAsync(long jobId);
     Task<bool> UpdateJobAsync(AssignmentAiGradingJob job);
+
+    // AI Grading Job methods
+    Task<AssignmentAiGradingJob?> GetPendingJobAsync(long assignmentId);
+    Task<IReadOnlyList<UngradedSubmissionDTO>> GetUngradedSubmissionsAsync(long assignmentId);
+    Task<AssignmentSubmission?> GetSubmissionAsync(long submissionId);
+    Task<Assignment?> GetAssignmentWithDetailsAsync(long assignmentId);
+    Task<AssignmentAiGradingPreference?> GetAiGradingPreferenceWithModelAnswerAsync(long assignmentId);
+    Task<bool> HasOtherIncompleteJobAsync(long assignmentId, long excludeJobId);
+
+    Task<bool> FileExistsAsync(long fileId);
 }

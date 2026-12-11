@@ -17,6 +17,10 @@ public class clsDriveFolderRepository : IDriveFolderRepository
         _context.DriveFolders
             .FirstOrDefaultAsync(x => x.UploadId == uploadId);
 
+    public Task<DriveFolder?> GetByDriveFolderIdAsync(string driveFolderId) =>
+        _context.DriveFolders
+            .FirstOrDefaultAsync(x => x.DriveFolderId == driveFolderId);
+
     public Task<DriveFolder?> GetByIdAsync(long id) =>
         _context.DriveFolders
             .FirstOrDefaultAsync(x => x.Id == id);

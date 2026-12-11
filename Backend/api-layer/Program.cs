@@ -156,6 +156,7 @@ builder.Services.AddScoped<IDoctorManagementService, clsDoctorManagementService>
 builder.Services.AddScoped<IAdminAccountService, clsAdminAccountService>();
 builder.Services.AddScoped<IAiService, clsGeminiService>();
 builder.Services.AddScoped<IBackgroundJobClient,BackgroundJobClient>();
+builder.Services.AddScoped<clsGradingAiGradingJob>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

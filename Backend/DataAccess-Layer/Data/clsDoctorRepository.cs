@@ -38,6 +38,12 @@ public class clsDoctorRepository : IDoctorRepository
             })
             .FirstOrDefaultAsync();
 
+    public Task<Doctor?> GetEntityByIdAsync(long id) =>
+        _context.Doctors
+            .Where(x => x.Id == id)
+            .Include(x => x.User)
+            .FirstOrDefaultAsync();
+
     public Task<DoctorResponseDTO?> GetByUserIdAsync(long userId) =>
         _context.Doctors
             .Where(x => x.UserId == userId && !x.IsDeleted)

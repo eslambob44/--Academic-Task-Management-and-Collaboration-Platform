@@ -1,9 +1,12 @@
 using System.Security.Claims;
 using Business_Layer.Interfaces;
 using Business_Layer.Models;
+using Business_Layer.Services;
 using DataAccess_Layer.Constants;
 using DataAccess_Layer.Models;
+using Hangfire;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -15,10 +18,17 @@ namespace api_layer.Controllers.Doctor;
 public class DoctorAiGradingController : ControllerBase
 {
     private readonly IAssignmentService _assignmentService;
+    private readonly IFileService _fileService;
+    private readonly IBackgroundJobClient _backgroundJobClient;
 
-    public DoctorAiGradingController(IAssignmentService assignmentService)
+    public DoctorAiGradingController(
+        IAssignmentService assignmentService,
+        IFileService fileService,
+        IBackgroundJobClient backgroundJobClient)
     {
         _assignmentService = assignmentService;
+        _fileService = fileService;
+        _backgroundJobClient = backgroundJobClient;
     }
 
     [HttpGet("assignments/{assignmentId:long}/ai-grading")]
@@ -90,6 +100,46 @@ public class DoctorAiGradingController : ControllerBase
         return result.Succeeded ? NoContent() : Failure(result);
     }
 
+    [HttpPost("assignments/{assignmentId:long}/ai-grading/upload")]
+    [ProducesResponseType(typeof(FileUploadResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UploadAiGradingPreferenceFile(
+        long assignmentId,
+        IFormFile file)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        if (file is null || file.Length == 0)
+        {
+            return BadRequest(new
+            {
+                ErrorCode = "InvalidRequest",
+                Description = "A file is required."
+            });
+        }
+
+        var driveUploadFile = new DriveUploadFile
+        {
+            FileName = file.FileName,
+            MimeType = file.ContentType,
+            Content = file.OpenReadStream()
+        };
+
+        var (result, uploadedFile) = await _fileService.UploadAiGradingPreferenceFileAsync(
+            assignmentId,
+            profileId,
+            true,
+            driveUploadFile);
+
+        return result.Succeeded ? Ok(uploadedFile) : Failure(result);
+    }
+
     [HttpGet("ai-grading/jobs/{jobId:long}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -139,6 +189,38 @@ public class DoctorAiGradingController : ControllerBase
         ErrorCode = "InvalidProfile",
         Description = "No valid doctor profile is linked to this token."
     });
+
+    [HttpPost("assignments/{assignmentId:long}/ai-grading/start")]
+        [ProducesResponseType(StatusCodes.Status202Accepted)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> StartAiGradingJob(long assignmentId)
+        {
+            if (!TryGetProfileId(out var doctorId))
+            {
+                return InvalidProfile();
+            }
+
+            // Create the job (validates no incomplete job exists)
+            var job = await _assignmentService.CreateJobAsync(assignmentId);
+            if (job is null)
+            {
+                return Conflict(new
+                {
+                    ErrorCode = "JobAlreadyExists",
+                    Description = "A grading job is already in progress for this assignment."
+                });
+            }
+
+            // Enqueue the background job
+            _backgroundJobClient.Enqueue<clsGradingAiGradingJob>(
+                j => j.ExecuteAsync(assignmentId, doctorId, CancellationToken.None));
+
+            return Accepted(new { JobId = job.Id });
+        }
 
     private IActionResult Failure(OperationResult result) => result.ErrorCode switch
     {

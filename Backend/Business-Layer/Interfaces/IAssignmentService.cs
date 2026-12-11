@@ -127,7 +127,12 @@ public interface IAssignmentService
         CancellationToken cancellationToken = default);
 
     // AI Grading Jobs (internal + API)
-    Task<AssignmentAiGradingJob> CreateJobAsync(long assignmentId);
+    Task<AssignmentAiGradingJob?> CreateJobAsync(long assignmentId);
     Task<bool> UpdateJobAsync(long jobId, int status, int submissionGradesCount, string? errorMessage);
     Task<(OperationResult Result, AssignmentAiGradingJobResponseDTO? Job)> GetJobStatusAsync(long jobId, long doctorId, CancellationToken cancellationToken = default);
+
+    // AI Grading Job internal wrappers
+    Task<bool> ClaimJobAsync(long jobId);
+    Task<bool> CompleteJobAsync(long jobId, int count);
+    Task<bool> FailJobAsync(long jobId, string errorMessage);
 }

@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Grading Roadmap — Doctor Assignment Flow</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #1e293b;
+            --panel-hover: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-hover: #7dd3fc;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #60a5fa;
+            --border: #475569;
+            --step-created: #64748b;
+            --step-pending: #f59e0b;
+            --step-completed: #22c55e;
+            --step-failed: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ---------- Header ---------- */
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 2rem 1.5rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        header .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        header h1 .icon {
+            width: 32px;
+            height: 32px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.25rem;
+        }
+
+        header p.subtitle {
+            color: var(--muted);
+            font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        .tag {
+            display: inline-block;
+            margin-top: 1rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: var(--panel);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+        }
+
+        /* ---------- Main ---------- */
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        .intro {
+            margin-bottom: 3rem;
+        }
+
+        .intro h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--accent);
+        }
+
+        .intro p {
+            color: var(--muted);
+            max-width: 700px;
+            font-size: 1rem;
+        }
+
+        /* ---------- Phase cards ---------- */
+        .phase {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+        }
+
+        .phase:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            border-color: var(--accent);
+        }
+
+        .phase-header {
+            padding: 1.25rem 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.2);
+            user-select: none;
+        }
+
+        .phase-header h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .phase-header h3 .num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .phase-header .chevron {
+            color: var(--muted);
+            font-size: 1.25rem;
+            transition: transform 0.2s;
+        }
+
+        .phase.open .chevron {
+            transform: rotate(180deg);
+        }
+
+        .phase-body {
+            padding: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s ease;
+        }
+
+        .phase.open .phase-body {
+            max-height: 2000px;
+        }
+
+        .phase-content {
+            padding: 1.5rem;
+        }
+
+        /* ---------- Steps ---------- */
+        .steps {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .steps { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (min-width: 1024px) {
+            .steps { grid-template-columns: 1fr 1fr 1fr; }
+        }
+
+        .step {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .step::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: var(--muted);
+            opacity: 0.5;
+        }
+
+        .step.active::before {
+            background: var(--accent);
+            opacity: 1;
+            box-shadow: 0 0 12px var(--accent);
+        }
+
+        .step-badge {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.15rem 0.5rem;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .step-badge.created { background: rgba(100,116,139,0.2); color: var(--step-created); }
+        .step-badge.pending { background: rgba(245,158,11,0.2); color: var(--step-pending); }
+        .step-badge.completed { background: rgba(34,197,94,0.2); color: var(--step-completed); }
+        .step-badge.failed { background: rgba(239,68,68,0.2); color: var(--step-failed); }
+
+        .step-number {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--muted);
+            margin-bottom: 0.25rem;
+            display: block;
+        }
+
+        .step-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .step-desc {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 0.75rem;
+        }
+
+        .step-code {
+            background: #0b1120;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 0.75rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.8rem;
+            color: #a5f3fc;
+            overflow-x: auto;
+            margin-bottom: 0.75rem;
+        }
+
+        .step-file {
+            font-size: 0.75rem;
+            color: var(--accent);
+            font-weight: 600;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        /* ---------- API block ---------- */
+        .api-block {
+            background: rgba(15, 23, 42, 0.6);
+            border-left: 3px solid var(--accent);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .api-method {
+            display: inline-block;
+            font-family: ui-monospace, monospace;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            margin-right: 0.5rem;
+        }
+
+        .api-get { background: rgba(56,189,248,0.15); color: var(--accent); }
+        .api-post { background: rgba(139,92,246,0.15); color: #a78bfa; }
+        .api-put { background: rgba(244,114,182,0.15); color: #f472b6; }
+        .api-delete { background: rgba(239,68,68,0.15); color: var(--danger); }
+
+        .api-path {
+            font-family: ui-monospace, monospace;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+        }
+
+        .api-desc {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 0.25rem;
+        }
+
+        /* ---------- Timeline ---------- */
+        .timeline {
+            position: relative;
+            padding: 2rem 0;
+            margin: 2rem 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--accent), #1e293b);
+            transform: translateX(-50%);
+        }
+
+        @media (max-width: 768px) {
+            .timeline::before { left: 24px; }
+        }
+
+        .timeline-item {
+            display: flex;
+            justify-content: flex-end;
+            padding-right: 60px;
+            position: relative;
+            margin-bottom: 2.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .timeline-item {
+                padding-left: 60px;
+                padding-right: 0;
+                justify-content: flex-start;
+            }
+        }
+
+        .timeline-item:nth-child(even) {
+            justify-content: flex-start;
+            padding-right: 0;
+            padding-left: 60px;
+        }
+
+        @media (max-width: 768px) {
+            .timeline-item:nth-child(even) {
+                padding-left: 60px;
+                padding-right: 0;
+                justify-content: flex-start;
+            }
+        }
+
+        .timeline-marker {
+            position: absolute;
+            top: 0;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--panel);
+            border: 2px solid var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: var(--accent);
+            z-index: 2;
+        }
+
+        @media (max-width: 768px) {
+            .timeline-marker { left: 24px; transform: translateX(-50%); }
+        }
+
+        .timeline-item:nth-child(even) .timeline-marker {
+            right: 50%;
+            transform: translateX(50%);
+        }
+
+        @media (max-width: 768px) {
+            .timeline-item:nth-child(even) .timeline-marker {
+                right: auto;
+                left: 24px;
+                transform: translateX(-50%);
+            }
+        }
+
+        .timeline-content {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.25rem 1.5rem;
+            max-width: 480px;
+            position: relative;
+        }
+
+        .timeline-item:nth-child(even) .timeline-content {
+            /* mirrored handled by flex */
+        }
+
+        .timeline-code {
+            font-family: ui-monospace, monospace;
+            font-size: 0.75rem;
+            background: #0b1120;
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            margin-top: 0.5rem;
+            color: #a5f3fc;
+            overflow-x: auto;
+            display: block;
+        }
+
+        /* ---------- Internals detail ---------- */
+        .internals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .internal-card {
+            background: rgba(15,23,42,0.4);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .internal-card h4 {
+            font-size: 0.85rem;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .internal-card ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .internal-card li {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-bottom: 0.3rem;
+            padding-left: 1rem;
+            position: relative;
+        }
+
+        .internal-card li::before {
+            content: '▹';
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+            font-size: 0.6rem;
+        }
+
+        /* ---------- Gap / notes ---------- */
+        .gap-box {
+            background: rgba(239,68,68,0.1);
+            border: 1px dashed var(--danger);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .gap-box h4 {
+            color: var(--danger);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .gap-box p {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin: 0;
+        }
+
+        /* ---------- Tables ---------- */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+        }
+
+        th, td {
+            border: 1px solid var(--border);
+            padding: 0.6rem 0.75rem;
+            text-align: left;
+        }
+
+        th {
+            background: rgba(15,23,42,0.4);
+            color: var(--accent);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+
+        tr:nth-child(even) td {
+            background: rgba(15,23,42,0.2);
+        }
+
+        /* ---------- Controls ---------- */
+        .controls {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        button {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1.25rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover { transform: translateY(-1px); opacity: 0.9; }
+        button:active { transform: translateY(0); }
+
+        .btn-primary {
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        .btn-primary:hover { background: var(--accent-hover); }
+
+        .btn-ghost {
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* ---------- Status badge ---------- */
+        .status-badge {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.15rem 0.5rem;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-left: 0.5rem;
+        }
+
+        .status-created { background: rgba(100,116,139,0.2); color: var(--step-created); border: 1px solid var(--step-created); }
+        .status-pending { background: rgba(245,158,11,0.2); color: var(--step-pending); border: 1px solid var(--step-pending); }
+        .status-completed { background: rgba(34,197,94,0.2); color: var(--step-completed); border: 1px solid var(--step-completed); }
+        .status-failed { background: rgba(239,68,68,0.2); color: var(--step-failed); border: 1px solid var(--step-failed); }
+
+        /* ---------- Footer ---------- */
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 2rem 1.5rem;
+            margin-top: 3rem;
+            color: var(--muted);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        /* ---------- Modal ---------- */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .modal.open { display: flex; }
+
+        .modal-content {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 700px;
+            max-height: 85vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .modal-close:hover { color: var(--text); }
+
+        /* ---------- Toast ---------- */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            color: var(--text);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            z-index: 1000;
+            transform: translateX(120%);
+            transition: transform 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .toast.show { transform: translateX(0); }
+
+        /* ---------- Expand all toggle ---------- */
+        .expand-toggle {
+            margin-left: auto;
+            font-size: 0.8rem;
+            color: var(--accent);
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .expand-toggle:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="container">
+        <h1><span class="icon">🎓</span>AI Grading Roadmap</h1>
+        <p class="subtitle">Doctor's existing assignment → AI grade → PDF report → Email delivery</p>
+        <span class="tag">Backend: .NET 9 · Hangfire · Gemini · MailKit · QuestPDF</span>
+    </div>
+</header>
+
+<main>
+    <section class="intro">
+        <h2>Complete End-to-End Flow</h2>
+        <p>A doctor who already has an assignment kicks off AI grading, the backend runs it as a Hangfire background job, each student submission is graded by Gemini, grades are saved, a PDF report is generated, and the doctor receives an email with the results.</p>
+
+        <div class="controls">
+            <button class="btn-primary" onclick="expandAll()">Expand All Phases</button>
+            <button class="btn-ghost" onclick="collapseAll()">Collapse All</button>
+            <button class="btn-ghost" onclick="showSequence()">View Sequence Diagram</button>
+        </div>
+    </section>
+
+    <!-- Phase 1: Doctor API Calls -->
+    <section class="phase" id="phase-1">
+        <div class="phase-header" onclick="togglePhase('phase-1')">
+            <h3><span class="num">1</span>Doctor API Calls (Client → Server)<span class="expand-toggle">Expand ▾</span></h3>
+            <span class="chevron">▾</span>
+        </div>
+        <div class="phase-body">
+            <div class="phase-content">
+                <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1rem;">All requests go under <code>/api/doctor</code> with <code>Authorization: Bearer &lt;jwt&gt;</code>. The controller has <code>[Authorize(Roles=Doctor, Policy=NotDeleted)]</code>.</p>
+
+                <div class="steps">
+                    <div class="step">
+                        <span class="step-badge created">Created</span>
+                        <span class="step-number">1.1</span>
+                        <div class="step-title">GET — Fetch AI-grading preference</div>
+                        <div class="step-desc">Reads the current grading instructions and model-answer file for this assignment.</div>
+                        <div class="api-block">
+                            <span class="api-method api-get">GET</span>
+                            <span class="api-path">/api/doctor/assignments/{assignmentId}/ai-grading</span>
+                            <div class="api-desc">Returns <code>AssignmentAiGradingPreferenceResponseDTO</code> (instructions, model answer file info). 403 if not owner, 404 if missing.</div>
+                        </div>
+                        <div class="step-file">DoctorAiGradingController.GetAiGradingPreference → clsAssignmentService.GetAiGradingPreferenceAsync</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-badge pending">Pending</span>
+                        <span class="step-number">1.2</span>
+                        <div class="step-title">POST — Create / Update preference</div>
+                        <div class="step-desc">Doctor sets grading rubric/instructions and optionally attaches a model-answer file (already uploaded to Google Drive).</div>
+                        <div class="api-block">
+                            <span class="api-method api-post">POST</span>
+                            <span class="api-path">/api/doctor/assignments/{assignmentId}/ai-grading</span>
+                            <div class="api-desc">Body: <code>CreateAiGradingPreferenceRequest</code> { DoctorInstructions?, ModelAnswerFileId? }</div>
+                        </div>
+                        <div class="step-file">DoctorAiGradingController.CreateOrUpdateAiGradingPreference → clsAssignmentService.CreateOrUpdateAiGradingPreferenceAsync</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-badge pending">Pending</span>
+                        <span class="step-number">1.3</span>
+                        <div class="step-title">POST — Start AI grading job</div>
+                        <div class="step-desc">Creates the job row (<code>Status = Created</code>) and enqueues a Hangfire background job. HTTP ends here with 202 Accepted.</div>
+                        <div class="api-block">
+                            <span class="api-method api-post">POST</span>
+                            <span class="api-path">/api/doctor/assignments/{assignmentId}/ai-grading/start</span>
+                            <div class="api-desc">Returns <code>{ JobId }</code> with 202 Accepted. 409 Conflict if a job is already in progress.</div>
+                        </div>
+                        <div class="step-file">DoctorAiGradingController.StartAiGradingJob → CreateJobAsync → _backgroundJobClient.Enqueue&lt;clsGradingAiGradingJob&gt;</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-badge created">Created</span>
+                        <span class="step-number">1.4</span>
+                        <div class="step-title">GET — Poll job status</div>
+                        <div class="step-desc">Doctor checks progress anytime. Verifies the doctor owns the subject before returning status.</div>
+                        <div class="api-block">
+                            <span class="api-method api-get">GET</span>
+                            <span class="api-path">/api/doctor/ai-grading/jobs/{jobId}</span>
+                            <div class="api-desc">Returns <code>AssignmentAiGradingJobResponseDTO</code> — Status (0=Created, 1=Pending, 2=Completed, 3=Failed), SubmissionGradesCount, ErrorMessage.</div>
+                        </div>
+                        <div class="step-file">DoctorAiGradingController.GetJobStatus → clsAssignmentService.GetJobStatusAsync</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Phase 2: Internal Background Job -->
+    <section class="phase" id="phase-2">
+        <div class="phase-header" onclick="togglePhase('phase-2')">
+            <h3><span class="num">2</span>Internal Background Job (Hangfire Worker)<span class="expand-toggle">Expand ▾</span></h3>
+            <span class="chevron">▾</span>
+        </div>
+        <div class="phase-body">
+            <div class="phase-content">
+                <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1rem;"><code>clsGradingAiGradingJob.ExecuteAsync(assignmentId, doctorId, hangfireToken)</code> runs on a background thread with a <strong>1-hour hard timeout</strong>.</p>
+
+                <div class="steps">
+                    <div class="step">
+                        <span class="step-number">2.1</span>
+                        <div class="step-title">Authorization check</div>
+                        <div class="step-desc">Loads assignment via <code>GetAssignmentWithDetailsAsync</code>, then <code>CanDoctorCreateAsync(assignment.SubjectOwnerId, doctorId)</code>. If not allowed → failure email and return.</div>
+                        <div class="step-file">clsGradingAiGradingJob lines 54–68</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-number">2.2</span>
+                        <div class="step-title">Find pending job</div>
+                        <div class="step-desc"><code>GetPendingJobAsync(assignmentId)</code> finds a job with <code>Status == Created</code>. If none → failure email ("No grading job found").</div>
+                        <div class="step-file">clsGradingAiGradingJob lines 71–77</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-number">2.3</span>
+                        <div class="step-title">Duplicate job guard</div>
+                        <div class="step-desc"><code>HasIncompleteJobAsync</code> then <code>HasOtherIncompleteJobAsync(assignmentId, job.Id)</code>. If another Created/Pending job exists → mark Failed + email.</div>
+                        <div class="step-file">clsGradingAiGradingJob lines 80–95</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-number">2.4</span>
+                        <div class="step-title">Claim the job</div>
+                        <div class="step-desc"><code>ClaimJobAsync(job.Id)</code> sets <code>Status = Pending</code>. If claim fails (race) → failure email.</div>
+                        <div class="step-file">clsGradingAiGradingJob lines 97–106</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-number">2.5</span>
+                        <div class="step-title">Load AI grading preference</div>
+                        <div class="step-desc"><code>GetAiGradingPreferenceWithModelAnswerAsync(assignmentId)</code>. If null → Fail + email ("No AI grading preferences configured").</div>
+                        <div class="step-file">clsGradingAiGradingJob lines 109–114</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-number">2.6</span>
+                        <div class="step-title">Download model answer file</div>
+                        <div class="step-desc">If <code>ModelAnswerFileId</code> set, <code>DownloadAssignmentAttachmentAsync(...)</code> fetches it from Google Drive into a <code>MemoryStream</code> for the AI session.</div>
+                        <div class="step-file">clsGradingAiGradingJob lines 117–135</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-number">2.7</span>
+                        <div class="step-title">Build AI system prompt</div>
+                        <div class="step-desc"><code>BuildFirstMessage(...)</code> instructs Gemini to grade 0→max grade, return JSON <code>{"grade":&lt;number&gt;,"feedback":"&lt;string&gt;"}</code>, clamp to max, 2 decimals.</div>
+                        <div class="step-file">clsGradingAiGradingJob lines 278–303</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-number">2.8</span>
+                        <div class="step-title">Build ungraded queue</div>
+                        <div class="step-desc"><code>GetUngradedSubmissionsAsync(assignmentId)</code> → <code>Queue&lt;UngradedSubmissionDTO&gt;</code>. If empty → Fail + email.</div>
+                        <div class="step-file">clsGradingAiGradingJob lines 141–149</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-number">2.9</span>
+                        <div class="step-title">Batch processing loop</div>
+                        <div class="step-desc">Batches of <strong>50</strong>. Each batch goes through <code>ProcessBatchAsync</code>. Retries on Gemini 429/503 with exponential backoff. Fails over to next AI service if one dies.</div>
+                        <div class="step-file">clsGradingAiGradingJob lines 152–205</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-number">2.10</span>
+                        <div class="step-title">Finalize job status</div>
+                        <div class="step-desc">Queue empty → <code>CompleteJobAsync</code> (<code>Status=Completed</code>). All services failed / zero graded / partial → Fail + email.</div>
+                        <div class="step-file">clsGradingAiGradingJob lines 208–237</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-number">2.11</span>
+                        <div class="step-title">Generate PDF report</div>
+                        <div class="step-desc"><code>_pdfService.GenerateAiGradingReportPdf(assignment.Name, doctorInstructions, gradedInThisRun)</code> → QuestPDF → <code>byte[]</code> with per-student grades, feedback, and summary stats.</div>
+                        <div class="step-file">clsGradingAiGradingJob lines 242–244 · clsPdfGenerationService</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-number">2.12</span>
+                        <div class="step-title">Send email to doctor</div>
+                        <div class="step-desc"><code>_emailService.SendAsync(doctorEmail, subject, body)</code> via SMTP (MailKit). Subject: "AI Grading Complete: &lt;name&gt;" or "AI Grading Partial: &lt;name&gt;".</div>
+                        <div class="step-file">clsGradingAiGradingJob lines 247–264 · clsMailKitEmailSender</div>
+                    </div>
+                </div>
+
+                <div class="gap-box">
+                    <h4>⚠️ Observed gap in current code</h4>
+                    <p>The PDF <code>byte[]</code> is generated but <strong>not attached</strong> to the email — <code>SendAsync</code> only sends a text body. To attach the PDF, extend <code>IEmailSender</code> / the call to support attachments.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Phase 3: Inside ProcessBatchAsync -->
+    <section class="phase" id="phase-3">
+        <div class="phase-header" onclick="togglePhase('phase-3')">
+            <h3><span class="num">3</span>Inside ProcessBatchAsync (per batch of 50)<span class="expand-toggle">Expand ▾</span></h3>
+            <span class="chevron">▾</span>
+        </div>
+        <div class="phase-body">
+            <div class="phase-content">
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-marker">1</div>
+                        <div class="timeline-content">
+                            <div style="font-size:0.75rem; color:var(--accent); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Start AI session</div>
+                            <div class="timeline-code">aiService.StartSessionAsync("gemini-1.5-pro", firstMessage, ct)</div>
+                            <p style="font-size:0.85rem; color:var(--muted); margin-top:0.5rem;">Creates a Gemini chat session (in-memory <code>ConcurrentDictionary</code>) seeded with the system prompt.</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-marker">2</div>
+                        <div class="timeline-content">
+                            <div style="font-size:0.75rem; color:var(--accent); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Send model answer file</div>
+                            <div class="timeline-code">SendMessageUntilSuccessAsync(sessionId, "Here is the model answer file:", [stream])</div>
+                            <p style="font-size:0.85rem; color:var(--muted); margin-top:0.5rem;">Uploads the model answer to Gemini Files API and sends it as context.</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-marker">3</div>
+                        <div class="timeline-content">
+                            <div style="font-size:0.75rem; color:var(--accent); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">For each submission</div>
+                            <p style="font-size:0.85rem; color:var(--muted); margin-top:0.5rem;">Download submission files → build <code>"Student Name: {name}\n\nSubmission Files Attached."</code> → send to Gemini with files attached.</p>
+                            <div class="timeline-code">aiService.SendMessageUntilSuccessAsync(sessionId, studentMessage, files)</div>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-marker">4</div>
+                        <div class="timeline-content">
+                            <div style="font-size:0.75rem; color:var(--accent); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Parse AI response</div>
+                            <div class="timeline-code">ParseAiResponse(response, assignment.MaxGrade)</div>
+                            <p style="font-size:0.85rem; color:var(--muted); margin-top:0.5rem;">Extracts JSON <code>{grade, feedback}</code>, clamps grade 0→max, rounds to 2 decimals.</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-marker">5</div>
+                        <div class="timeline-content">
+                            <div style="font-size:0.75rem; color:var(--accent); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Idempotency + save grade</div>
+                            <p style="font-size:0.85rem; color:var(--muted); margin-top:0.5perm;">Re-queries submission; if already graded, skip. Otherwise <code>GradeSubmissionAsync</code> → <code>UpdateGradeAsync</code> sets <code>GradingState = Graded</code> and enqueues a student notification email.</p>
+                            <div class="timeline-code">_assignmentService.GradeSubmissionAsync(assignmentId, submissionId, doctorId, {Grade, Feedback})</div>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-marker">6</div>
+                        <div class="timeline-content">
+                            <div style="font-size:0.75rem; color:var(--accent); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Persist progress + end session</div>
+                            <p style="font-size:0.85rem; color:var(--muted); margin-top:0.5rem;">Adds <code>GradedSubmissionRecord</code> to PDF list, increments <code>job.SubmissionGradesCount</code>, <code>UpdateJobAsync(job)</code>. Finally <code>EndSessionAsync</code>.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Phase 4: Email -->
+    <section class="phase" id="phase-4">
+        <div class="phase-header" onclick="togglePhase('phase-4')">
+            <h3><span class="num">4</span>The Email the Doctor Receives<span class="expand-toggle">Expand ▾</span></h3>
+            <span class="chevron">▾</span>
+        </div>
+        <div class="phase-body">
+            <div class="phase-content">
+                <div class="steps">
+                    <div class="step">
+                        <span class="step-badge completed">Success</span>
+                        <span class="step-number">4.1</span>
+                        <div class="step-title">All submissions graded</div>
+                        <div class="api-block">
+                            <span class="api-method api-get">To</span>
+                            <span class="api-path">doctor.User.Email (via SMTP / MailKit)</span>
+                            <div class="api-desc"><strong>Subject:</strong> AI Grading Complete: &lt;Assignment Name&gt;<br><strong>Body:</strong> AI grading for assignment '<name>' has completed successfully. &lt;N&gt; submissions were graded.</div>
+                        </div>
+                        <div class="step-file">clsGradingAiGradingJob lines 247–264</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-badge failed">Failure</span>
+                        <span class="step-number">4.2</span>
+                        <div class="step-title">Any failure path</div>
+                        <div class="api-block">
+                            <span class="api-method api-get">To</span>
+                            <span class="api-path">doctor.User.Email (via SMTP / MailKit)</span>
+                            <div class="api-desc"><strong>Subject:</strong> AI Grading Failed: Assignment ID &lt;jobId&gt;<br><strong>Body:</strong> AI grading could not be completed. No submissions were graded.</div>
+                        </div>
+                        <div class="step-file">clsGradingAiGradingJob lines 474–491</div>
+                    </div>
+
+                    <div class="step">
+                        <span class="step-badge pending">Timeout</span>
+                        <span class="step-number">4.3</span>
+                        <div class="step-title">1-hour timeout</div>
+                        <div class="api-block">
+                            <span class="api-method api-get">To</span>
+                            <span class="api-path">doctor.User.Email (via SMTP / MailKit)</span>
+                            <div class="api-desc"><strong>Subject:</strong> AI Grading Failed: Assignment ID &lt;jobId&gt;<br><strong>Body:</strong> Job timed out after 1 hour</div>
+                        </div>
+                        <div class="step-file">clsGradingAiGradingJob lines 208–211</div>
+                    </div>
+                </div>
+
+                <div class="internals-grid">
+                    <div class="internal-card">
+                        <h4>SMTP sender</h4>
+                        <ul>
+                            <li><code>clsMailKitEmailSender : IEmailSender</code></li>
+                            <li>Connects to <code>clsEmailSettings.Host:Port</code></li>
+                            <li>Authenticates with UserName / Password</li>
+                            <li>Security: SslOnConnect / None / StartTlsWhenAvailable</li>
+                        </ul>
+                    </div>
+                    <div class="internal-card">
+                        <h4>Doctor email source</h4>
+                        <ul>
+                            <li><code>GetDoctorEmailAsync(doctorId)</code></li>
+                            <li>Loads Doctor entity → IdentityUser → <code>User.Email</code></li>
+                        </ul>
+                    </div>
+                    <div class="internal-card">
+                        <h4>PDF content</h4>
+                        <ul>
+                            <li>QuestPDF A4 report</li>
+                            <li>Per-student: name, ID, feedback, grade</li>
+                            <li>Summary: total, average, min, max</li>
+                            <li><em>Not currently attached to email</em></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Phase 5: Data model -->
+    <section class="phase" id="phase-5">
+        <div class="phase-header" onclick="togglePhase('phase-5')">
+            <h3><span class="num">5</span>Data Model (Tables Involved)<span class="expand-toggle">Expand ▾</span></h3>
+            <span class="chevron">▾</span>
+        </div>
+        <div class="phase-body">
+            <div class="phase-content">
+                <table>
+                    <thead>
+                        <tr><th>Table</th><th>Purpose</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>AssignmentAiGradingJobs</code></td>
+                            <td>One row per grading job: Id, AssignmentId, Status (Created/Pending/Completed/Failed), CreatedAtUtc, SubmissionGradesCount, ErrorMessage</td>
+                        </tr>
+                        <tr>
+                            <td><code>AssignmentAiGradingPreferences</code></td>
+                            <td>Doctor's grading config: Id, AssignmentId, DoctorInstructions, ModelAnswerFileId (FK → Files)</td>
+                        </tr>
+                        <tr>
+                            <td><code>AssignmentSubmissions</code></td>
+                            <td>Student submissions; <code>Grade</code> and <code>GradingState</code> updated by the job</td>
+                        </tr>
+                        <tr>
+                            <td><code>FileRecord</code></td>
+                            <td>Stored files (model answer + submission attachments), backed by Google Drive</td>
+                        </tr>
+                        <tr>
+                            <td><code>Doctors</code> / <code>IdentityUser</code></td>
+                            <td>Doctor profile + email (recipient of the report email)</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <table style="margin-top:1.5rem;">
+                    <thead>
+                        <tr><th>Job Status</th><th>Value</th><th>Meaning</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><span class="status-badge status-created">Created</span></td><td>0</td><td>Job inserted, waiting to be picked up by Hangfire</td></tr>
+                        <tr><td><span class="status-badge status-pending">Pending</span></td><td>1</td><td>Claimed by worker, actively grading</td></tr>
+                        <tr><td><span class="status-badge status-completed">Completed</span></td><td>2</td><td>All submissions in queue processed</td></tr>
+                        <tr><td><span class="status-badge status-failed">Failed</span></td><td>3</td><td>Error / timeout / no services / no submissions</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <p>Academic Task Management and Collaboration Platform — Backend · AI Grading Roadmap</p>
+    <p style="font-size:0.75rem; margin-top:0.5rem;">Source: <code>Backend/Business-Layer/Services/clsGradingAiGradingJob.cs</code>, <code>api-layer/Controllers/Doctor/DoctorAiGradingController.cs</code>, <code>Backend/DataAccess-Layer/</code></p>
+</footer>
+
+<!-- Sequence modal -->
+<div class="modal" id="seqModal">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeSequence()">×</button>
+        <h2 style="margin-bottom:1rem; color:var(--accent);">Full Call Sequence</h2>
+        <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.85rem; line-height:1.9; white-space:pre-wrap; color:#cbd5e1;">
+Doctor
+  │
+  ├─► POST /api/doctor/assignments/{id}/ai-grading          (set preferences)
+  │       └─► Business-Layer: CreateOrUpdateAiGradingPreferenceAsync
+  │
+  ├─► POST /api/doctor/assignments/{id}/ai-grading/start    (kick off grading)
+  │       └─► Business-Layer: CreateJobAsync  →  INSERT AssignmentAiGradingJob (Status=Created)
+  │       └─► Hangfire: Enqueue clsGradingAiGradingJob.ExecuteAsync
+  │       └─► HTTP 202 Accepted { JobId }  (request ends)
+  │
+  │  [BACKGROUND WORKER – Hangfire]
+  │       ├─► CanDoctorCreateAsync (authorize)
+  │       ├─► GetPendingJobAsync / ClaimJobAsync (Status → Pending)
+  │       ├─► GetAiGradingPreferenceWithModelAnswerAsync
+  │       ├─► Download model answer file (Google Drive)
+  │       ├─► GetUngradedSubmissionsAsync (build queue)
+  │       ├─► Loop: batches of 50 → ProcessBatchAsync
+  │       │       ├─► Gemini: StartSession + SendMessageUntilSuccess (model answer + each submission file)
+  │       │       ├─► ParseAiResponse (JSON {grade, feedback})
+  │       │       ├─► GradeSubmissionAsync → UpdateGradeAsync (GradingState=Graded) + enqueue student email
+  │       │       └─► UpdateJobAsync (persist count)
+  │       ├─► CompleteJobAsync (Status=Completed)
+  │       ├─► GenerateAiGradingReportPdf (QuestPDF)
+  │       └─► SendAsync (SMTP email to doctor with result)
+  │
+  └─► GET /api/doctor/ai-grading/jobs/{jobId}               (poll status, optional)
+        </div>
+    </div>
+</div>
+
+<script>
+    function togglePhase(id) {
+        const phase = document.getElementById(id);
+        const isOpen = phase.classList.contains('open');
+        phase.classList.toggle('open');
+    }
+
+    function expandAll() {
+        document.querySelectorAll('.phase').forEach(p => p.classList.add('open'));
+        showToast('All phases expanded');
+    }
+
+    function collapseAll() {
+        document.querySelectorAll('.phase').forEach(p => p.classList.remove('open'));
+        showToast('All phases collapsed');
+    }
+
+    function showSequence() {
+        document.getElementById('seqModal').classList.add('open');
+    }
+
+    function closeSequence() {
+        document.getElementById('seqModal').classList.remove('open');
+    }
+
+    function showToast(msg) {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = `<span>✓</span><span>${msg}</span>`;
+        document.body.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.add('show'));
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 300);
+        }, 2000);
+    }
+
+    // Close modal on outside click
+    document.getElementById('seqModal').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('seqModal')) closeSequence();
+    });
+</script>
+</body>
+</html>

@@ -1154,10 +1154,10 @@ public class clsAssignmentService : IAssignmentService
         // Validate ModelAnswerFileId if provided
         if (request.ModelAnswerFileId.HasValue)
         {
-            var file = await _assignmentRepository.GetFileAsync(assignmentId, request.ModelAnswerFileId.Value);
-            if (file is null)
+            var fileExists = await _assignmentRepository.FileExistsAsync(request.ModelAnswerFileId.Value);
+            if (!fileExists)
             {
-                return FailurePreference("FileNotFound", "The specified model answer file does not exist or does not belong to this assignment.");
+                return FailurePreference("FileNotFound", "The specified model answer file does not exist.");
             }
         }
 
@@ -1234,7 +1234,7 @@ public class clsAssignmentService : IAssignmentService
     }
 
     // AI Grading Job methods (internal + API)
-    public async Task<AssignmentAiGradingJob> CreateJobAsync(long assignmentId)
+    public async Task<AssignmentAiGradingJob?> CreateJobAsync(long assignmentId)
     {
         if (assignmentId <= 0)
         {
@@ -1244,7 +1244,7 @@ public class clsAssignmentService : IAssignmentService
         var hasIncompleteJob = await _assignmentRepository.HasIncompleteJobAsync(assignmentId);
         if (hasIncompleteJob)
         {
-            throw new InvalidOperationException("A grading job is already in progress for this assignment.");
+            return null;
         }
 
         return await _assignmentRepository.CreateJobAsync(assignmentId);
@@ -1319,4 +1319,58 @@ public class clsAssignmentService : IAssignmentService
         string errorCode,
         string description) =>
         (OperationResult.Failed(errorCode, description), null);
+
+    // AI Grading Job internal wrappers
+    public async Task<bool> ClaimJobAsync(long jobId)
+    {
+        if (jobId <= 0)
+        {
+            return false;
+        }
+
+        var job = await _assignmentRepository.GetJobAsync(jobId);
+        if (job is null)
+        {
+            return false;
+        }
+
+        job.Status = AiGradingJobStatus.Pending;
+        return await _assignmentRepository.UpdateJobAsync(job);
+    }
+
+    public async Task<bool> CompleteJobAsync(long jobId, int count)
+    {
+        if (jobId <= 0)
+        {
+            return false;
+        }
+
+        var job = await _assignmentRepository.GetJobAsync(jobId);
+        if (job is null)
+        {
+            return false;
+        }
+
+        job.Status = AiGradingJobStatus.Completed;
+        job.SubmissionGradesCount = count;
+        return await _assignmentRepository.UpdateJobAsync(job);
+    }
+
+    public async Task<bool> FailJobAsync(long jobId, string errorMessage)
+    {
+        if (jobId <= 0)
+        {
+            return false;
+        }
+
+        var job = await _assignmentRepository.GetJobAsync(jobId);
+        if (job is null)
+        {
+            return false;
+        }
+
+        job.Status = AiGradingJobStatus.Failed;
+        job.ErrorMessage = errorMessage;
+        return await _assignmentRepository.UpdateJobAsync(job);
+    }
 }
