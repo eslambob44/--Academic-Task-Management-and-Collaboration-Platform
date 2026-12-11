@@ -1,4 +1,5 @@
 using Business_Layer.Models;
+using DataAccess_Layer.Entities;
 using DataAccess_Layer.Models;
 
 namespace Business_Layer.Interfaces;
@@ -107,4 +108,26 @@ public interface IAssignmentService
         long studentId,
         StudentEditSubmissionRequest request,
         CancellationToken cancellationToken = default);
+
+    // AI Grading Preferences
+    Task<(OperationResult Result, AssignmentAiGradingPreferenceResponseDTO? Preference)> GetAiGradingPreferenceAsync(
+        long assignmentId,
+        long doctorId,
+        CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, AssignmentAiGradingPreferenceResponseDTO? Preference)> CreateOrUpdateAiGradingPreferenceAsync(
+        long assignmentId,
+        long doctorId,
+        CreateAiGradingPreferenceRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<OperationResult> DeleteAiGradingPreferenceAsync(
+        long assignmentId,
+        long doctorId,
+        CancellationToken cancellationToken = default);
+
+    // AI Grading Jobs (internal + API)
+    Task<AssignmentAiGradingJob> CreateJobAsync(long assignmentId);
+    Task<bool> UpdateJobAsync(long jobId, int status, int submissionGradesCount, string? errorMessage);
+    Task<(OperationResult Result, AssignmentAiGradingJobResponseDTO? Job)> GetJobStatusAsync(long jobId, long doctorId, CancellationToken cancellationToken = default);
 }

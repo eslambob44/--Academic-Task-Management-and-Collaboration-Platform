@@ -65,4 +65,14 @@ public interface IAssignmentRepository
     Task<bool> UpdateSubmissionTimestampAsync(long submissionId);
 
     Task<string?> GetStudentCardIdAsync(long studentId);
+
+    Task<AssignmentAiGradingPreference?> GetByAssignmentIdAsync(long assignmentId);
+    Task<AssignmentAiGradingPreference> CreateAsync(AssignmentAiGradingPreference preference);
+    Task<AssignmentAiGradingPreference?> UpdateAsync(AssignmentAiGradingPreference preference);
+    Task<bool> DeleteAsync(long assignmentId);
+
+    Task<bool> HasIncompleteJobAsync(long assignmentId);
+    Task<AssignmentAiGradingJob> CreateJobAsync(long assignmentId);
+    Task<AssignmentAiGradingJob?> GetJobAsync(long jobId);
+    Task<bool> UpdateJobAsync(AssignmentAiGradingJob job);
 }
