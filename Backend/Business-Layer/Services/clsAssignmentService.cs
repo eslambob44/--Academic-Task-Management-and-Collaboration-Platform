@@ -1123,7 +1123,11 @@ public class clsAssignmentService : IAssignmentService
             Id = preference.Id,
             AssignmentId = preference.AssignmentId,
             DoctorInstructions = preference.DoctorInstructions,
-            ModelAnswerFileId = preference.ModelAnswerFileId
+            ModelAnswerFileId = preference.ModelAnswerFileId,
+            FileName = preference.ModelAnswerFile?.FileName,
+            SizeInBytes = preference.ModelAnswerFile?.SizeInBytes ?? 0,
+            WebViewLink = preference.ModelAnswerFile?.WebViewLink,
+            MimeType = preference.ModelAnswerFile?.MimeType
         };
 
         return (OperationResult.Success(), dto);

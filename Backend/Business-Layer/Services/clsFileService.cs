@@ -911,6 +911,55 @@ public class clsFileService : IFileService
             : (OperationResult.Success(), downloaded);
     }
 
+    public async Task<(OperationResult Result, DriveDownloadResult? File)> DownloadAiGradingPreferenceFileAsync(
+        long assignmentId,
+        long doctorId,
+        CancellationToken cancellationToken = default)
+    {
+        if (assignmentId <= 0 || doctorId <= 0)
+        {
+            return FailureDownload("InvalidRequest", "A valid assignment and user profile are required.");
+        }
+
+        var assignment = await _assignmentRepository.GetByIdAsync(assignmentId);
+        if (assignment is null || assignment.IsDeleted)
+        {
+            return FailureDownload("AssignmentNotFound", "The assignment could not be found.");
+        }
+
+        if (!await _assignmentRepository.CanDoctorCreateAsync(assignment.SubjectOwnerId, doctorId))
+        {
+            return FailureDownload("NotAllowed", "You are not allowed to download this file.");
+        }
+
+        var preference = await _assignmentRepository.GetByAssignmentIdAsync(assignmentId);
+        if (preference is null || preference.ModelAnswerFileId is null || preference.ModelAnswerFile is null)
+        {
+            return FailureDownload("NotFound", "No model answer file found.");
+        }
+
+        var fileRecord = preference.ModelAnswerFile;
+
+        DriveDownloadResult? downloaded;
+        try
+        {
+            downloaded = await _driveService.DownloadAsync(fileRecord.DriveFileId, cancellationToken);
+        }
+        catch (Exception)
+        {
+            return FailureDownload("DownloadFailed", "The file could not be downloaded.");
+        }
+
+        return downloaded is null
+            ? FailureDownload("FileNotFound", "The file could not be found in storage.")
+            : (OperationResult.Success(), new DriveDownloadResult
+            {
+                Content = downloaded.Content,
+                FileName = fileRecord.FileName,
+                MimeType = fileRecord.MimeType
+            });
+    }
+
     private async Task<(OperationResult Result, DriveDownloadResult? File)> DownloadFileAsync(
         FileDownloadContextDTO context,
         CancellationToken cancellationToken)

@@ -61,4 +61,9 @@ public interface IFileService
     Task<(OperationResult Result, DriveDownloadResult? File)> DownloadFileByIdAsync(
         long fileId,
         CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, DriveDownloadResult? File)> DownloadAiGradingPreferenceFileAsync(
+        long assignmentId,
+        long doctorId,
+        CancellationToken cancellationToken = default);
 }
