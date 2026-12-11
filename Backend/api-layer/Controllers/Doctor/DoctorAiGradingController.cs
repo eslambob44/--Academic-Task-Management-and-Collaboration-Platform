@@ -222,6 +222,32 @@ public class DoctorAiGradingController : ControllerBase
             return Accepted(new { JobId = job.Id });
         }
 
+    [HttpGet("assignments/{assignmentId:long}/ai-grading/download")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadAiGradingPreferenceFile(long assignmentId)
+    {
+        if (!TryGetProfileId(out var profileId))
+        {
+            return InvalidProfile();
+        }
+
+        var (result, file) = await _fileService.DownloadAiGradingPreferenceFileAsync(
+            assignmentId, profileId);
+
+        return result.Succeeded ? Download(file!) : Failure(result);
+    }
+
+    // Reuse the same private helper as DoctorAssignmentController
+    private FileContentResult Download(DriveDownloadResult file) =>
+        File(
+            file.Content,
+            string.IsNullOrWhiteSpace(file.MimeType) ? "application/octet-stream" : file.MimeType,
+            file.FileName);
+
     private IActionResult Failure(OperationResult result) => result.ErrorCode switch
     {
         "NotAllowed" =>
