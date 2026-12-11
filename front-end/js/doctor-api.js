@@ -325,4 +325,45 @@ const doctorApi = {
             tokenStore.getAccessToken(),
         );
     },
+
+    // --- AI Grading ---
+
+    // Get AI grading preference for an assignment
+    getAiGradingPreference(assignmentId) {
+        return apiRequestWithAuth(`/api/doctor/assignments/${assignmentId}/ai-grading`);
+    },
+
+    // Create or update AI grading preference for an assignment
+    createOrUpdateAiGradingPreference(assignmentId, data) {
+        return apiRequestWithAuth(`/api/doctor/assignments/${assignmentId}/ai-grading`, {
+            method: "POST",
+            body: data,
+        });
+    },
+
+    // Upload a model answer file for AI grading
+    // assignmentId: number
+    // file: File object
+    uploadAiGradingFile(assignmentId, file) {
+        const formData = new FormData();
+        formData.append("file", file);
+        return apiUpload(`/api/doctor/assignments/${assignmentId}/ai-grading/upload`, formData, tokenStore.getAccessToken());
+    },
+
+    // Start an AI grading job for an assignment
+    startAiGradingJob(assignmentId) {
+        return apiRequestWithAuth(`/api/doctor/assignments/${assignmentId}/ai-grading/start`, {
+            method: "POST",
+        });
+    },
+
+    // Download the AI grading model answer file for an assignment
+    downloadAiGradingFile(assignmentId) {
+        return apiDownload(`/api/doctor/assignments/${assignmentId}/ai-grading/download`, tokenStore.getAccessToken());
+    },
+
+    // Get AI grading job status
+    getAiGradingJobStatus(jobId) {
+        return apiRequestWithAuth(`/api/doctor/ai-grading/jobs/${jobId}`);
+    },
 };
