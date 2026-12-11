@@ -501,6 +501,7 @@
   border: 1px solid var(--border-default);
   border-radius: var(--radius-12);
   background-color: var(--admin-raised);
+  margin-top: 20px;
 }
 
 .doctor-assignment-detail-table {

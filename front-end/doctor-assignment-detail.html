@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="./css/confirm-modal.css" />
     <link rel="stylesheet" href="./css/file-viewer-modal.css" />
     <link rel="stylesheet" href="./css/doctor-assignment-detail.css" />
+    <link rel="stylesheet" href="./css/ai-grading-modal.css" />
 
     <script src="./js/token-store.js"></script>
     <script src="./js/api-core.js"></script>
@@ -83,6 +84,11 @@
               <img class="doctor-assignment-detail-search-icon doctor-assignment-detail-search-icon--dark" src="./Images/doctor/subjects-search-dark.svg" alt="" width="20" height="20" />
               <input id="submissionSearch" type="search" placeholder="Search students" autocomplete="off" />
             </label>
+            <button class="ai-grade-button" id="aiGradeButton" type="button" disabled>
+              <svg class="ai-grade-button-icon ai-grade-button-icon--light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+              <svg class="ai-grade-button-icon ai-grade-button-icon--dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+              AI Grade
+            </button>
             <button class="doctor-assignment-detail-edit-button" id="generatePdfButton" type="button">Generate PDF</button>
           </div>
         </div>
