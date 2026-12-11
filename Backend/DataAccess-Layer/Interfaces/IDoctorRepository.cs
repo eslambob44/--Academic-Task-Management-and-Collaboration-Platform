@@ -1,3 +1,4 @@
+using DataAccess_Layer.Entities;
 using DataAccess_Layer.Models;
 using Microsoft.AspNetCore.Identity;
 
@@ -6,6 +7,7 @@ namespace DataAccess_Layer.Interfaces;
 public interface IDoctorRepository
 {
     Task<DoctorResponseDTO?> GetByIdAsync(long id);
+    Task<Doctor?> GetEntityByIdAsync(long id);
     Task<DoctorResponseDTO?> GetByUserIdAsync(long userId);
     Task<DoctorResponseDTO?> GetByEmailAsync(string email);
     Task<IReadOnlyList<DoctorResponseDTO>> GetAllAsync();

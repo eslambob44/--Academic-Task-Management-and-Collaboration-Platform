@@ -33,6 +33,31 @@ public class clsMailKitEmailSender : IEmailSender
         await client.DisconnectAsync(true, cancellationToken);
     }
 
+    public async Task SendAsync(string toAddress, string subject, string body, byte[] attachmentBytes, string attachmentFileName, string attachmentMimeType = "application/pdf", CancellationToken cancellationToken = default)
+    {
+        if (attachmentBytes is null || attachmentBytes.Length == 0)
+        {
+            await SendAsync(toAddress, subject, body, cancellationToken);
+            return;
+        }
+
+        var message = new MimeMessage();
+        message.From.Add(new MailboxAddress(_settings.FromName, _settings.FromAddress));
+        message.To.Add(MailboxAddress.Parse(toAddress));
+        message.Subject = subject;
+
+        var bodyBuilder = new BodyBuilder { HtmlBody = body };
+        bodyBuilder.Attachments.Add(attachmentFileName, attachmentBytes, ContentType.Parse(attachmentMimeType));
+        message.Body = bodyBuilder.ToMessageBody();
+
+        using var client = new SmtpClient();
+
+        await client.ConnectAsync(_settings.Host, _settings.Port, ResolveSecurity(), cancellationToken);
+        await client.AuthenticateAsync(_settings.UserName, _settings.Password, cancellationToken);
+        await client.SendAsync(new SendRequest(message), cancellationToken);
+        await client.DisconnectAsync(true, cancellationToken);
+    }
+
     public async Task SendBccAsync(
         IReadOnlyList<string> bccAddresses,
         string subject,

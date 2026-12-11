@@ -65,4 +65,24 @@ public interface IAssignmentRepository
     Task<bool> UpdateSubmissionTimestampAsync(long submissionId);
 
     Task<string?> GetStudentCardIdAsync(long studentId);
+
+    Task<AssignmentAiGradingPreference?> GetByAssignmentIdAsync(long assignmentId);
+    Task<AssignmentAiGradingPreference> CreateAsync(AssignmentAiGradingPreference preference);
+    Task<AssignmentAiGradingPreference?> UpdateAsync(AssignmentAiGradingPreference preference);
+    Task<bool> DeleteAsync(long assignmentId);
+
+    Task<bool> HasIncompleteJobAsync(long assignmentId);
+    Task<AssignmentAiGradingJob> CreateJobAsync(long assignmentId);
+    Task<AssignmentAiGradingJob?> GetJobAsync(long jobId);
+    Task<bool> UpdateJobAsync(AssignmentAiGradingJob job);
+
+    // AI Grading Job methods
+    Task<AssignmentAiGradingJob?> GetPendingJobAsync(long assignmentId);
+    Task<IReadOnlyList<UngradedSubmissionDTO>> GetUngradedSubmissionsAsync(long assignmentId);
+    Task<AssignmentSubmission?> GetSubmissionAsync(long submissionId);
+    Task<Assignment?> GetAssignmentWithDetailsAsync(long assignmentId);
+    Task<AssignmentAiGradingPreference?> GetAiGradingPreferenceWithModelAnswerAsync(long assignmentId);
+    Task<bool> HasOtherIncompleteJobAsync(long assignmentId, long excludeJobId);
+
+    Task<bool> FileExistsAsync(long fileId);
 }

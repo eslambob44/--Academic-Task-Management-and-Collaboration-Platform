@@ -50,4 +50,20 @@ public interface IFileService
         long actorProfileId,
         bool isDoctor,
         CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, FileUploadResponseDTO? File)> UploadAiGradingPreferenceFileAsync(
+        long assignmentId,
+        long actorProfileId,
+        bool isDoctor,
+        DriveUploadFile file,
+        CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, DriveDownloadResult? File)> DownloadFileByIdAsync(
+        long fileId,
+        CancellationToken cancellationToken = default);
+
+    Task<(OperationResult Result, DriveDownloadResult? File)> DownloadAiGradingPreferenceFileAsync(
+        long assignmentId,
+        long doctorId,
+        CancellationToken cancellationToken = default);
 }

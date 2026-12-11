@@ -21,6 +21,7 @@
     <PackageReference Include="QuestPDF" Version="2026.9.2" />
     <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.2" />
+    <PackageReference Include="Google.GenAI" Version="1.25.0" />
   </ItemGroup>
 
 </Project>

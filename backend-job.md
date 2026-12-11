@@ -2,288 +2,181 @@
 
 ---
 
-## Student Change Password
+## AI Grading for Assignments (added)
 
-A logged-in student can change their password by providing their current password and a new password.
+Doctors can upload a model answer, set grading preferences, start an AI grading job, poll its status, and receive a PDF report with grades via email when it completes.
 
-### Change student password (added)
+### Upload model answer file (added)
 
 **API Endpoint:**
-`PUT /api/student/settings/password`
+`POST /api/doctor/assignments/{assignmentId}/ai-grading/upload`
 
-- Requires a Student token (`Authorization: Bearer <accessToken>`).
-- The student's `profileId` is extracted from the token claims.
+- Requires a Doctor token (`Authorization: Bearer <accessToken>`, roles: `Doctor`, policy: `NotDeleted`).
+- Subject to the global rate limiter (1000 req/min per user/IP) and the `AuthPolicy` auth limiter (5 req/min per IP on auth-sensitive endpoints).
+- Path parameter: `assignmentId` (long).
+- **Request Body:** multipart/form-data with a single file field named `file`.
+
+- The doctor must be a member/owner of the assignment's subject.
+- The uploaded file is stored on Google Drive via the file service; a `FileRecord` row is created linking the file to the assignment's drive folder.
+- Returns the uploaded file metadata including `fileId`, which the frontend must pass in the preferences step.
+
+**Response Body Example (200 OK):**
+```json
+{
+  "uploadId": "drv_xyz123",
+  "driveFolderId": "folder_abc",
+  "fileId": 42,
+  "fileName": "Model Answer - Sheet 9.pdf",
+  "sizeInBytes": 1048576,
+  "webViewLink": "https://drive.google.com/file/d/...",
+  "fileCount": 1
+}
+```
+
+**Valid input:**
+- Valid Doctor token with `profileId` claim.
+- `assignmentId`: positive long referencing an existing assignment.
+- `file`: non-empty file (PDF or document).
+
+**Invalid input:**
+- 400 `InvalidRequest` — file is missing or empty.
+- 401 `InvalidProfile` — missing/invalid `profileId` claim.
+- 403 `Forbidden` — doctor is not a member/owner of the assignment's subject.
+- 404 `NotFound` — assignment not found.
+
+**Explanation:**
+- First step of the doctor workflow: upload → set preferences → start job → poll → receive email with PDF.
+- The frontend receives `fileId` and must include it in the preferences request body.
+
+### Set AI grading preferences (added)
+
+**API Endpoint:**
+`POST /api/doctor/assignments/{assignmentId}/ai-grading`
+
+- Requires a Doctor token (`Authorization: Bearer <accessToken>`, roles: `Doctor`, policy: `NotDeleted`).
+- Path parameter: `assignmentId` (long).
 - **Request Body:**
 ```json
 {
-  "currentPassword": "OldPass1!",
-  "newPassword": "NewPass1!"
+  "doctorInstructions": "Grade strictly on correctness; partial credit for attempted steps.",
+  "modelAnswerFileId": 42
 }
 ```
 
-- `currentPassword` — required, the student's current password.
-- `newPassword` — required, minimum 10 characters (validated by data annotation).
-
-**Response:**
-- `204 No Content` — password changed successfully.
-- `400 Bad Request` — validation failed or current password is incorrect.
-  ```json
-  {
-    "enrolledSubjectId": 5,
-    "subjectName": "Mathematics 101",
-    "doctorNames": ["Dr. Smith", "Dr. Johnson"],
-    "taNames": ["TA Wilson"],
-    "departmentNames": ["Computer & Control"],
-    "status": "joined"
-  },
-  {
-    "enrolledSubjectId": 6,
-    "subjectName": "Physics 101",
-    "doctorNames": ["Dr. Brown"],
-    "taNames": [],
-    "departmentNames": ["Computer & Control", "Electronics"],
-    "status": "requested"
-  },
-  {
-    "enrolledSubjectId": 7,
-    "subjectName": "Chemistry 101",
-    "doctorNames": ["Dr. White"],
-    "taNames": ["TA Green"],
-    "departmentNames": ["Chemistry"],
-    "status": "not joined yet"
-  }
-]
-```
-
-- `departmentNames` — list of names of departments this subject belongs to (sorted by name).
-- `status` values:
-  - `not joined yet` — the student has no enrollment row for this enrolled subject.
-  - `requested` — enrollment exists but `IsAccepted = false` (pending approval).
-  - `joined` — enrollment exists and `IsAccepted = true`.
-- `doctorNames` includes the owner doctor plus any added doctor members (distinct, sorted).
-- `taNames` includes any TA members (distinct, sorted).
-- Ordered by `subjectName`, then `enrolledSubjectId`.
-
-**Valid input:**
-- Valid Student token with `profileId` claim.
-- `currentPassword`: non-empty string (must match the student's current password).
-- `newPassword`: string, at least 10 characters.
-
-**Invalid input:**
-- 400 `InvalidRequest` — either password is blank/whitespace or `studentId` ≤ 0.
-- 400 `PasswordMismatch` — current password does not match.
-- 401 `InvalidProfile` — missing/invalid `profileId` claim.
-- 404 `StudentNotFound` — no student linked to the `profileId`.
-
-**Explanation:**
-- Mirrors the existing Doctor endpoint `PUT /api/doctor/settings/password`.
-- The student stays logged in after the change — existing access/refresh tokens remain valid until they expire.
-- Password policy (10+ chars, upper+lower+digit+special) is enforced by ASP.NET Core Identity at the `UserManager.ChangePasswordAsync` level.
-- No additional rate limiting beyond the global 1000 req/min per user/IP.
-- The endpoint requires the `Student` role and uses the standard authorization pipeline.
-
----
-
-## Doctor Student Acceptance & Notifications
-
-### List pending student requests (edited)
-
-**API Endpoint:**
-`GET /api/doctor/subjects/requests/pending`
-
-- Requires a Doctor token (`Authorization: Bearer <accessToken>`, roles: `Doctor`, policy: `NotDeleted`).
-- Optional query parameters:
-  - `subjectOwnerId` (long) — filter by enrolled subject ID (exact match).
-  - `studentCardId` (string) — filter by student card ID (partial, case-insensitive substring match).
-
-**Request Body:** None.
-
-**Response Body Example (200 OK):**
-```json
-[
-  {
-    "enrollmentId": 4,
-    "subjectOwnerId": 8,
-    "subjectId": 12,
-    "studentId": 17,
-    "studentCardId": "231600348",
-    "name": "Sam Lee"
-  },
-  {
-    "enrollmentId": 5,
-    "subjectOwnerId": 8,
-    "subjectId": 12,
-    "studentId": 18,
-    "studentCardId": "231600349",
-    "name": "Nora Ali"
-  }
-]
-```
-
-- Returns pending (not yet accepted) enrollment requests for enrolled subjects the doctor manages (owned or member).
-- If `subjectOwnerId` is provided, only requests for that specific enrolled subject are returned.
-- If `studentCardId` is provided, only requests where the student's card ID contains the given string (case-insensitive) are returned.
-- Both filters can be combined.
-- Ordered by enrollment ID ascending.
-
-**Valid input:**
-- Valid Doctor token with `profileId` claim.
-- `subjectOwnerId`: positive integer (optional).
-- `studentCardId`: any string (optional, trimmed for matching).
-
-**Invalid input:**
-- 401 `InvalidProfile` — missing/invalid `profileId` claim in token.
-
-**Explanation:**
-- Allows doctors to filter the pending-requests list by enrolled subject and/or student card ID before bulk accepting.
-- The existing single-accept and accept-all endpoints are unchanged.
-
----
-
-### Accept single student request (edited — email notification added)
-
-**API Endpoint:**
-`POST /api/doctor/subjects/requests/{enrollmentId}/accept`
-
-- Requires a Doctor token (`Authorization: Bearer <accessToken>`, roles: `Doctor`, policy: `NotDeleted`).
-- Path parameter: `enrollmentId` (long).
-- The doctor must manage the enrolled subject of the request (owner or member).
-
-**Request Body:** None.
+- `doctorInstructions` (optional) — free-text grading rubric/instructions passed to the AI model.
+- `modelAnswerFileId` (optional) — the `fileId` returned from the upload step; references a `FileRecord` row whose `DriveFileId` is used to download the model answer directly from Google Drive during grading.
 
 **Response Body Example (200 OK):**
 ```json
 {
-  "enrollmentId": 4,
-  "subjectOwnerId": 8,
-  "subjectId": 12,
-  "studentId": 17,
-  "studentCardId": "231600348",
-  "name": "Sam Lee"
+  "id": 7,
+  "assignmentId": 15,
+  "doctorInstructions": "Grade strictly on correctness; partial credit for attempted steps.",
+  "modelAnswerFileId": 42
 }
 ```
 
 **Valid input:**
 - Valid Doctor token with `profileId` claim.
-- `enrollmentId`: positive integer referencing a pending (not yet accepted) request in a subject the doctor manages.
+- `assignmentId`: positive long referencing an existing assignment the doctor manages.
+- `doctorInstructions`: optional string.
+- `modelAnswerFileId`: optional positive long referencing an existing `FileRecord` (validated by a simple ID-exists check, no folder ownership check).
 
 **Invalid input:**
-- 400 `InvalidRequest` — `enrollmentId` ≤ 0.
+- 400 `InvalidRequest` — invalid assignment or doctor ID.
 - 401 `InvalidProfile` — missing/invalid `profileId` claim.
-- 404 `RequestNotFound` — request not found, already accepted, or doctor cannot manage the subject.
+- 403 `Forbidden` — doctor is not allowed to manage AI grading preferences for this assignment.
+- 404 `NotFound` — assignment not found.
 
 **Explanation:**
-- Accepts a single student's join request, setting `IsAccepted = true` and `DoctorAcceptedId`.
-- **New**: An acceptance email is queued (non-blocking, via Hangfire) and sent as a single BCC email to all accepted students with confirmed emails. The email lists the subject name(s) and is not personalized. If no accepted student has a confirmed email, no email is sent.
-- The acceptance response is returned immediately; email delivery happens asynchronously.
+- Creates or updates the `AssignmentAiGradingPreference` row (one per assignment).
+- The stored `modelAnswerFileId` is used later by the grading job to download the model answer from Drive.
 
----
-
-### Accept all pending requests (edited — email notification added)
+### Start AI grading job (added)
 
 **API Endpoint:**
-`POST /api/doctor/subjects/requests/accept-all`
+`POST /api/doctor/assignments/{assignmentId}/ai-grading/start`
 
 - Requires a Doctor token (`Authorization: Bearer <accessToken>`, roles: `Doctor`, policy: `NotDeleted`).
+- Path parameter: `assignmentId` (long).
+- **Request Body:** None.
 
-**Request Body:** None.
+- Creates a grading job (`AssignmentAiGradingJob`) with status `Created` and enqueues it via Hangfire for background processing.
+- Fails with 409 if another incomplete grading job already exists for this assignment (no concurrent incomplete jobs per assignment).
 
-**Response Body Example (200 OK):**
+**Response Body Example (202 Accepted):**
 ```json
 {
-  "acceptedCount": 3
+  "jobId": 104
 }
 ```
 
 **Valid input:**
 - Valid Doctor token with `profileId` claim.
+- `assignmentId`: positive long referencing an existing assignment with preferences configured.
 
 **Invalid input:**
 - 401 `InvalidProfile` — missing/invalid `profileId` claim.
+- 403 `Forbidden` — doctor is not allowed to manage this assignment.
+- 404 `NotFound` — assignment not found or no grading preferences configured.
+- 409 `JobAlreadyExists` — a grading job is already in progress for this assignment.
 
 **Explanation:**
-- Accepts every pending request across all enrolled subjects the doctor manages (owned or member).
-- Returns the count of accepted requests.
-- **New**: An acceptance email is queued (non-blocking) for all newly accepted students with confirmed emails, sent as a single BCC email listing all distinct subject names. If no accepted student has a confirmed email, no email is sent.
-- The response is returned immediately; email delivery happens asynchronously.
+- Returns immediately with a `jobId`; the frontend polls status using the job endpoint.
+- Actual grading runs asynchronously in the background (batch of 50 submissions per AI session, AI service fallback on failure, 1-hour timeout).
+- On completion, a PDF report is emailed to the doctor.
 
----
-
-### Bulk accept student requests (added)
+### Get job status (added)
 
 **API Endpoint:**
-`POST /api/doctor/subjects/requests/accept-bulk`
+`GET /api/doctor/ai-grading/jobs/{jobId}`
 
 - Requires a Doctor token (`Authorization: Bearer <accessToken>`, roles: `Doctor`, policy: `NotDeleted`).
-
-**Request Body:**
-```json
-{
-  "subjectOwnerId": 8,
-  "studentCardIds": ["231600348", "231600349"]
-}
-```
-
-Both fields are optional — an empty body accepts every pending request the doctor can manage:
-```json
-{}
-```
-
-- `subjectOwnerId` (optional, ≥ 1 when supplied) — restrict the operation to one enrolled subject. Omitted = every enrolled subject the doctor manages (owner or member).
-- `studentCardIds` (optional array of strings) — specific student card IDs to accept. Empty or omitted = accept all pending requests in the resolved scope.
+- Path parameter: `jobId` (long).
+- **Request Body:** None.
 
 **Response Body Example (200 OK):**
 ```json
 {
-  "acceptedCount": 2,
-  "skippedCount": 1,
-  "results": [
-    {
-      "studentCardId": "231600348",
-      "enrollmentId": 4,
-      "status": "Accepted"
-    },
-    {
-      "studentCardId": "231600348",
-      "enrollmentId": 9,
-      "status": "Accepted"
-    },
-    {
-      "studentCardId": "231600350",
-      "enrollmentId": null,
-      "status": "NoPendingRequest"
-    }
-  ]
+  "id": 104,
+  "assignmentId": 15,
+  "status": 2,
+  "createdAtUtc": "2026-12-11T14:30:00Z",
+  "submissionGradesCount": 25,
+  "errorMessage": null
 }
 ```
 
-- `acceptedCount` — number of enrollments newly accepted.
-- `skippedCount` — number of result entries that were not accepted (`AlreadyAccepted` or `NoPendingRequest`).
-- `results` — one entry **per enrollment**, not per requested card ID. When `subjectOwnerId` is omitted a card ID with pending requests in several managed subjects produces several `"Accepted"` entries with the same `studentCardId` and different `enrollmentId`s.
-  - `status`: `"Accepted"`, `"AlreadyAccepted"`, or `"NoPendingRequest"`.
-  - `enrollmentId` — the enrollment ID (present when status is `"Accepted"` or `"AlreadyAccepted"`, null otherwise).
+- `status` is an integer matching `AiGradingJobStatus`: `Created = 0`, `Pending = 1`, `Completed = 2`, `Failed = 3`.
+- `submissionGradesCount` is the number of submissions graded so far.
+- `errorMessage` is populated only when status is `Failed`.
 
 **Valid input:**
 - Valid Doctor token with `profileId` claim.
-- `subjectOwnerId`: omitted, or a positive integer for an enrolled subject the doctor manages (owner or member).
-- `studentCardIds`: array of non-empty strings (optional). If empty/omitted, all pending requests in the resolved scope are accepted.
-- Card IDs are trimmed and de-duplicated (case-insensitive) before processing.
+- `jobId`: positive long referencing a job the doctor owns (via its assignment).
 
 **Invalid input:**
-- 400 `InvalidRequest` — `subjectOwnerId` supplied with a value ≤ 0, or missing/blank body.
+- 400 `InvalidRequest` — `jobId` ≤ 0.
 - 401 `InvalidProfile` — missing/invalid `profileId` claim.
-- 404 `RequestNotFound` — a supplied `subjectOwnerId` does not exist or the doctor cannot manage it. (Never returned when the field is omitted.)
+- 403 `Forbidden` — doctor does not own the job's assignment.
+- 404 `NotFound` — job or assignment not found.
 
 **Explanation:**
-- Accepts pending students in a scope that the UI chooses at call time:
-  - subject omitted → all enrolled subjects the doctor manages;
-  - card IDs omitted → every pending request in that scope.
-- Card IDs are matched case-insensitively against pending requests.
-- If a requested card ID already has an accepted enrollment in the scope it is reported as `"AlreadyAccepted"`, not `"NoPendingRequest"`.
-- Returns detailed results so the UI can show which were accepted and which were skipped.
-- **New**: An acceptance email is queued (non-blocking) for newly accepted students with confirmed emails, sent as a single BCC email with the subject name(s). If no accepted student has a confirmed email, no email is sent.
-- The response is returned immediately; email delivery happens asynchronously.
+- Poll this endpoint until `status` is `Completed` or `Failed`.
+- When `Completed`, the doctor will receive an email with the PDF report attached (subject line includes the subject name).
 
 ---
 
-(Last updated: 2026-12-07)
+### Backend implementation details (for reference)
+
+- **Model:** `gemini-3-flash-preview` (resolved via the `"flash"` alias mapping to `FlashModel` in `clsGeminiService`).
+- **Batch:** 50 submissions per AI session.
+- **Timeout:** 1 hour per job.
+- **Fallback:** AI service fallback on failure with mid-batch recovery.
+- **File download:** model answer downloaded directly from Google Drive using `DriveFileId` from the `FileRecord` row (no folder ownership check).
+- **PDF:** single-page report with a table of `#`, `Student Name`, `Grade`, plus a summary section (Total Graded, Average, Minimum, Maximum).
+- **Email:** PDF attached; body includes the subject name and submission count; sender uses `IEmailSender.SendAsync` with attachment overload.
+
+---
+
+(Last updated: 2026-12-11)
