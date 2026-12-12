@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Business_Layer.Interfaces;
@@ -158,7 +159,7 @@ public sealed class clsGeminiService : IAiService
         }
 
         var fileBytes = await ReadStreamAsync(content, cancellationToken);
-        var file = await _client.Files.UploadAsync(bytes: fileBytes, fileName: fileName ?? "upload", cancellationToken: cancellationToken);
+        var file = await _client.Files.UploadAsync(bytes: fileBytes, fileName: SanitizeFileNameForUpload(fileName), cancellationToken: cancellationToken);
         return file.Uri;
     }
 
@@ -178,7 +179,7 @@ public sealed class clsGeminiService : IAiService
                 {
                     MimeType = mimeType
                 };
-                var uploadedFile = await _client.Files.UploadAsync(bytes: fileBytes, config: uploadConfig, fileName: fileName ?? "upload", cancellationToken: cancellationToken);
+                var uploadedFile = await _client.Files.UploadAsync(bytes: fileBytes, config: uploadConfig, fileName: SanitizeFileNameForUpload(fileName), cancellationToken: cancellationToken);
                 parts.Add(new Part
                 {
                     FileData = new FileData
@@ -248,6 +249,42 @@ public sealed class clsGeminiService : IAiService
         using var memoryStream = new MemoryStream();
         await stream.CopyToAsync(memoryStream, cancellationToken);
         return memoryStream.ToArray();
+    }
+
+    private static string SanitizeFileNameForUpload(string? fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return "upload";
+        }
+
+        var stem = SanitizeToAscii(Path.GetFileNameWithoutExtension(fileName));
+        var extension = SanitizeToAscii(Path.GetExtension(fileName));
+
+        if (stem.Length == 0)
+        {
+            stem = "upload";
+        }
+
+        return stem + extension;
+    }
+
+    private static string SanitizeToAscii(string value)
+    {
+        var builder = new StringBuilder(value.Length);
+        foreach (var character in value)
+        {
+            var isAllowed = character is (>= 'A' and <= 'Z')
+                or (>= 'a' and <= 'z')
+                or (>= '0' and <= '9')
+                or '.'
+                or '_'
+                or '-';
+
+            builder.Append(isAllowed ? character : '_');
+        }
+
+        return builder.ToString();
     }
 
     private string ResolveModelName(string modelName)

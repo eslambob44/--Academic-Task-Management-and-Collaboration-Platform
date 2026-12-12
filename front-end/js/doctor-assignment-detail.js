@@ -893,6 +893,11 @@
     pollTimer: null,
   };
 
+  // The hidden file input of the open AI grading modal. It must be reachable
+  // from handleModelAnswerFileSelect and renderModelAnswerFile, so it cannot
+  // stay a local of openAiGradingModal.
+  let aiGradingFileInput = null;
+
   function formatSize(bytes) {
     if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes < 0) {
       return "";
@@ -1037,6 +1042,7 @@
     fileInput.hidden = true;
     fileInput.accept = ".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.gif,.webp";
     fileInput.addEventListener("change", handleModelAnswerFileSelect);
+    aiGradingFileInput = fileInput;
 
     const fileList = make("div", "ai-grading-files");
 
@@ -1105,6 +1111,8 @@
       aiGradingModalState.pollTimer = null;
     }
 
+    aiGradingFileInput = null;
+
     root.hidden = true;
     root.replaceChildren();
   }
@@ -1145,7 +1153,10 @@
   }
 
   function handleModelAnswerFileSelect() {
-    const file = fileInput.files[0];
+    const input = aiGradingFileInput;
+    if (!input) return;
+
+    const file = input.files && input.files[0];
     if (!file) return;
 
     // Validate file type
@@ -1163,14 +1174,14 @@
       showModalError(
         "Invalid file type. Allowed: PDF, DOC, DOCX, TXT, JPG, PNG, GIF, WEBP.",
       );
-      fileInput.value = "";
+      input.value = "";
       return;
     }
 
     // Validate file size (25 MB)
     if (file.size > 25 * 1024 * 1024) {
       showModalError("File is too large. Maximum size is 25 MB.");
-      fileInput.value = "";
+      input.value = "";
       return;
     }
 
@@ -1195,7 +1206,7 @@
       })
       .finally(() => {
         setBusy(false);
-        fileInput.value = "";
+        input.value = "";
       });
   }
 
@@ -1247,7 +1258,11 @@
       const actionsDiv = make("div", "ai-grading-file-actions");
       const replaceBtn = make("button", "ai-grading-file-action", "Replace");
       replaceBtn.type = "button";
-      replaceBtn.addEventListener("click", () => fileInput.click());
+      replaceBtn.addEventListener("click", () => {
+        if (aiGradingFileInput) {
+          aiGradingFileInput.click();
+        }
+      });
       const removeBtn = make(
         "button",
         "ai-grading-file-action ai-grading-file-action--danger",
@@ -1625,9 +1640,6 @@
       "aiGradingInstructions",
     );
     const dropzone = document.querySelector(".assignment-modal-dropzone");
-    const fileInput = document.querySelector(
-      ".assignment-modal-dropzone input[type='file']",
-    );
 
     if (startButton) {
       startButton.disabled = busy;
@@ -1638,7 +1650,7 @@
     if (cancelButton) cancelButton.disabled = busy;
     if (instructionsTextarea) instructionsTextarea.disabled = busy;
     if (dropzone) dropzone.disabled = busy;
-    if (fileInput) fileInput.disabled = busy;
+    if (aiGradingFileInput) aiGradingFileInput.disabled = busy;
   }
 
   function escapeHtml(text) {

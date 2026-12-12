@@ -31,8 +31,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (profile) {
         if (role === "doctor") {
           window.location.href = "doctor-dashboard.html";
+        } else if (role === "student") {
+          window.location.href = "student-dashboard.html";
         } else {
-          window.location.href = `${role}-overview.html`;
+          window.location.href = "admin-overview.html";
         }
       }
     } catch {
@@ -103,7 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } else if (currentRole === "doctor") {
           window.location.href = "doctor-dashboard.html";
         } else if (currentRole === "student") {
-          window.location.href = "student-overview.html";
+          window.location.href = "student-dashboard.html";
         }
       }
     } catch (err) {
